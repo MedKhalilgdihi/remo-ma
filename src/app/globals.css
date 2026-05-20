@@ -1,0 +1,615 @@
+@import "tailwindcss";
+@source "../";
+
+/* ============================================================
+   REMO.MA — Global Design System v2
+   Editorial premium e-commerce. Apple Store / Aesop standard.
+   ============================================================ */
+
+@theme inline {
+  /* ── Brand palette ───────────────────────────────────────── */
+  --color-primary:         #E63946;
+  --color-primary-light:   #FF6B75;
+  --color-primary-dark:    #C1121F;
+
+  --color-secondary:       #1D3557;
+  --color-secondary-light: #457B9D;
+  --color-secondary-dark:  #0F1F33;
+
+  --color-accent:          #C8935A; /* warm amber — single accent used sparingly */
+
+  /* ── Surfaces — warm white palette ──────────────────────── */
+  --color-surface:         #FFFFFF;
+  --color-surface-warm:    #FAF9F7; /* luxury cream — barely perceptible */
+  --color-surface-alt:     #F6F4F0; /* alternating section background */
+  --color-surface-muted:   #F0EEE9; /* skeleton / placeholder tint */
+  --color-surface-border:  #E8E6E1; /* ghost divider — warm, not clinical */
+  --color-surface-hover:   #F5F3EF;
+
+  /* ── Text ────────────────────────────────────────────────── */
+  --color-text-primary:    #0F0F0F;
+  --color-text-secondary:  #3A3A3A;
+  --color-text-muted:      #8C8680; /* warm grey — not cold */
+  --color-text-subtle:     #B8B4AE; /* very quiet — for micro-labels */
+  --color-text-inverse:    #FFFFFF;
+
+  /* ── Status ──────────────────────────────────────────────── */
+  --color-success:         #2D9A60;
+  --color-warning:         #C8935A;
+  --color-error:           #E63946;
+  --color-info:            #457B9D;
+
+  /* ── Typography ──────────────────────────────────────────── */
+  --font-sans:    var(--font-inter), 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-arabic:  'Noto Sans Arabic', 'Cairo', 'Tajawal', sans-serif;
+  --font-mono:    'JetBrains Mono', 'SF Mono', monospace;
+
+  /* ── Spacing ─────────────────────────────────────────────── */
+  --spacing-xs:   4px;
+  --spacing-sm:   8px;
+  --spacing-md:   20px;
+  --spacing-lg:   32px;
+  --spacing-xl:   48px;
+  --spacing-2xl:  64px;
+  --spacing-3xl:  96px;
+
+  /* Container horizontal bleed */
+  --container-pad: 1.25rem; /* 20px */
+
+  /* ── Radius ──────────────────────────────────────────────── */
+  --radius-sm:    6px;
+  --radius-md:    10px;
+  --radius-lg:    16px;
+  --radius-xl:    24px;
+  --radius-full:  9999px;
+
+  /* ── Shadows ─────────────────────────────────────────────── */
+  --shadow-card:   0 1px 3px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.05);
+  --shadow-lifted: 0 6px 28px rgba(0,0,0,.09);
+  --shadow-modal:  0 16px 56px rgba(0,0,0,.14);
+  --shadow-sticky: 0 1px 0 rgba(0,0,0,.07);
+
+  /* ── Commerce-specific tokens ────────────────────────────── */
+  --color-bg:       #FFFFFF;              /* explicit page background */
+  --color-cta:      #0F0F0F;             /* primary CTA — dark, not brand-red */
+  --color-deal-bg:  #F3EDE2;             /* flash deals section background */
+  --radius-card:    14px;                /* standard product card radius */
+  --radius-pill:    9999px;
+
+  /* ── Transition speeds ───────────────────────────────────── */
+  --duration-fast:  150ms;
+  --duration-base:  220ms;
+  --duration-slow:  350ms;
+  --duration-enter: 400ms;
+  --ease-out:       cubic-bezier(0.21, 0.47, 0.32, 0.98);
+}
+
+/* ============================================================
+   Reset
+   ============================================================ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+
+body {
+  background-color: #FFFFFF;
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.58;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+[lang="ar"], [dir="rtl"] {
+  font-family: var(--font-arabic);
+  direction: rtl;
+  text-align: right;
+}
+
+/* ============================================================
+   Typography scale — editorial
+   ============================================================ */
+
+.text-display {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+}
+
+.text-h1 {
+  font-size: clamp(1.625rem, 3.8vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.028em;
+}
+
+.text-h2 {
+  font-size: clamp(1.25rem, 2.5vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.022em;
+}
+
+.text-h3 {
+  font-size: clamp(1.0625rem, 2vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.014em;
+}
+
+.text-h4       { font-size: 1.0625rem; font-weight: 600; line-height: 1.38; letter-spacing: -0.008em; }
+.text-body-lg  { font-size: 1.0625rem; line-height: 1.68; }
+.text-body     { font-size: 0.9375rem; line-height: 1.60; }
+.text-body-sm  { font-size: 0.875rem;  line-height: 1.55; }
+.text-caption  { font-size: 0.8125rem; line-height: 1.48; }
+.text-tiny     { font-size: 0.75rem;   line-height: 1.42; letter-spacing: 0.018em; }
+
+/* ============================================================
+   Layout
+   ============================================================ */
+
+.container-remo {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--container-pad);
+}
+
+@media (min-width: 640px)  { .container-remo { padding: 0 28px; } }
+@media (min-width: 1024px) { .container-remo { padding: 0 48px; } }
+
+/* ── Section vertical rhythm — Apple × Linear spacing system ──────────────
+   3 tiers:
+   section-remo       → standard product/content sections  (56 → 80 → 96px)
+   section-remo-sm    → compact rails / category rows      (40 → 56px)
+   section-remo-dark  → immersive dark / hero-like blocks  (72 → 96 → 112px)
+   Legacy aliases kept for backward compat.
+   ─────────────────────────────────────────────────────────────────────── */
+.section-remo {
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+.section-remo-sm {
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+.section-remo-dark {
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+/* Legacy aliases */
+.section-pad    { padding-top: 56px; padding-bottom: 56px; }
+.section-pad-sm { padding-top: 40px; padding-bottom: 40px; }
+
+@media (min-width: 640px) {
+  .section-remo      { padding-top: 80px;  padding-bottom: 80px;  }
+  .section-remo-sm   { padding-top: 56px;  padding-bottom: 56px;  }
+  .section-remo-dark { padding-top: 96px;  padding-bottom: 96px;  }
+  .section-pad       { padding-top: 80px;  padding-bottom: 80px;  }
+  .section-pad-sm    { padding-top: 56px;  padding-bottom: 56px;  }
+}
+@media (min-width: 1024px) {
+  .section-remo      { padding-top: 96px;  padding-bottom: 96px;  }
+  .section-remo-sm   { padding-top: 64px;  padding-bottom: 64px;  }
+  .section-remo-dark { padding-top: 112px; padding-bottom: 112px; }
+  .section-pad       { padding-top: 96px;  padding-bottom: 96px;  }
+  .section-pad-sm    { padding-top: 64px;  padding-bottom: 64px;  }
+}
+
+/* ============================================================
+   Component tokens
+   ============================================================ */
+
+.card-remo {
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: box-shadow 0.28s ease, transform 0.28s ease;
+}
+.card-remo:hover {
+  box-shadow: var(--shadow-lifted);
+  transform: translateY(-2px);
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: -0.004em;
+  transition: background 0.18s ease, transform 0.12s ease;
+  cursor: pointer;
+  user-select: none;
+}
+.btn-primary:hover  { background: var(--color-primary-dark); }
+.btn-primary:active { transform: scale(0.975); }
+
+/* Price — weight and size, never color */
+.price-remo {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.price-original {
+  text-decoration: line-through;
+  color: var(--color-text-subtle);
+  font-weight: 400;
+  font-size: 0.875em;
+  opacity: 0.7;
+}
+
+/* ============================================================
+   Skeleton shimmer — warm, not blue-grey
+   ============================================================ */
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-muted)  25%,
+    var(--color-surface-warm)   50%,
+    var(--color-surface-muted)  75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+  border-radius: var(--radius-md);
+}
+
+/* ============================================================
+   Scrollbar
+   ============================================================ */
+
+::-webkit-scrollbar       { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D4D0C8; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #B8B4AC; }
+
+/* Hide scrollbar utility (for horizontal scroll rails) */
+.scroll-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scroll-hide::-webkit-scrollbar { display: none; }
+
+/* ============================================================
+   Focus visible — accessible, minimal
+   ============================================================ */
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   Commerce utility classes
+   — Semantic shorthands used across all page types.
+   ============================================================ */
+
+/* Eyebrow label — appears above section titles */
+.eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-subtle);
+  line-height: 1;
+}
+
+/* Breadcrumb row */
+.breadcrumb-remo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.breadcrumb-remo a {
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--duration-fast) ease;
+}
+.breadcrumb-remo a:hover {
+  color: var(--color-text-primary);
+}
+.breadcrumb-remo [aria-current="page"] {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+/* Divider rule */
+.divider-remo {
+  width: 100%;
+  height: 1px;
+  background: var(--color-surface-border);
+  border: none;
+  margin: 0;
+}
+
+/* CTA button — the single shared primary button token */
+.cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border-radius: 13px;
+  background: var(--color-cta);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: background var(--duration-fast) ease, transform var(--duration-fast) ease;
+  cursor: pointer;
+  user-select: none;
+}
+.cta-primary:hover  { background: #1a1a1a; }
+.cta-primary:active { transform: scale(0.98); }
+
+/* Ghost CTA — secondary actions */
+.cta-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border-radius: 13px;
+  border: 1px solid var(--color-surface-border);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background var(--duration-fast) ease, transform var(--duration-fast) ease;
+  cursor: pointer;
+}
+.cta-ghost:hover  { background: var(--color-surface-muted); }
+.cta-ghost:active { transform: scale(0.98); }
+
+/* Badge — inline discount / status label */
+.badge-discount {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: 9999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(8px);
+}
+
+/* Trust row — horizontal icon+label signals */
+.trust-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--color-surface-border);
+}
+.trust-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+/* Page entrance animation */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  animation: fadeUp var(--duration-enter) var(--ease-out) both;
+}
+
+/* Star reveal — staggered bounce-in for rating stars */
+@keyframes starReveal {
+  from { opacity: 0; transform: scale(0.4); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* Wishlist heart burst */
+@keyframes heartPop {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.55); }
+  65%  { transform: scale(0.85); }
+  100% { transform: scale(1); }
+}
+.animate-heart-pop {
+  animation: heartPop 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Wishlist floating heart */
+@keyframes heartFloat {
+  0%   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -28px) scale(0.6); }
+}
+.animate-heart-float {
+  animation: heartFloat 0.55s ease-out forwards;
+}
+
+/* Quick-add success flash */
+@keyframes quickAddFlash {
+  0%   { transform: scale(0.7); opacity: 0; }
+  50%  { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1);   opacity: 1; }
+}
+.animate-quick-add-flash {
+  animation: quickAddFlash 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* ============================================================
+   Mobile Conversion Optimization
+   Touch UX, thumb zone, content-visibility, safe areas.
+   ============================================================ */
+
+/* ── Touch manipulation on all interactive elements ─────────── */
+/* Prevents 300ms tap delay on iOS < 13 and eliminates
+   the double-tap zoom gesture on buttons/links.             */
+button,
+a,
+[role="button"],
+label,
+select,
+input[type="checkbox"],
+input[type="radio"],
+input[type="submit"],
+input[type="button"] {
+  touch-action: manipulation;
+}
+
+/* ── Minimum thumb-friendly tap targets ─────────────────────── */
+/* 44×44px is Apple's HIG minimum for interactive elements.
+   Applied to small icon buttons that need extra surface area. */
+.tap-target {
+  min-width:  44px;
+  min-height: 44px;
+  display:    inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── content-visibility: auto — render-on-demand for off-screen sections */
+/* Tells the browser to skip layout/paint until section enters viewport.
+   Saves ~40-80ms first contentful paint on mobile.
+   Use: add class "cv-auto" to any section not visible on initial load. */
+.cv-auto {
+  content-visibility: auto;
+  /* contain-intrinsic-size gives browser a size estimate so
+     scrollbar doesn't jump when section renders. 300px is a
+     safe fallback; override per-section if needed.           */
+  contain-intrinsic-size: auto 300px;
+}
+
+/* ── iOS safe area utilities ─────────────────────────────────── */
+.pb-safe   { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pt-safe   { padding-top:    env(safe-area-inset-top, 0px);    }
+.pl-safe   { padding-left:   env(safe-area-inset-left, 0px);   }
+.pr-safe   { padding-right:  env(safe-area-inset-right, 0px);  }
+.mb-safe   { margin-bottom:  env(safe-area-inset-bottom, 0px); }
+
+/* ── Momentum scroll containers ─────────────────────────────── */
+/* Ensures iOS Safari gives smooth inertia to our scroll rails. */
+.scroll-momentum {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* ── Thumb-zone CTAs ─────────────────────────────────────────── */
+/* Core conversion buttons should always be within the lower
+   two-thirds of the screen (≤ 76% from top on 844px iPhone).
+   These helper classes pin floating CTAs to the safe thumb zone. */
+.thumb-zone-bottom {
+  position: fixed;
+  bottom:   calc(env(safe-area-inset-bottom, 0px) + 64px); /* above bottom nav */
+  left:     0;
+  right:    0;
+  z-index:  45;
+}
+
+/* ── Swipe hint animation — first-run only ───────────────────── */
+/* Shows a brief leftward nudge to signal swipeable content.
+   Remove after one-time use with JS: el.classList.remove('swipe-hint') */
+@keyframes swipeHint {
+  0%   { transform: translateX(0); }
+  20%  { transform: translateX(-12px); }
+  40%  { transform: translateX(4px); }
+  60%  { transform: translateX(-6px); }
+  80%  { transform: translateX(2px); }
+  100% { transform: translateX(0); }
+}
+.swipe-hint {
+  animation: swipeHint 0.9s cubic-bezier(0.4, 0, 0.2, 1) 1.2s both;
+}
+
+/* ── Mobile font size floor ──────────────────────────────────── */
+/* Prevents iOS Safari auto-zoom on focus (triggers when font-size < 16px).
+   Form inputs must be ≥ 16px on iOS to prevent zoom.         */
+@media (max-width: 767px) {
+  input[type="text"],
+  input[type="email"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="password"],
+  input[type="number"],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* ── Reduce motion for accessibility ─────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-heart-pop,
+  .animate-heart-float,
+  .animate-quick-add-flash,
+  .swipe-hint,
+  .skeleton {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   Trust Engineering — Marquee animations
+   Used by MoroccoTrustBar and LiveOrdersFeed.
+   ============================================================ */
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+@keyframes marquee-rtl {
+  from { transform: translateX(0); }
+  to   { transform: translateX(50%); }
+}
+
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+
+.animate-marquee-rtl {
+  animation: marquee-rtl 32s linear infinite;
+}
+
+/* Pause on hover/focus for accessibility */
+.animate-marquee:hover,
+.animate-marquee-rtl:hover {
+  animation-play-state: paused;
+}
+
+/* Faster variant for denser tickers */
+.animate-marquee-fast {
+  animation: marquee 18s linear infinite;
+}
+
+/* ── z-index: 45 utility (between bottom-nav z-40 and modals z-50) ── */
+.z-45 { z-index: 45; }
+
+/* ── trustReveal — CSS-only stagger animation for TrustPillars (RSC, no framer) ── */
+@keyframes trustReveal {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

@@ -1,0 +1,516 @@
+'use client';
+
+/**
+ * SearchCombobox — desktop inline search with instant suggestions.
+ *
+ * Sections when query is empty:
+ *   1. Recent searches (if any)
+ *   2. Trending searches
+ *   3. Quick category links
+ *
+ * Sections when query ≥ 2 chars:
+ *   1. Products (image + name + price)
+ *   2. Categories (icon + name + count)
+ *   3. "See all results" footer
+ *
+ * Keyboard:
+ *   ↑ ↓  → navigate suggestions
+ *   Enter → go to active or submit search
+ *   Esc   → close
+ */
+
+import {
+  useRef, useEffect, useCallback, type KeyboardEvent,
+} from 'react';
+import Image    from 'next/image';
+import Link     from 'next/link';
+import { useRouter }  from 'next/navigation';
+import { Search, X, Clock, TrendingUp, Tag, ArrowRight, Loader2 } from 'lucide-react';
+import { cn, formatPrice } from '@/lib/utils';
+import {
+  useSearchState,
+  type SearchProduct,
+  type SearchCategory,
+} from '@/lib/search/useSearchState';
+import { TRENDING_SEARCHES, QUICK_CATEGORIES, SEARCH_CONFIG } from '@/lib/search/config';
+
+// ── Highlight matched text ────────────────────────────────────────────────────
+
+function Highlight({ text, query }: { text: string; query: string }) {
+  if (!query) return <>{text}</>;
+  const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  const parts = text.split(regex);
+  return (
+    <>
+      {parts.map((part, i) =>
+        regex.test(part)
+          ? <mark key={i} className="bg-transparent font-bold text-[#0F0F0F]">{part}</mark>
+          : <span key={i}>{part}</span>
+      )}
+    </>
+  );
+}
+
+// ── Product row ───────────────────────────────────────────────────────────────
+
+function ProductRow({
+  product, query, isRTL, isActive, href, onClick,
+}: {
+  product:  SearchProduct;
+  query:    string;
+  isRTL:    boolean;
+  isActive: boolean;
+  href:     string;
+  onClick:  () => void;
+}) {
+  const name = isRTL ? product.nameAr : product.nameFr;
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className={cn(
+        'flex items-center gap-3 px-4 py-2.5',
+        'transition-colors duration-100',
+        isActive ? 'bg-[#F5F3F0]' : 'hover:bg-[#F9F8F6]',
+      )}
+      dir={isRTL ? 'rtl' : 'ltr'}
+    >
+      {/* Thumbnail */}
+      <div className="w-10 h-10 flex-none rounded-[8px] bg-[#F2F1EF] overflow-hidden border border-[#ECEAE7]">
+        {product.imageUrl ? (
+          <Image
+            src={product.imageUrl}
+            alt={name}
+            width={40}
+            height={40}
+            className="object-contain w-full h-full p-1"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-[18px]">
+            🛍️
+          </div>
+        )}
+      </div>
+      {/* Text */}
+      <div className="flex-1 min-w-0">
+        <p className="text-[13px] font-medium text-[#2A2A2A] leading-snug line-clamp-1">
+          <Highlight text={name} query={query} />
+        </p>
+        {product.categoryName && (
+          <p className="text-[11px] text-[#B8B3AC] leading-snug mt-[1px]">
+            {product.categoryName}
+          </p>
+        )}
+      </div>
+      {/* Price */}
+      <span className="flex-none text-[13px] font-bold text-[#0F0F0F] tabular-nums ms-2">
+        {formatPrice(product.price)}
+      </span>
+    </Link>
+  );
+}
+
+// ── Category row ──────────────────────────────────────────────────────────────
+
+function CategoryRow({
+  category, query, isRTL, isActive, href, onClick,
+}: {
+  category: SearchCategory;
+  query:    string;
+  isRTL:    boolean;
+  isActive: boolean;
+  href:     string;
+  onClick:  () => void;
+}) {
+  const name = isRTL ? category.nameAr : category.nameFr;
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className={cn(
+        'flex items-center gap-3 px-4 py-2',
+        'transition-colors duration-100',
+        isActive ? 'bg-[#F5F3F0]' : 'hover:bg-[#F9F8F6]',
+      )}
+      dir={isRTL ? 'rtl' : 'ltr'}
+    >
+      <div className="w-7 h-7 flex-none rounded-[6px] bg-[#F2F1EF] flex items-center justify-center">
+        <Tag size={13} strokeWidth={1.8} className="text-[#8C8680]" />
+      </div>
+      <p className="flex-1 text-[12.5px] text-[#2A2A2A] font-medium">
+        <Highlight text={name} query={query} />
+      </p>
+      {category.count > 0 && (
+        <span className="text-[11px] text-[#B8B3AC] tabular-nums">
+          {category.count}
+        </span>
+      )}
+      <ArrowRight size={12} className={cn('text-[#C4BFBB]', isRTL && 'rotate-180')} />
+    </Link>
+  );
+}
+
+// ── Section header ─────────────────────────────────────────────────────────────
+
+function SectionLabel({ children, onClear }: { children: React.ReactNode; onClear?: () => void }) {
+  return (
+    <div className="flex items-center justify-between px-4 pt-3 pb-1">
+      <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#C4BFBB]">
+        {children}
+      </span>
+      {onClear && (
+        <button
+          onClick={onClear}
+          className="text-[11px] text-[#B8B3AC] hover:text-[#0F0F0F] transition-colors"
+        >
+          Effacer
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ── Main combobox ─────────────────────────────────────────────────────────────
+
+interface SearchComboboxProps {
+  locale:    string;
+  className?: string;
+  autoFocus?: boolean;
+  onClose?:  () => void;
+}
+
+export default function SearchCombobox({
+  locale,
+  className,
+  autoFocus,
+  onClose,
+}: SearchComboboxProps) {
+  const isRTL    = locale === 'ar';
+  const router   = useRouter();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dropRef  = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const {
+    query, setQuery,
+    open,  setOpen,
+    results, loading,
+    activeIndex, setActiveIndex,
+    recentSearches, addRecent, removeRecent, clearRecent,
+    allItems, reset,
+  } = useSearchState(locale);
+
+  // Click outside to close
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [setOpen]);
+
+  const submit = useCallback((term: string) => {
+    if (!term.trim()) return;
+    addRecent(term.trim());
+    reset();
+    onClose?.();
+    router.push(`/${locale}/search?q=${encodeURIComponent(term.trim())}`);
+  }, [addRecent, locale, onClose, reset, router]);
+
+  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
+    if (!open) return;
+
+    const total = allItems.length + (query.trim().length > 0 ? 1 : 0); // +1 for "See all"
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex(Math.min(activeIndex + 1, total - 1));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex(Math.max(activeIndex - 1, -1));
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (activeIndex >= 0 && activeIndex < allItems.length) {
+        addRecent(query);
+        reset();
+        onClose?.();
+        router.push(allItems[activeIndex]);
+      } else {
+        submit(query);
+      }
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+      onClose?.();
+    }
+  }, [open, allItems, activeIndex, query, setActiveIndex, addRecent, reset, onClose, router, submit]);
+
+  const hasQuery   = query.length >= SEARCH_CONFIG.minChars;
+  const hasResults = results.products.length > 0 || results.categories.length > 0;
+  const showDrop   = open && (hasQuery || recentSearches.length > 0);
+
+  return (
+    <div ref={containerRef} className={cn('relative w-full', className)}>
+      {/* ── Input ── */}
+      <div
+        className={cn(
+          'relative flex items-center h-[38px] rounded-[10px]',
+          'bg-[#F5F3F0] border border-transparent',
+          'transition-all duration-200',
+          open && 'bg-white border-[#DEDAD4] shadow-[0_2px_12px_rgba(0,0,0,0.06)]',
+        )}
+      >
+        {/* Search / Loader icon — inset-y-0 + w-10 matches pl-10 on the input */}
+        <div
+          className={cn(
+            'absolute inset-y-0 flex items-center justify-center pointer-events-none',
+            'text-[#A9A4A0] w-10',
+            isRTL ? 'right-0' : 'left-0',
+          )}
+        >
+          {loading
+            ? <Loader2 size={14} className="animate-spin" />
+            : <Search size={14} strokeWidth={2} />
+          }
+        </div>
+
+        <input
+          ref={inputRef}
+          type="text"
+          inputMode="search"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={query}
+          placeholder={isRTL ? 'ابحث عن منتج…' : 'Rechercher un produit…'}
+          autoFocus={autoFocus}
+          dir={isRTL ? 'rtl' : 'ltr'}
+          className={cn(
+            'w-full h-full bg-transparent outline-none border-none',
+            'text-[13.5px] text-[#0F0F0F]',
+            'placeholder:text-[#A9A4A0]',
+            isRTL ? 'pr-10 pl-9 text-right' : 'pl-10 pr-9',
+          )}
+          onFocus={() => setOpen(true)}
+          onChange={e => { setQuery(e.target.value); setOpen(true); }}
+          onKeyDown={handleKeyDown}
+          aria-label={isRTL ? 'بحث' : 'Rechercher'}
+          aria-expanded={showDrop}
+          aria-autocomplete="list"
+          role="combobox"
+          aria-haspopup="listbox"
+        />
+
+        {/* Clear button */}
+        {query && (
+          <button
+            onClick={() => { setQuery(''); inputRef.current?.focus(); }}
+            className={cn(
+              'absolute flex items-center justify-center',
+              'w-6 h-6 rounded-full',
+              'text-[#A9A4A0] hover:text-[#0F0F0F] hover:bg-[#ECEAE7]',
+              'transition-all duration-150',
+              isRTL ? 'left-2' : 'right-2',
+            )}
+            aria-label="Effacer"
+          >
+            <X size={12} strokeWidth={2.5} />
+          </button>
+        )}
+      </div>
+
+      {/* ── Dropdown ── */}
+      {showDrop && (
+        <div
+          ref={dropRef}
+          role="listbox"
+          className={cn(
+            'absolute top-[calc(100%+8px)] inset-x-0 z-50',
+            'bg-white rounded-[16px]',
+            'border border-[#ECEAE7]',
+            'shadow-[0_8px_32px_rgba(0,0,0,0.10),0_2px_8px_rgba(0,0,0,0.06)]',
+            'overflow-hidden',
+            'max-h-[min(520px,80vh)] overflow-y-auto',
+          )}
+          style={{ scrollbarWidth: 'none' }}
+        >
+          {/* ── Empty state: recent + trending ── */}
+          {!hasQuery && (
+            <>
+              {/* Recent searches */}
+              {recentSearches.length > 0 && (
+                <div>
+                  <SectionLabel onClear={clearRecent}>
+                    {isRTL ? 'عمليات البحث الأخيرة' : 'Recherches récentes'}
+                  </SectionLabel>
+                  {recentSearches.map((term, i) => (
+                    <button
+                      key={term}
+                      onMouseEnter={() => setActiveIndex(i)}
+                      onClick={() => submit(term)}
+                      className={cn(
+                        'flex items-center gap-3 w-full px-4 py-2.5 text-start',
+                        'transition-colors duration-100',
+                        activeIndex === i ? 'bg-[#F5F3F0]' : 'hover:bg-[#F9F8F6]',
+                      )}
+                      dir={isRTL ? 'rtl' : 'ltr'}
+                    >
+                      <Clock size={13} strokeWidth={1.8} className="flex-none text-[#C4BFBB]" />
+                      <span className="flex-1 text-[13px] text-[#2A2A2A]">{term}</span>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); removeRecent(term); }}
+                        className="p-1 text-[#C4BFBB] hover:text-[#0F0F0F] transition-colors"
+                        aria-label="Supprimer"
+                      >
+                        <X size={10} strokeWidth={2.5} />
+                      </button>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Trending searches */}
+              <div className={recentSearches.length > 0 ? 'border-t border-[#F2F1EF]' : ''}>
+                <SectionLabel>
+                  {isRTL ? 'رائج الآن' : 'Tendances'}
+                </SectionLabel>
+                <div className="flex flex-wrap gap-2 px-4 pb-3 pt-1">
+                  {TRENDING_SEARCHES.map(t => {
+                    const label = isRTL ? t.ar : t.fr;
+                    return (
+                      <button
+                        key={label}
+                        onClick={() => submit(label)}
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-3 py-1.5',
+                          'rounded-full border border-[#E8E5E1]',
+                          'text-[12px] text-[#555] font-medium',
+                          'hover:border-[#C4BFBB] hover:text-[#0F0F0F]',
+                          'transition-all duration-150',
+                        )}
+                      >
+                        <TrendingUp size={11} strokeWidth={2} className="text-[#C4BFBB]" />
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Quick categories */}
+              <div className="border-t border-[#F2F1EF]">
+                <SectionLabel>{isRTL ? 'الأقسام' : 'Catégories'}</SectionLabel>
+                <div className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
+                  {QUICK_CATEGORIES.map(cat => (
+                    <Link
+                      key={cat.slug}
+                      href={`/${locale}/category/${cat.slug}`}
+                      onClick={() => { setOpen(false); onClose?.(); }}
+                      className={cn(
+                        'inline-flex items-center gap-1 px-3 py-1.5',
+                        'rounded-full bg-[#F5F3F0]',
+                        'text-[12px] text-[#555] font-medium',
+                        'hover:bg-[#ECEAE7] transition-colors duration-150',
+                      )}
+                    >
+                      {isRTL ? cat.ar : cat.fr}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ── Query results ── */}
+          {hasQuery && (
+            <>
+              {loading && !hasResults && (
+                <div className="flex items-center justify-center py-8 gap-2 text-[#A9A4A0]">
+                  <Loader2 size={16} className="animate-spin" />
+                  <span className="text-[13px]">{isRTL ? 'جاري البحث…' : 'Recherche…'}</span>
+                </div>
+              )}
+
+              {!loading && !hasResults && (
+                <div className="px-4 py-8 text-center">
+                  <p className="text-[13px] text-[#A9A4A0]">
+                    {isRTL
+                      ? `لا توجد نتائج لـ "${query}"`
+                      : `Aucun résultat pour « ${query} »`}
+                  </p>
+                </div>
+              )}
+
+              {/* Products */}
+              {results.products.length > 0 && (
+                <div>
+                  <SectionLabel>{isRTL ? 'المنتجات' : 'Produits'}</SectionLabel>
+                  {results.products.map((p, i) => {
+                    const href = `/${locale}/product/${p.slug}`;
+                    return (
+                      <ProductRow
+                        key={p.id}
+                        product={p}
+                        query={query}
+                        isRTL={isRTL}
+                        isActive={activeIndex === i}
+                        href={href}
+                        onClick={() => { addRecent(query); reset(); onClose?.(); }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Categories */}
+              {results.categories.length > 0 && (
+                <div className={results.products.length > 0 ? 'border-t border-[#F2F1EF]' : ''}>
+                  <SectionLabel>{isRTL ? 'الأقسام' : 'Catégories'}</SectionLabel>
+                  {results.categories.map((c, i) => {
+                    const href = `/${locale}/category/${c.slug}`;
+                    const idx  = results.products.length + i;
+                    return (
+                      <CategoryRow
+                        key={c.id}
+                        category={c}
+                        query={query}
+                        isRTL={isRTL}
+                        isActive={activeIndex === idx}
+                        href={href}
+                        onClick={() => { addRecent(query); reset(); onClose?.(); }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* See all footer */}
+              {hasResults && (
+                <div className="border-t border-[#F2F1EF]">
+                  <button
+                    onClick={() => submit(query)}
+                    className={cn(
+                      'flex items-center justify-between w-full',
+                      'px-4 py-3',
+                      'text-[13px] font-semibold text-[#0F0F0F]',
+                      'hover:bg-[#F5F3F0] transition-colors duration-150',
+                    )}
+                    dir={isRTL ? 'rtl' : 'ltr'}
+                  >
+                    <span>
+                      {isRTL
+                        ? `عرض كل النتائج لـ "${query}"`
+                        : `Voir tous les résultats pour « ${query} »`}
+                    </span>
+                    <ArrowRight size={14} className={cn('text-[#C4BFBB]', isRTL && 'rotate-180')} />
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

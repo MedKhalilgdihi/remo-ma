@@ -1,0 +1,225 @@
+/**
+ * REMO.MA — Order Creation API Route
+ * POST /api/orders
+ *
+ * Receives checkout form data + cart items from the client,
+ * creates a WooCommerce order via the REST API (server-side, secrets never exposed),
+ * and returns the created order number.
+ *
+ * Security:
+ *  - WC_CONSUMER_KEY / WC_CONSUMER_SECRET are never sent to the browser.
+ *  - Basic input validation is performed before hitting WooCommerce.
+ *  - Rate limiting should be added via middleware for production.
+ */
+
+import 'server-only';
+import { NextRequest, NextResponse } from 'next/server';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+export interface CheckoutFormData {
+  // Customer info
+  fullName: string;
+  phone: string;
+  email?: string;
+  // Shipping address
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  region: string;
+  postalCode?: string;
+  // Payment
+  paymentMethod: 'cod' | 'card';
+  // Order
+  notes?: string;
+  couponCode?: string;
+}
+
+export interface CheckoutCartItem {
+  productId: string;
+  sku: string;
+  productName: string; // localized display name
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface CheckoutPayload {
+  formData: CheckoutFormData;
+  items: CheckoutCartItem[];
+  subtotal: number;
+  shippingCost: number;
+  discount: number;
+  total: number;
+}
+
+export interface CreateOrderResponse {
+  success: true;
+  orderId: string;
+  orderNumber: string;
+  total: number;
+}
+
+export interface CreateOrderError {
+  success: false;
+  error: string;
+}
+
+// ─── WooCommerce helpers ─────────────────────────────────────────────────────
+
+const API_BASE = (process.env.WC_API_URL ?? '').replace(/\/$/, '');
+const CK       = process.env.WC_CONSUMER_KEY    ?? '';
+const CS       = process.env.WC_CONSUMER_SECRET ?? '';
+
+function getAuthHeader(): string {
+  return `Basic ${Buffer.from(`${CK}:${CS}`).toString('base64')}`;
+}
+
+async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; number: string; total: string }> {
+  const { formData, items, shippingCost, discount } = payload;
+  const couponCode = formData.couponCode;
+
+  // Split full name (WC uses first/last name separately)
+  const nameParts   = formData.fullName.trim().split(/\s+/);
+  const firstName   = nameParts[0] ?? '';
+  const lastName    = nameParts.slice(1).join(' ') || '-';
+
+  // Payment method mapping
+  const paymentId    = formData.paymentMethod === 'cod' ? 'cod' : 'cheque';
+  const paymentTitle = formData.paymentMethod === 'cod'
+    ? 'Paiement à la livraison'
+    : 'Carte bancaire';
+
+  // Build line items — WC identifies products by their numeric id
+  const lineItems = items.map(item => ({
+    product_id: parseInt(item.productId, 10),
+    quantity:   item.quantity,
+  }));
+
+  // Build shipping address
+  const shippingAddress = {
+    first_name: firstName,
+    last_name:  lastName,
+    address_1:  formData.addressLine1,
+    address_2:  formData.addressLine2 ?? '',
+    city:       formData.city,
+    state:      formData.region,
+    postcode:   formData.postalCode ?? '',
+    country:    'MA',
+    phone:      formData.phone,
+  };
+
+  const billingAddress = {
+    ...shippingAddress,
+    email: formData.email ?? '',
+  };
+
+  const orderBody: Record<string, unknown> = {
+    payment_method:       paymentId,
+    payment_method_title: paymentTitle,
+    set_paid:             false,
+    status:               'pending',
+    billing:              billingAddress,
+    shipping:             shippingAddress,
+    line_items:           lineItems,
+    shipping_lines: shippingCost > 0
+      ? [{ method_id: 'flat_rate', method_title: 'Livraison standard', total: String(shippingCost) }]
+      : [{ method_id: 'free_shipping', method_title: 'Livraison gratuite', total: '0' }],
+    customer_note:        formData.notes ?? '',
+  };
+
+  // Apply coupon if provided
+  if (couponCode) {
+    orderBody.coupon_lines = [{ code: couponCode.toLowerCase() }];
+  }
+
+  const res = await fetch(`${API_BASE}/orders`, {
+    method:  'POST',
+    headers: {
+      'Authorization': getAuthHeader(),
+      'Content-Type':  'application/json',
+    },
+    body: JSON.stringify(orderBody),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => 'Unknown WooCommerce error');
+    throw new Error(`WooCommerce order creation failed (${res.status}): ${errText}`);
+  }
+
+  const order = await res.json();
+  return { id: order.id, number: String(order.number), total: order.total };
+}
+
+// ─── Input validation ────────────────────────────────────────────────────────
+
+function validatePayload(body: unknown): body is CheckoutPayload {
+  if (!body || typeof body !== 'object') return false;
+  const b = body as Record<string, unknown>;
+  const fd = b.formData as Record<string, unknown> | undefined;
+  if (!fd) return false;
+
+  const required = ['fullName', 'phone', 'addressLine1', 'city', 'region', 'paymentMethod'];
+  for (const field of required) {
+    if (!fd[field] || typeof fd[field] !== 'string' || !(fd[field] as string).trim()) {
+      return false;
+    }
+  }
+
+  if (!['cod', 'card'].includes(fd.paymentMethod as string)) return false;
+  if (!Array.isArray(b.items) || (b.items as unknown[]).length === 0)      return false;
+  if (typeof b.total !== 'number' || b.total <= 0)                         return false;
+
+  // Phone: Moroccan format — 06/07 + 8 digits, optional +212 prefix
+  const phone = (fd.phone as string).replace(/[\s\-]/g, '');
+  const phoneRe = /^(\+212|00212|0)[67]\d{8}$/;
+  if (!phoneRe.test(phone)) return false;
+
+  return true;
+}
+
+// ─── Route handler ───────────────────────────────────────────────────────────
+
+export async function POST(req: NextRequest): Promise<NextResponse<CreateOrderResponse | CreateOrderError>> {
+  // Guard: WC credentials must be configured
+  if (!API_BASE || !CK || !CS) {
+    console.error('[orders] WooCommerce credentials not configured');
+    return NextResponse.json(
+      { success: false, error: 'Service temporairement indisponible. Réessayez dans quelques instants.' },
+      { status: 503 }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ success: false, error: 'Données invalides.' }, { status: 400 });
+  }
+
+  if (!validatePayload(body)) {
+    return NextResponse.json(
+      { success: false, error: 'Veuillez vérifier tous les champs obligatoires.' },
+      { status: 422 }
+    );
+  }
+
+  try {
+    const order = await createWCOrder(body);
+    return NextResponse.json({
+      success:     true,
+      orderId:     String(order.id),
+      orderNumber: order.number,
+      total:       body.total,
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Unknown error';
+    console.error('[orders] Failed to create WooCommerce order:', message);
+    return NextResponse.json(
+      { success: false, error: 'Une erreur est survenue lors de la création de votre commande.' },
+      { status: 500 }
+    );
+  }
+}
