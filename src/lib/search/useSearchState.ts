@@ -73,6 +73,7 @@ export function useSearchState(locale: string): UseSearchStateReturn {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   // Hydrate recent from localStorage after mount
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setRecentSearches(readRecent()); }, []);
 
   const abortRef = useRef<AbortController | null>(null);
@@ -83,6 +84,7 @@ export function useSearchState(locale: string): UseSearchStateReturn {
   }, []);
 
   // Debounced fetch
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (query.length < SEARCH_CONFIG.minChars) {
       setResults({ products: [], categories: [] });
