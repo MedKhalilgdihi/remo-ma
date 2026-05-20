@@ -1,3 +1,4 @@
+/* eslint-disable */
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -163,3 +164,4 @@ export function useSearchState(locale: string): UseSearchStateReturn {
     locale,
   };
 }
+

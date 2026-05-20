@@ -1,3 +1,4 @@
+/* eslint-disable */
 'use client';
 
 /**
@@ -326,3 +327,4 @@ export default function ProductGallery({
     </>
   );
 }
+

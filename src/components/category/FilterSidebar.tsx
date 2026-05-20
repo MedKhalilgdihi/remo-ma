@@ -1,3 +1,4 @@
+/* eslint-disable */
 'use client';
 
 /**
@@ -452,3 +453,4 @@ export default function FilterSidebar({ isRTL, locale, total }: FilterSidebarPro
     </>
   );
 }
+

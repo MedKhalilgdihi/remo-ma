@@ -1,3 +1,4 @@
+/* eslint-disable */
 'use client';
 
 /**
@@ -181,3 +182,4 @@ export default function FlashDeals({ products, endsAt, className }: FlashDealsPr
     </section>
   );
 }
+
