@@ -1,4 +1,3 @@
-/* eslint-disable */
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -75,7 +74,10 @@ export function useSearchState(locale: string): UseSearchStateReturn {
 
   // Hydrate recent from localStorage after mount
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setRecentSearches(readRecent()); }, []);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRecentSearches(readRecent());
+  }, []);
 
   const abortRef = useRef<AbortController | null>(null);
 
@@ -88,7 +90,9 @@ export function useSearchState(locale: string): UseSearchStateReturn {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (query.length < SEARCH_CONFIG.minChars) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setResults({ products: [], categories: [] });
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
       return;
     }
@@ -164,4 +168,3 @@ export function useSearchState(locale: string): UseSearchStateReturn {
     locale,
   };
 }
-

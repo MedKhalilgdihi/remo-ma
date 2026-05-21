@@ -1,4 +1,3 @@
-/* eslint-disable */
 /**
  * REMO.MA — Order Creation API Route
  * POST /api/orders
@@ -224,4 +223,3 @@ export async function POST(req: NextRequest): Promise<NextResponse<CreateOrderRe
     );
   }
 }
-

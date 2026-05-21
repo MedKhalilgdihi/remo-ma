@@ -1,30 +1,11 @@
-/* eslint-disable */
 'use client';
 
-/**
- * ProductGallery — Remo.ma product image viewer.
- *
- * Mobile:  full-width swipeable images with dot indicator.
- * Desktop: large main image + vertical thumbnail strip on the left.
- *
- * Design principles:
- *  • Image is the hero — no chrome, no distraction.
- *  • Thumbnail strip left-aligned on desktop (natural reading flow for LTR,
- *    mirrored for RTL via CSS).
- *  • Dots: minimal, not intrusive — only visible on mobile.
- *  • Transition: cross-fade (300ms), not slide — more premium, less "carousel".
- *  • Zoom: tap-to-fullscreen on mobile via native dialog (no library).
- *  • Discount badge floats on the image (reused pattern from ProductCard).
- */
-
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { X, ZoomIn } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn, getDiscountPercent } from '@/lib/utils';
 import type { ProductImage } from '@/types';
-
-// ─── Props ────────────────────────────────────────────────────────────────────
 
 interface ProductGalleryProps {
   images: ProductImage[];
@@ -33,8 +14,6 @@ interface ProductGalleryProps {
   originalPrice?: number;
   isRTL?: boolean;
 }
-
-// ─── Lightbox ─────────────────────────────────────────────────────────────────
 
 function Lightbox({
   image,
@@ -61,7 +40,6 @@ function Lightbox({
       role="dialog"
       aria-label={name}
     >
-      {/* Close button */}
       <button
         onClick={onClose}
         aria-label="Fermer"
@@ -75,8 +53,6 @@ function Lightbox({
       >
         <X size={20} />
       </button>
-
-      {/* Image — constrained to viewport */}
       <div
         className="relative w-[92vw] h-[92vw] max-w-[680px] max-h-[680px]"
         onClick={e => e.stopPropagation()}
@@ -94,8 +70,6 @@ function Lightbox({
   );
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
-
 export default function ProductGallery({
   images,
   productName,
@@ -109,7 +83,6 @@ export default function ProductGallery({
   const isOnSale = !!originalPrice && originalPrice > price;
   const discount = isOnSale ? getDiscountPercent(originalPrice!, price) : 0;
 
-  // Fallback: if no images, show placeholder
   const hasImages = images.length > 0;
   const activeImage = hasImages ? images[activeIndex] : null;
 
@@ -121,13 +94,12 @@ export default function ProductGallery({
     setActiveIndex(i => (i === images.length - 1 ? 0 : i + 1));
   }, [images.length]);
 
-  // Touch swipe support
-  let touchStartX = 0;
+  const touchStartXRef = useRef(0);
   const onTouchStart = (e: React.TouchEvent) => {
-    touchStartX = e.touches[0].clientX;
+    touchStartXRef.current = e.touches[0].clientX;
   };
   const onTouchEnd = (e: React.TouchEvent) => {
-    const delta = touchStartX - e.changedTouches[0].clientX;
+    const delta = touchStartXRef.current - e.changedTouches[0].clientX;
     if (Math.abs(delta) > 40) {
       isRTL ? (delta > 0 ? prev() : next()) : (delta > 0 ? next() : prev());
     }
@@ -138,19 +110,12 @@ export default function ProductGallery({
       <div
         className={cn(
           'flex gap-3',
-          // Desktop: thumbnails left, main right
           'flex-col md:flex-row',
           isRTL && 'md:flex-row-reverse',
         )}
       >
-        {/* ── Thumbnail strip (desktop only) ── */}
         {hasImages && images.length > 1 && (
-          <div
-            className={cn(
-              'hidden md:flex flex-col gap-2',
-              'w-[72px] flex-none',
-            )}
-          >
+          <div className={cn('hidden md:flex flex-col gap-2', 'w-[72px] flex-none')}>
             {images.map((img, i) => (
               <button
                 key={img.id}
@@ -165,25 +130,17 @@ export default function ProductGallery({
                   'bg-[#FAFAF8] border border-[#ECEAE7]',
                 )}
               >
-                <Image
-                  src={img.url}
-                  alt={img.alt || productName}
-                  fill
-                  className="object-contain p-1"
-                  sizes="72px"
-                />
+                <Image src={img.url} alt={img.alt || productName} fill className="object-contain p-1" sizes="72px" />
               </button>
             ))}
           </div>
         )}
 
-        {/* ── Main image ── */}
         <div className="flex-1 min-w-0">
           <div
             className={cn(
               'relative overflow-hidden rounded-[18px]',
               'bg-[#FAFAF8] border border-[#ECEAE7]',
-              // Square on mobile, slightly taller than square on desktop
               'aspect-square md:aspect-[4/4.2]',
             )}
             onTouchStart={onTouchStart}
@@ -210,34 +167,24 @@ export default function ProductGallery({
                 </motion.div>
               </AnimatePresence>
             ) : (
-              /* No-image placeholder */
               <div className="absolute inset-0 flex items-center justify-center">
                 <span className="text-6xl opacity-20 select-none">🛍️</span>
               </div>
             )}
 
-            {/* Discount badge — top left */}
             {discount >= 5 && (
-              <div
-                className={cn(
-                  'absolute top-3.5',
-                  isRTL ? 'right-3.5' : 'left-3.5',
-                )}
-              >
-                <span
-                  className={cn(
-                    'inline-flex items-center px-[10px] py-[5px]',
-                    'rounded-full text-[12px] font-bold text-white',
-                    'bg-[rgba(0,0,0,0.72)] backdrop-blur-sm',
-                    'leading-none tracking-tight',
-                  )}
-                >
-                  −{discount}%
+              <div className={cn('absolute top-3.5', isRTL ? 'right-3.5' : 'left-3.5')}>
+                <span className={cn(
+                  'inline-flex items-center px-[10px] py-[5px]',
+                  'rounded-full text-[12px] font-bold text-white',
+                  'bg-[rgba(0,0,0,0.72)] backdrop-blur-sm',
+                  'leading-none tracking-tight',
+                )}>
+                  -{discount}%
                 </span>
               </div>
             )}
 
-            {/* Zoom button — bottom right, desktop only */}
             {hasImages && (
               <button
                 onClick={() => setLightboxOpen(true)}
@@ -258,14 +205,9 @@ export default function ProductGallery({
               </button>
             )}
 
-            {/* Dot indicators — mobile only */}
             {hasImages && images.length > 1 && (
               <div
-                className={cn(
-                  'md:hidden',
-                  'absolute bottom-3 left-1/2 -translate-x-1/2',
-                  'flex gap-1.5',
-                )}
+                className={cn('md:hidden', 'absolute bottom-3 left-1/2 -translate-x-1/2', 'flex gap-1.5')}
                 aria-hidden="true"
               >
                 {images.map((_, i) => (
@@ -274,9 +216,7 @@ export default function ProductGallery({
                     onClick={() => setActiveIndex(i)}
                     className={cn(
                       'rounded-full transition-all duration-200',
-                      i === activeIndex
-                        ? 'w-4 h-[5px] bg-white'
-                        : 'w-[5px]  h-[5px] bg-white/50',
+                      i === activeIndex ? 'w-4 h-[5px] bg-white' : 'w-[5px] h-[5px] bg-white/50',
                     )}
                   />
                 ))}
@@ -284,7 +224,6 @@ export default function ProductGallery({
             )}
           </div>
 
-          {/* Mobile thumbnail strip — horizontal scroll below main image */}
           {hasImages && images.length > 1 && (
             <div className="md:hidden flex gap-2 mt-2.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
               {images.map((img, i) => (
@@ -300,13 +239,7 @@ export default function ProductGallery({
                       : 'opacity-45 hover:opacity-70',
                   )}
                 >
-                  <Image
-                    src={img.url}
-                    alt={img.alt || productName}
-                    fill
-                    className="object-contain p-1"
-                    sizes="56px"
-                  />
+                  <Image src={img.url} alt={img.alt || productName} fill className="object-contain p-1" sizes="56px" />
                 </button>
               ))}
             </div>
@@ -314,17 +247,11 @@ export default function ProductGallery({
         </div>
       </div>
 
-      {/* Lightbox */}
       <AnimatePresence>
         {lightboxOpen && activeImage && (
-          <Lightbox
-            image={activeImage}
-            name={productName}
-            onClose={() => setLightboxOpen(false)}
-          />
+          <Lightbox image={activeImage} name={productName} onClose={() => setLightboxOpen(false)} />
         )}
       </AnimatePresence>
     </>
   );
 }
-

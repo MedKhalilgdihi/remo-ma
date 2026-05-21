@@ -1,4 +1,3 @@
-/* eslint-disable */
 'use client';
 
 /**
@@ -6,7 +5,7 @@
  * marjanemall-inspired: strong dark header bar, countdown, horizontal scroll, CTA.
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { Zap, ArrowRight } from 'lucide-react';
 import { useLocale } from 'next-intl';
@@ -61,6 +60,7 @@ function Countdown({ endsAt, isRTL }: { endsAt: number; isRTL: boolean }) {
 
   useEffect(() => {
     const t = getTimeLeft(endsAt);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTime(t);
     if (t.expired) return;
     const id = setInterval(() => {
@@ -92,7 +92,7 @@ function Countdown({ endsAt, isRTL }: { endsAt: number; isRTL: boolean }) {
 export default function FlashDeals({ products, endsAt, className }: FlashDealsProps) {
   const locale   = useLocale();
   const isRTL    = locale === 'ar';
-  const target   = useRef(endsAt ?? getTodayMidnight()).current;
+  const target   = useMemo(() => endsAt ?? getTodayMidnight(), [endsAt]);
   const [expired, setExpired] = useState(() => getTimeLeft(target).expired);
 
   useEffect(() => {
@@ -129,7 +129,7 @@ export default function FlashDeals({ products, endsAt, className }: FlashDealsPr
               className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-[#1a1a2e]"
               style={{ background: '#FFD700' }}
             >
-              {isRTL ? 'محدود' : 'LIMITÉ'}
+              {isRTL ? 'محدود' : 'LIMITE'}
             </span>
           </div>
 
@@ -182,4 +182,3 @@ export default function FlashDeals({ products, endsAt, className }: FlashDealsPr
     </section>
   );
 }
-

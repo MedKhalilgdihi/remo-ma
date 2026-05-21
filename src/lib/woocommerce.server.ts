@@ -146,6 +146,22 @@ export function transformProduct(p: WCProduct): Product {
   const price = parseFloat(p.price) || 0;
   const regularPrice = parseFloat(p.regular_price) || 0;
 
+  // Build a lightweight Category from WC's embedded category info on a product.
+  // WC only returns { id, name, slug } at this level, so fields like imageUrl,
+  // description and productCount are populated with safe defaults.
+  const primaryCat = p.categories[0];
+  const category = primaryCat
+    ? {
+        id: String(primaryCat.id),
+        slug: primaryCat.slug,
+        name: {
+          fr: decodeEntities(primaryCat.name),
+          ar: decodeEntities(primaryCat.name),
+        },
+        imageUrl: '',
+      }
+    : undefined;
+
   return {
     id: String(p.id),
     slug: p.slug,
@@ -161,7 +177,8 @@ export function transformProduct(p: WCProduct): Product {
       alt: decodeEntities(img.alt || p.name),
       position: idx,
     })),
-    categoryId: p.categories[0] ? String(p.categories[0].id) : '',
+    categoryId: primaryCat ? String(primaryCat.id) : '',
+    category,
     brand: p.meta_data.find((m) => m.key === '_brand')?.value as string | undefined,
     sku: p.sku,
     stock: p.stock_quantity ?? (p.stock_status === 'instock' ? 99 : 0),

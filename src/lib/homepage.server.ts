@@ -69,17 +69,19 @@ function collectSources(
     if (section.enabled === false) continue;
 
     if ('source' in section && section.source) {
-      const src   = section.source as ProductSource;
-      const limit = ('limit' in section ? section.source && section : undefined) as
-        | { limit?: number }
-        | undefined;
-      const requested = limit?.limit ?? 12;
+      const src = section.source as ProductSource;
+      // Only product-grid sections expose a `limit`. featured-product and
+      // curated-collection don't, so we fall back to a sensible default.
+      const requested =
+        'limit' in section && typeof section.limit === 'number'
+          ? section.limit
+          : 12;
       map.set(src, Math.max(map.get(src) ?? 0, requested));
     }
 
     // flash-deals always needs 'on-sale'
     if (section.type === 'flash-deals') {
-      const lim = ('limit' in section ? section.limit : undefined) ?? 12;
+      const lim = section.limit ?? 12;
       map.set('on-sale', Math.max(map.get('on-sale') ?? 0, lim));
     }
   }
