@@ -2,8 +2,7 @@
 
 /**
  * Header — Remo.ma premium navigation.
- * Updated: SearchBar replaced with SearchCombobox (desktop)
- *          and SearchOverlay (mobile full-screen).
+ * navCategories are always resolved server-side (layout.tsx) to prevent hydration mismatches.
  */
 
 import { useState, useEffect } from 'react';
@@ -12,24 +11,15 @@ import { Search, ShoppingBag, User, Menu, X, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SearchCombobox } from '@/components/search';
 import dynamic from 'next/dynamic';
+import type { Category } from '@/types';
 
-// Lazy-load the heavy mobile overlay
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), { ssr: false });
 
 interface HeaderProps {
-  cartCount?: number;
-  locale:     string;
+  cartCount?:     number;
+  locale:         string;
+  navCategories:  Category[];
 }
-
-const NAV_CATEGORIES = [
-  { slug: 'electronique',  fr: '\xc9lectronique',  ar: 'الإلكترونيات' },
-  { slug: 'mode',          fr: 'Mode',           ar: 'الأزياء'     },
-  { slug: 'maison',        fr: 'Maison & D\xe9co',  ar: 'المنزل'      },
-  { slug: 'beaute',        fr: 'Beaut\xe9',         ar: 'الجمال'      },
-  { slug: 'sport',         fr: 'Sport',          ar: 'الرياضة'     },
-  { slug: 'enfants',       fr: 'Enfants',        ar: 'الأطفال'     },
-  { slug: 'informatique',  fr: 'Informatique',   ar: 'الكمبيوتر'   },
-];
 
 function Logo({ locale }: { locale: string }) {
   return (
@@ -57,11 +47,12 @@ function CartBadge({ count }: { count: number }) {
   );
 }
 
-export default function Header({ cartCount = 0, locale }: HeaderProps) {
-  const isRTL              = locale === 'ar';
-  const [menuOpen,    setMenuOpen]    = useState(false);
-  const [searchOpen,  setSearchOpen]  = useState(false);
-  const [scrolled,    setScrolled]    = useState(false);
+export default function Header({ cartCount = 0, locale, navCategories }: HeaderProps) {
+  const isRTL = locale === 'ar';
+
+  const [menuOpen,   setMenuOpen]   = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled,   setScrolled]   = useState(false);
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 4);
@@ -81,7 +72,7 @@ export default function Header({ cartCount = 0, locale }: HeaderProps) {
         <p className="text-[10.5px] tracking-[0.04em] font-medium">
           {isRTL
             ? 'توصيل مجاني في جميع أنحاء المغرب ابتداءً من 500 درهم'
-            : 'Livraison gratuite partout au Maroc d\xe8s 500 DH'}
+            : 'Livraison gratuite partout au Maroc dès 500 DH'}
         </p>
       </div>
 
@@ -110,23 +101,17 @@ export default function Header({ cartCount = 0, locale }: HeaderProps) {
 
             <Logo locale={locale} />
 
-            {/*
-              Desktop search — flex-1 wrapper fills all space between logo and icons.
-              SearchCombobox is max-w capped and centered inside.
-            */}
             <div className="hidden md:flex flex-1 justify-center px-4 min-w-0">
               <div className="w-full max-w-[520px]">
                 <SearchCombobox locale={locale} />
               </div>
             </div>
 
-            {/* Right actions — always pinned to far right */}
+            {/* Right actions */}
             <div className={cn(
               'flex items-center gap-0.5 flex-none',
               isRTL ? 'mr-auto' : 'ml-auto md:ml-0',
             )}>
-
-              {/* Mobile search trigger */}
               <button
                 onClick={() => setSearchOpen(true)}
                 className="flex md:hidden items-center justify-center w-9 h-9 rounded-[8px] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
@@ -157,35 +142,37 @@ export default function Header({ cartCount = 0, locale }: HeaderProps) {
       </header>
 
       {/* ── Desktop category nav ── */}
-      <nav
-        dir={isRTL ? 'rtl' : 'ltr'}
-        className="hidden md:block bg-white border-b border-[var(--color-surface-border)]"
-        aria-label={isRTL ? 'التنقل بين الأقسام' : 'Navigation par cat\xe9gorie'}
-      >
-        <div className="container-remo">
-          <ul className={cn('flex items-center gap-7 h-[42px]', isRTL && 'flex-row-reverse')}>
-            {NAV_CATEGORIES.map(cat => (
-              <li key={cat.slug}>
-                <Link
-                  href={`/${locale}/category/${cat.slug}`}
-                  className={cn(
-                    'text-[12.5px] font-medium text-[var(--color-text-muted)]',
-                    'hover:text-[var(--color-text-primary)] transition-colors duration-150',
-                    'whitespace-nowrap',
-                    'relative after:absolute after:bottom-[-1px] after:inset-x-0',
-                    'after:h-[1.5px] after:bg-[var(--color-text-primary)]',
-                    'after:scale-x-0 hover:after:scale-x-100',
-                    'after:transition-transform after:duration-200 after:origin-left',
-                    isRTL && 'after:origin-right',
-                  )}
-                >
-                  {isRTL ? cat.ar : cat.fr}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
+      {navCategories.length > 0 && (
+        <nav
+          dir={isRTL ? 'rtl' : 'ltr'}
+          className="hidden md:block bg-white border-b border-[var(--color-surface-border)]"
+          aria-label={isRTL ? 'التنقل بين الأقسام' : 'Navigation par catégorie'}
+        >
+          <div className="container-remo">
+            <ul className={cn('flex items-center gap-7 h-[42px]', isRTL && 'flex-row-reverse')}>
+              {navCategories.map(cat => (
+                <li key={cat.slug}>
+                  <Link
+                    href={`/${locale}/category/${cat.slug}`}
+                    className={cn(
+                      'text-[12.5px] font-medium text-[var(--color-text-muted)]',
+                      'hover:text-[var(--color-text-primary)] transition-colors duration-150',
+                      'whitespace-nowrap',
+                      'relative after:absolute after:bottom-[-1px] after:inset-x-0',
+                      'after:h-[1.5px] after:bg-[var(--color-text-primary)]',
+                      'after:scale-x-0 hover:after:scale-x-100',
+                      'after:transition-transform after:duration-200 after:origin-left',
+                      isRTL && 'after:origin-right',
+                    )}
+                  >
+                    {isRTL ? cat.name.ar : cat.name.fr}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+      )}
 
       {/* ── Mobile search overlay ── */}
       {searchOpen && (
@@ -214,17 +201,16 @@ export default function Header({ cartCount = 0, locale }: HeaderProps) {
               </button>
             </div>
 
-            {/* Inline search in drawer */}
             <div className="px-4 py-3 border-b border-[var(--color-surface-border)]">
               <SearchCombobox locale={locale} onClose={() => setMenuOpen(false)} />
             </div>
 
             <nav className="flex-1 overflow-y-auto py-3" dir={isRTL ? 'rtl' : 'ltr'}>
               <p className="px-5 mb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-text-subtle)]">
-                {isRTL ? 'الأقسام' : 'Cat\xe9gories'}
+                {isRTL ? 'الأقسام' : 'Catégories'}
               </p>
               <ul>
-                {NAV_CATEGORIES.map(cat => (
+                {navCategories.map(cat => (
                   <li key={cat.slug}>
                     <Link
                       href={`/${locale}/category/${cat.slug}`}
@@ -236,7 +222,7 @@ export default function Header({ cartCount = 0, locale }: HeaderProps) {
                       )}
                       onClick={() => setMenuOpen(false)}
                     >
-                      {isRTL ? cat.ar : cat.fr}
+                      {isRTL ? cat.name.ar : cat.name.fr}
                       <ArrowRight size={14} strokeWidth={1.75} className={cn('text-[var(--color-text-subtle)]', isRTL && 'rotate-180')} />
                     </Link>
                   </li>

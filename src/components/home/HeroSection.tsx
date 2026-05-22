@@ -208,6 +208,8 @@ export default function HeroSection() {
 
             {/* Headline */}
             <motion.h1
+              id="hero-headline"
+              data-speakable="true"
               variants={fadeUp}
               className="font-black leading-[1.02] tracking-[-0.036em] text-white mb-6"
               style={{ fontSize: 'clamp(2.5rem, 6.5vw, 4.2rem)' }}

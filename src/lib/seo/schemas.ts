@@ -413,7 +413,14 @@ export function buildWebPageSchema(locale: string) {
     dateModified: new Date().toISOString().split('T')[0],
     speakable: {
       '@type': 'SpeakableSpecification',
-      cssSelector: ['h1', '.hero-headline', '.section-title'],
+      // Selectors that match actual DOM elements in HeroSection, BrandStatement, SectionHeader
+      cssSelector: [
+        'h1',
+        'h2',
+        '[data-speakable]',
+        '#brand-manifesto',
+        '#hero-headline',
+      ],
     },
     breadcrumb: {
       '@type': 'BreadcrumbList',

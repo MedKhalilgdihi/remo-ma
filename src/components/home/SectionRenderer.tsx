@@ -10,12 +10,17 @@ import {
   FlashDeals,
   ProductSection,
   PromoBanners,
+  EcosystemBanner,
   DarkInterstitial,
   CuratedCollection,
   CommerceUniverses,
   SplitStoryModule,
   RankedProductGrid,
   SpotlightSection,
+  BrandStatement,
+  EditorialBreak,
+  CollectionStory,
+  FAQSection,
 } from '@/components/home';
 import type { HomepageSection } from '@/config/homepage.config';
 import type { HomepageData }    from '@/lib/homepage.server';
@@ -196,6 +201,78 @@ export default function SectionRenderer({
 
   if (section.type === 'reviews') {
     return <ReviewsSection locale={locale} />;
+  }
+
+  if (section.type === 'ecosystem') {
+    const products = withImages(data.productsMap[section.source] ?? [], 4);
+    if (products.length < 2) return null;
+    const href = `/${locale}${section.href ?? defaultHref(section.source)}`;
+    return (
+      <EcosystemBanner
+        locale={locale}
+        titleFr={section.titleFr}
+        titleAr={section.titleAr}
+        subFr={section.subFr}
+        subAr={section.subAr}
+        tagFr={section.tagFr ?? ''}
+        tagAr={section.tagAr ?? ''}
+        href={href}
+        products={products}
+        accentColor={section.accentColor ?? '#E63946'}
+      />
+    );
+  }
+
+  if (section.type === 'brand-statement') {
+    return (
+      <BrandStatement
+        locale={locale}
+        titleFr={section.titleFr}
+        titleAr={section.titleAr}
+        subFr={section.subFr}
+        subAr={section.subAr}
+        ctaFr={section.ctaFr}
+        ctaAr={section.ctaAr}
+        href={section.href}
+        variant={section.variant}
+      />
+    );
+  }
+
+  if (section.type === 'editorial-break') {
+    return (
+      <EditorialBreak
+        locale={locale}
+        titleFr={section.titleFr}
+        titleAr={section.titleAr}
+        subFr={section.subFr}
+        subAr={section.subAr}
+        tagFr={section.tagFr}
+        tagAr={section.tagAr}
+        ctaFr={section.ctaFr}
+        ctaAr={section.ctaAr}
+        href={section.href}
+        accentColor={section.accentColor}
+        align={section.align}
+      />
+    );
+  }
+
+  if (section.type === 'collection-story') {
+    return (
+      <CollectionStory
+        locale={locale}
+        titleFr={section.titleFr}
+        titleAr={section.titleAr}
+        subFr={section.subFr}
+        subAr={section.subAr}
+        panels={section.panels}
+      />
+    );
+  }
+
+  if (section.type === 'faq') {
+    return <FAQSection locale={locale} />;
   }
 
   return null;

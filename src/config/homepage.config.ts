@@ -89,7 +89,71 @@ export type HomepageSection =
       href?: string;
     }
   | { type: 'live-orders';  id: string; enabled?: boolean }
-  | { type: 'reviews';      id: string; enabled?: boolean };
+  | { type: 'faq';          id: string; enabled?: boolean }
+  | { type: 'reviews';      id: string; enabled?: boolean }
+  | {
+      type: 'brand-statement';
+      id: string;
+      enabled?: boolean;
+      titleFr: string;
+      titleAr: string;
+      subFr?: string;
+      subAr?: string;
+      ctaFr?: string;
+      ctaAr?: string;
+      href?: string;
+      variant?: 'light' | 'dark' | 'warm';
+    }
+  | {
+      type: 'editorial-break';
+      id: string;
+      enabled?: boolean;
+      titleFr: string;
+      titleAr: string;
+      subFr?: string;
+      subAr?: string;
+      tagFr?: string;
+      tagAr?: string;
+      ctaFr?: string;
+      ctaAr?: string;
+      href?: string;
+      accentColor?: string;
+      align?: 'center' | 'left';
+    }
+  | {
+      type: 'collection-story';
+      id: string;
+      enabled?: boolean;
+      titleFr: string;
+      titleAr: string;
+      subFr?: string;
+      subAr?: string;
+      panels: Array<{
+        titleFr:  string;
+        titleAr:  string;
+        moodFr:   string;
+        moodAr:   string;
+        tagFr?:   string;
+        tagAr?:   string;
+        href:     string;
+        gradient: string;
+        accent:   string;
+      }>;
+    }
+  | {
+      type: 'ecosystem';
+      id: string;
+      enabled?: boolean;
+      titleFr: string;
+      titleAr: string;
+      subFr: string;
+      subAr: string;
+      tagFr?: string;
+      tagAr?: string;
+      href?: string;
+      accentColor?: string;
+      source: ProductSource;
+    };
 
 // ════════════════════════════════════════════════════════════════
 //  CONFIGURATION DES SECTIONS
@@ -106,7 +170,18 @@ export const homepageSections: HomepageSection[] = [
   // 1. Hero — cinematic full-bleed entry
   { id: 'hero', type: 'hero' },
 
-  // 2. Univers — category discovery
+  // 2. Brand statement — palette reset, brand voice
+  {
+    id: 'brand-manifesto',
+    type: 'brand-statement',
+    titleFr: "Le meilleur du Maroc, livré chez vous.",
+    titleAr: 'أفضل ما في المغرب، يصلك أينما كنت.',
+    subFr: 'Des milliers de produits premium. Livraison rapide partout au Maroc. Paiement à la livraison.',
+    subAr: 'آلاف المنتجات المميزة — توصيل سريع لكل مكان في المغرب — دفع عند الاستلام.',
+    variant: 'warm',
+  },
+
+  // 3. Univers — category discovery
   { id: 'categories', type: 'categories', limit: 12 },
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -139,7 +214,24 @@ export const homepageSections: HomepageSection[] = [
   //  Ton: discovery + aspiration
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 6. New arrivals — spotlight layout (1 hero + 2x2)
+  // 6. Editorial break — dark cinematic interruption
+  {
+    id: 'editorial-1',
+    type: 'editorial-break',
+    titleFr: "Chaque produit, une promesse tenue.",
+    titleAr: 'كل منتج وعد، وكل وعد نفيه.',
+    subFr: 'Remo.ma — sélectionné, testé, livré.',
+    subAr: 'ريمو — مختار بعناية، مجرّب، مُسلّم.',
+    tagFr: 'Notre engagement',
+    tagAr: 'تعهدنا',
+    ctaFr: 'Voir tous les produits',
+    ctaAr: 'استعرض كل المنتجات',
+    href: '/fr/search',
+    accentColor: '#E63946',
+    align: 'center',
+  },
+
+  // 7. New arrivals — spotlight layout (1 hero + 2x2)
   {
     id: 'new-arrivals',
     type: 'product-grid',
@@ -157,7 +249,52 @@ export const homepageSections: HomepageSection[] = [
   //  Ton: human testimonials → live activity → authority
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 7. Social proof — testimonials section
+  // 8. Collection story — 3-panel lifestyle narrative
+  {
+    id: 'collection-story',
+    type: 'collection-story',
+    titleFr: 'Des univers conçus pour vous',
+    titleAr: 'عوالم صُمّمت خصيصاً لك',
+    subFr: 'Explorez nos sélections par style de vie.',
+    subAr: 'اكتشف تشكيلاتنا حسب أسلوب حياتك.',
+    panels: [
+      {
+        titleFr: 'Tech & Mobilité',
+        titleAr: 'التقنية والتنقل',
+        moodFr: 'Smartphones, laptops, audio — rester connecté, partout.',
+        moodAr: 'هواتف، حواسيب، صوت — ابقَ متصلاً دائماً.',
+        tagFr: 'Univers Tech',
+        tagAr: 'عالم التقنية',
+        href: '/fr/electronique',
+        gradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f2744 100%)',
+        accent: '#3B82F6',
+      },
+      {
+        titleFr: 'Maison & Confort',
+        titleAr: 'المنزل والراحة',
+        moodFr: "Déco, cuisine, linge — créez l'intérieur dont vous rêvez.",
+        moodAr: 'ديكور، مطبخ، منسوجات — اصنع بيتك كما تحلم.',
+        tagFr: 'Art de vivre',
+        tagAr: 'جمال البيت',
+        href: '/fr/maison',
+        gradient: 'linear-gradient(135deg, #1a0f0a 0%, #3d2008 50%, #5c3010 100%)',
+        accent: '#C4892A',
+      },
+      {
+        titleFr: 'Mode & Style',
+        titleAr: 'الموضة والأناقة',
+        moodFr: 'Vêtements, chaussures, accessoires — votre style, affirmé.',
+        moodAr: 'ملابس، أحذية، إكسسوارات — أسلوبك، واضحاً.',
+        tagFr: 'Élégance',
+        tagAr: 'الأناقة',
+        href: '/fr/mode',
+        gradient: 'linear-gradient(135deg, #1a0a1a 0%, #3d1040 50%, #1a0a2e 100%)',
+        accent: '#A855F7',
+      },
+    ],
+  },
+
+  // 9. Social proof — testimonials section
   { id: 'social-proof', type: 'social-proof' },
 
   // 8. Live orders — disabled
@@ -185,7 +322,22 @@ export const homepageSections: HomepageSection[] = [
   //  Ton: editorial picks → brand stats → promo finale
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 10. Curated collection — asymmetric editorial picks (1 hero + 2 stack)
+  // 10. Ecosystem banner — immersive dark tech universe
+  {
+    id: 'ecosystem-tech',
+    type: 'ecosystem',
+    titleFr: 'Connectez votre quotidien',
+    titleAr: 'اجعل حياتك أكثر ذكاء',
+    subFr: 'Smartphones, laptops, accessoires — les meilleures marques, sélectionnées pour vous.',
+    subAr: 'هواتف، حواسيب، إكسسوارات — أفضل الماركات، مختارة لك.',
+    tagFr: 'Tech & Mobile',
+    tagAr: 'عالم التقنية',
+    href: '/electronique',
+    accentColor: '#E63946',
+    source: 'best-sellers',
+  },
+
+  // 11. Curated collection — asymmetric editorial picks (1 hero + 2 stack)
   {
     id: 'curated-weekly',
     type: 'curated-collection',
@@ -203,7 +355,10 @@ export const homepageSections: HomepageSection[] = [
   // 12. Promo banners — final call-to-action
   { id: 'banners', type: 'banners' },
 
-  // 13. Reviews — customer voice (end of page)
-  { id: 'reviews', type: 'reviews' },
+  // 13. FAQ — visible Q&A for AEO + user trust
+  { id: 'faq', type: 'faq' },
+
+  // 14. Reviews — customer voice (end of page)
+  { id: 'reviews', type: 'reviews', enabled: false },
 
 ];
