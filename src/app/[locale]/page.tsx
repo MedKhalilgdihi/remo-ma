@@ -42,7 +42,7 @@ export default async function HomePage({
   const { locale } = await params;
 
   // One parallel fetch for everything the config needs
-  const data = await fetchHomepageData(homepageSections);
+  const data = await fetchHomepageData(homepageSections).catch(() => ({ categories: [] as import('@/types').Category[], productsMap: {} as Record<string, import('@/types').Product[]> }));
 
   // -- Urgency signals (deterministic, SSR-safe) ------------------------------
   const bestSellers = data.productsMap['best-sellers'] ?? [];

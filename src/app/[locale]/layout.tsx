@@ -43,7 +43,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   // Fetch nav categories from WooCommerce (top-level only, cached 1h).
   // Fallback resolved HERE on the server so SSR HTML == RSC payload → no hydration mismatch.
   const raw = await getCategories(
-    { per_page: 20, parent: 0, orderby: 'id', order: 'asc' },
+    { per_page: 20, parent: 0, orderby: 'id', order: 'asc', hide_empty: false } as Parameters<typeof getCategories>[0],
     { revalidate: 3600 },
   ).catch(() => [] as Category[]);
 

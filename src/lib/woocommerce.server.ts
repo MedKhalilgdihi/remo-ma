@@ -73,10 +73,15 @@ async function wcFetch<T>(
 
   const url = `${API_BASE}${endpoint}${qs.toString() ? `?${qs}` : ''}`;
 
+  // When WC_API_URL uses a bare IP (bypassing public DNS to avoid loop),
+  // Hostinger's virtual hosting needs the original Host header to route correctly.
+  const wcHost = process.env.WC_HOST ?? new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://remo.ma').hostname;
+
   const res = await fetch(url, {
     headers: {
       Authorization: `Basic ${auth}`,
       'Content-Type': 'application/json',
+      Host: wcHost,
     },
     next: {
       revalidate: options.revalidate ?? 300, // 5 min default ISR
@@ -90,6 +95,25 @@ async function wcFetch<T>(
   }
 
   return res.json() as Promise<T>;
+}
+
+// ── Media URL Rewriter ────────────────────────────────────────────────────────
+//
+// When remo.ma DNS points to Vercel, WordPress image URLs like
+// https://remo.ma/wp-content/uploads/... become broken (they resolve to Vercel).
+// This helper swaps the site host with the API host so images are served
+// directly from Hostinger (e.g. api.remo.ma/wp-content/uploads/...).
+
+function rewriteMediaUrl(url: string): string {
+  if (!url) return url;
+  try {
+    const siteHost = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://remo.ma').host;
+    const apiHost  = new URL(API_BASE).host;
+    if (siteHost && apiHost && siteHost !== apiHost) {
+      return url.replace(`//${siteHost}/`, `//${apiHost}/`);
+    }
+  } catch { /* ignore malformed URLs */ }
+  return url;
 }
 
 // ── Data Transformers ─────────────────────────────────────────────────────────
@@ -173,7 +197,7 @@ export function transformProduct(p: WCProduct): Product {
     currency: 'MAD',
     images: p.images.map((img, idx) => ({
       id: String(img.id),
-      url: img.src,
+      url: rewriteMediaUrl(img.src),
       alt: decodeEntities(img.alt || p.name),
       position: idx,
     })),
@@ -203,7 +227,7 @@ export function transformCategory(c: WCCategory): Category {
     slug: c.slug,
     name: { fr: decodeEntities(c.name), ar: decodeEntities(c.name) },
     description: c.description ? { fr: decodeEntities(c.description), ar: decodeEntities(c.description) } : undefined,
-    imageUrl: c.image?.src ?? '',
+    imageUrl: rewriteMediaUrl(c.image?.src ?? ''),
     parentId: c.parent > 0 ? String(c.parent) : undefined,
     productCount: c.count,
     sortOrder: c.menu_order,

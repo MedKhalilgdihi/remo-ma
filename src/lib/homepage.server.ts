@@ -26,21 +26,21 @@ export async function resolveProductSource(
   limit = 12,
 ): Promise<Product[]> {
   try {
-    if (source === 'best-sellers') return getBestSellers(limit);
-    if (source === 'new-arrivals') return getNewArrivals(limit);
-    if (source === 'on-sale')      return getOnSaleProducts(limit);
-    if (source === 'featured')     return getFeaturedProducts(limit);
+    if (source === 'best-sellers') return await getBestSellers(limit);
+    if (source === 'new-arrivals') return await getNewArrivals(limit);
+    if (source === 'on-sale')      return await getOnSaleProducts(limit);
+    if (source === 'featured')     return await getFeaturedProducts(limit);
 
     if (source.startsWith('category:')) {
       const slug = source.slice('category:'.length);
       const cat  = await getCategoryBySlug(slug);
       if (!cat) return [];
-      return getProductsByCategory(cat.id, { per_page: limit, status: 'publish' });
+      return await getProductsByCategory(cat.id, { per_page: limit, status: 'publish' });
     }
 
     if (source.startsWith('tag:')) {
       const tag = source.slice('tag:'.length);
-      return getProducts({ tag, per_page: limit, status: 'publish' });
+      return await getProducts({ tag, per_page: limit, status: 'publish' });
     }
 
     if (source.startsWith('ids:')) {
@@ -50,7 +50,7 @@ export async function resolveProductSource(
         .map((s) => parseInt(s.trim(), 10))
         .filter(Boolean);
       if (!ids.length) return [];
-      return getProducts({ include: ids });
+      return await getProducts({ include: ids });
     }
   } catch (err) {
     console.error(`[homepage] Failed to resolve source "${source}":`, err);
