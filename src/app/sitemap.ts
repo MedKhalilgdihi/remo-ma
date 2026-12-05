@@ -10,6 +10,11 @@ import { DEVICE_ENTITIES } from '@/lib/knowledge/EntityGraph';
 const BASE    = 'https://remo.ma';
 const LOCALES = ['fr', 'ar'] as const;
 
+// Regenerate hourly. Without this the sitemap is frozen at build time — and
+// if WooCommerce was unreachable during the build, it would list no products
+// or categories until the next deploy.
+export const revalidate = 3600;
+
 type Entry = MetadataRoute.Sitemap[number];
 
 /**

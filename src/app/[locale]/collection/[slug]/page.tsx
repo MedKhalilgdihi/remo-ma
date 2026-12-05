@@ -9,12 +9,16 @@ import JsonLd from '@/components/seo/JsonLd';
 import { buildHashtags } from '@/lib/smo';
 import { SITE_URL } from '@/lib/seo/schemas';
 import { RETURN_WINDOW_DAYS, withinDaysAr } from '@/lib/geo/facts';
+import { PRERENDER_CATALOG } from '@/lib/build-flags';
 
 export const revalidate = 3600; // 1h ISR
 
 // ── Static params ─────────────────────────────────────────────────────────────
+// Off at build time unless PRERENDER_CATALOG=1 (lib/build-flags.ts): each
+// collection page calls WooCommerce. They render on first visit (ISR).
 
 export async function generateStaticParams() {
+  if (!PRERENDER_CATALOG) return [];
   const locales   = ['fr', 'ar'];
   const campaigns = getAllCampaigns();
   return campaigns.flatMap(c =>

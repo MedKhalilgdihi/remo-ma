@@ -17,8 +17,11 @@ export async function generateMetadata() {
 }
 
 export default async function DealsPage() {
-  // Fetch products with sale price (on_sale=true via WooCommerce)
-  const products = await getProducts({ on_sale: true, per_page: 48 });
+  // Fetch products with sale price (on_sale=true via WooCommerce).
+  // This page is prerendered during `next build`: if the API is unreachable
+  // then, render it empty rather than failing the build — ISR refills it
+  // within 5 minutes.
+  const products = await getProducts({ on_sale: true, per_page: 48 }).catch(() => []);
 
   return (
     <Suspense>

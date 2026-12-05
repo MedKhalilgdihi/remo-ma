@@ -22,6 +22,7 @@ import {
 import { fetchBrandBestSellers, buildTaxonomySearchUrl } from '@/lib/taxonomy/woocommerce';
 import JsonLd from '@/components/seo/JsonLd';
 import type { ResolvedEntity } from '@/lib/taxonomy';
+import { PRERENDER_CATALOG } from '@/lib/build-flags';
 
 export const revalidate = 3600;
 
@@ -30,8 +31,11 @@ type Props = {
 };
 
 // ── Static params ─────────────────────────────────────────────────────────────
+// Off at build time unless PRERENDER_CATALOG=1 (lib/build-flags.ts): each
+// brand page calls WooCommerce. They render on first visit (ISR).
 
 export async function generateStaticParams() {
+  if (!PRERENDER_CATALOG) return [];
   return getAllBrands().flatMap(brand =>
     (['fr', 'ar'] as const).map(locale => ({
       locale,

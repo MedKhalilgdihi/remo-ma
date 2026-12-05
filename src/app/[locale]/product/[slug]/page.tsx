@@ -35,16 +35,18 @@ import { detectNamedDevice, deviceBrandName, isAccessoryProduct } from '@/lib/ge
 import FBTSection                from '@/components/product/FBTSection';
 import { getProductInternalLinks } from '@/lib/linking';
 import { RelatedLinksBar }       from '@/components/linking';
+import { PRERENDER_CATALOG }     from '@/lib/build-flags';
 
-// ISR: pre-build top products at deploy time, ISR for long-tail
-export const revalidate = 300; // 5 min fallback for non-pre-built slugs
+// ISR: every product page is rendered on its first visit, then cached
+export const revalidate = 300; // 5 min
 
 /**
- * Pre-generate the top 100 product pages at build time.
- * Long-tail products are rendered on-demand with ISR (revalidate = 300).
- * This eliminates the cold-start penalty for the most-visited PDPs.
+ * Product pages are not prerendered at build time unless PRERENDER_CATALOG=1
+ * (see lib/build-flags.ts): building them all at once floods the WooCommerce
+ * API. They are rendered on demand and cached with ISR (revalidate = 300).
  */
 export async function generateStaticParams() {
+  if (!PRERENDER_CATALOG) return [];
   try {
     const { cachedAllProductSlugs } = await import('@/lib/performance/cache');
     const slugs = await cachedAllProductSlugs();

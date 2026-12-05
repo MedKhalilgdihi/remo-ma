@@ -43,12 +43,16 @@ import {
   type CompatibilityPageData,
 } from '@/lib/seo/compatibility-schema';
 import { SITE_URL } from '@/lib/seo/schemas';
+import { PRERENDER_CATALOG } from '@/lib/build-flags';
 
 export const revalidate = 86400; // 24h ISR
 
-// ── Static params — pre-build all device pages at deploy time ─────────────────
+// ── Static params ─────────────────────────────────────────────────────────────
+// Off at build time unless PRERENDER_CATALOG=1 (lib/build-flags.ts): each
+// device page calls WooCommerce. They render on first visit (ISR).
 
 export function generateStaticParams() {
+  if (!PRERENDER_CATALOG) return [];
   return DEVICE_ENTITIES.flatMap(device => [
     { locale: 'fr', deviceSlug: device.id },
     { locale: 'ar', deviceSlug: device.id },

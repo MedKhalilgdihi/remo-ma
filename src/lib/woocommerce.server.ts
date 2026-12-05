@@ -22,6 +22,7 @@ import type {
 
 import type { Product, Category } from '@/types';
 import { log, logTimer } from '@/lib/logger';
+import { IS_BUILD_PHASE } from '@/lib/build-flags';
 
 // ── Config ──────────────────────────────────────────────────────────────────
 //
@@ -63,8 +64,12 @@ const WC_HOST_OVERRIDE: string | undefined = (() => {
 
 // ── Resilience config ─────────────────────────────────────────────────────────
 
-const FETCH_TIMEOUT_MS  = 9_000;   // 9 s — abort before Vercel's 10 s edge timeout
-const MAX_RETRIES       = 2;       // total attempts = 3 (1 + 2 retries)
+// During `next build`: one short attempt per request. Pages prerendered at
+// build time catch WooCommerce errors and fall back to empty data, and ISR
+// refreshes them from the live API after deploy — a slow or saturated API
+// must not stall the build.
+const FETCH_TIMEOUT_MS  = IS_BUILD_PHASE ? 5_000 : 9_000; // 9 s at runtime
+const MAX_RETRIES       = IS_BUILD_PHASE ? 0 : 2;         // runtime: 3 attempts
 const RETRY_BASE_MS     = 600;     // exponential back-off: 600 ms, 1200 ms
 const RETRYABLE_CODES   = new Set([429, 500, 502, 503, 504]);
 

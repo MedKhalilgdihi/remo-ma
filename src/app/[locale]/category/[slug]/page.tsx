@@ -20,15 +20,17 @@ import {
   buildCollectionPageSchema,
   SITE_URL,
 } from '@/lib/seo/schemas';
+import { PRERENDER_CATALOG } from '@/lib/build-flags';
 
 // ISR: rafraîchit les pages catégorie toutes les 2 minutes
 export const revalidate = 120;
 
 /**
- * Pre-generate all top-level category pages at build time.
- * Both locales (fr/ar) are pre-built so first visitors never hit a cold RSC render.
+ * Category pages are not prerendered at build time unless PRERENDER_CATALOG=1
+ * (lib/build-flags.ts): they call WooCommerce. They render on first visit (ISR).
  */
 export async function generateStaticParams() {
+  if (!PRERENDER_CATALOG) return [];
   try {
     const { cachedAllCategorySlugs } = await import('@/lib/performance/cache');
     const slugs = await cachedAllCategorySlugs();

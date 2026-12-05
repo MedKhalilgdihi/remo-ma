@@ -32,6 +32,7 @@ import {
   buildTaxonomySearchUrl,
 } from '@/lib/taxonomy/woocommerce';
 import JsonLd from '@/components/seo/JsonLd';
+import { PRERENDER_CATALOG } from '@/lib/build-flags';
 
 export const revalidate = 3600;
 
@@ -40,8 +41,11 @@ type Props = {
 };
 
 // ── Static params ─────────────────────────────────────────────────────────────
+// Off at build time unless PRERENDER_CATALOG=1 (lib/build-flags.ts): these
+// hundreds of pages each call WooCommerce. They render on first visit (ISR).
 
 export async function generateStaticParams() {
+  if (!PRERENDER_CATALOG) return [];
   const locales = ['fr', 'ar'] as const;
   return getAllBrands().flatMap(brand => {
     const seriesParams = brand.series.flatMap(ser =>
