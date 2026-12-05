@@ -11,7 +11,10 @@ import { SITE_URL } from '@/lib/seo/schemas';
 import { RETURN_WINDOW_DAYS, withinDaysAr } from '@/lib/geo/facts';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
 
-export const revalidate = 3600; // 1h ISR
+// Rendered on each request — see product/[slug]/page.tsx: the locale comes
+// from request headers (next-intl), so on-demand static generation fails.
+// WooCommerce responses stay cached by wcFetch (next.revalidate).
+export const revalidate = 0;
 
 // ── Static params ─────────────────────────────────────────────────────────────
 // Off at build time unless PRERENDER_CATALOG=1 (lib/build-flags.ts): each

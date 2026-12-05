@@ -6,12 +6,16 @@
  * Displayed on product cards and product detail pages to signal
  * expert editorial endorsement — core E-E-A-T authority signal.
  *
- * Variants: editors-choice, best-value, top-rated, trending, exclusive
+ * Variants: editors-choice, best-value, top-rated, trending, exclusive,
+ * plus the buying-guide pick badges (premium, bestseller, budget,
+ * best-camera, best-battery — see BuyingGuide picks in lib/eeat/types.ts)
  */
 
 import { cn } from '@/lib/utils';
 
-export type BadgeType = 'editors-choice' | 'best-value' | 'top-rated' | 'trending' | 'exclusive';
+export type BadgeType =
+  | 'editors-choice' | 'best-value' | 'top-rated' | 'trending' | 'exclusive'
+  | 'premium' | 'bestseller' | 'budget' | 'best-camera' | 'best-battery';
 
 const BADGE_CONFIG: Record<BadgeType, {
   labelFr: string;
@@ -55,6 +59,41 @@ const BADGE_CONFIG: Record<BadgeType, {
     textColor: '#fff',
     icon:      '◆',
   },
+  premium: {
+    labelFr:   'Premium',
+    labelAr:   'الفئة الراقية',
+    color:     '#0F172A',
+    textColor: '#fff',
+    icon:      '◆',
+  },
+  bestseller: {
+    labelFr:   'Meilleure vente',
+    labelAr:   'الأكثر مبيعاً',
+    color:     '#EA580C',
+    textColor: '#fff',
+    icon:      '★',
+  },
+  budget: {
+    labelFr:   'Petit budget',
+    labelAr:   'ميزانية محدودة',
+    color:     '#0891B2',
+    textColor: '#fff',
+    icon:      '✓',
+  },
+  'best-camera': {
+    labelFr:   'Meilleur appareil photo',
+    labelAr:   'أفضل كاميرا',
+    color:     '#9333EA',
+    textColor: '#fff',
+    icon:      '●',
+  },
+  'best-battery': {
+    labelFr:   'Meilleure autonomie',
+    labelAr:   'أفضل بطارية',
+    color:     '#16A34A',
+    textColor: '#fff',
+    icon:      '⚡',
+  },
 };
 
 interface EditorialBadgeProps {
@@ -69,7 +108,10 @@ export default function EditorialBadge({
   type, locale, variant = 'pill', className,
 }: EditorialBadgeProps) {
   const isAr   = locale === 'ar';
-  const config = BADGE_CONFIG[type];
+  // Badge values come from content data (e.g. guide picks): an unknown value
+  // must not crash the whole page — it used to take every guide page down.
+  const config = BADGE_CONFIG[type] as (typeof BADGE_CONFIG)[BadgeType] | undefined;
+  if (!config) return null;
   const label  = isAr ? config.labelAr : config.labelFr;
 
   if (variant === 'banner') {

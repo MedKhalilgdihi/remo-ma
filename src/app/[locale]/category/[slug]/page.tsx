@@ -22,8 +22,10 @@ import {
 } from '@/lib/seo/schemas';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
 
-// ISR: rafraîchit les pages catégorie toutes les 2 minutes
-export const revalidate = 120;
+// Rendered on each request — see product/[slug]/page.tsx: the locale comes
+// from request headers (next-intl), so on-demand static generation fails.
+// WooCommerce responses stay cached by wcFetch (next.revalidate).
+export const revalidate = 0;
 
 /**
  * Category pages are not prerendered at build time unless PRERENDER_CATALOG=1

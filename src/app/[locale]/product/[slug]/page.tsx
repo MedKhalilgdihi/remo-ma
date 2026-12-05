@@ -37,13 +37,17 @@ import { getProductInternalLinks } from '@/lib/linking';
 import { RelatedLinksBar }       from '@/components/linking';
 import { PRERENDER_CATALOG }     from '@/lib/build-flags';
 
-// ISR: every product page is rendered on its first visit, then cached
-export const revalidate = 300; // 5 min
+// Rendered on each request: the [locale] layout reads the locale through
+// next-intl from the request headers (no setRequestLocale), so this page
+// cannot be generated statically on demand — that fails at runtime with
+// "An error occurred in the Server Components render".
+// WooCommerce responses stay cached by wcFetch (next.revalidate).
+export const revalidate = 0;
 
 /**
  * Product pages are not prerendered at build time unless PRERENDER_CATALOG=1
  * (see lib/build-flags.ts): building them all at once floods the WooCommerce
- * API. They are rendered on demand and cached with ISR (revalidate = 300).
+ * API.
  */
 export async function generateStaticParams() {
   if (!PRERENDER_CATALOG) return [];
