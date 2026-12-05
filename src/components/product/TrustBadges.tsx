@@ -52,7 +52,7 @@ export default function TrustBadges({
             className={cn(
               'flex items-start gap-2.5',
               layout === 'row' && 'flex-none min-w-[148px]',
-              'p-3 rounded-[12px]',
+              'p-3 rounded-[var(--radius-md)]',
               isCOD
                 ? 'bg-emerald-50/70 border border-emerald-100'
                 : 'bg-[var(--color-surface-muted)] border border-[var(--color-surface-border)]',

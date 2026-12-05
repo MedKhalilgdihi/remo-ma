@@ -19,6 +19,7 @@ import Image from 'next/image';
 import { ArrowRight, Tag } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import type { Product } from '@/types';
+import { SectionShell } from '@/components/ui/commerce';
 
 interface SplitStoryModuleProps {
   locale:      string;
@@ -44,7 +45,7 @@ export default function SplitStoryModule({
   ctaAr  = 'عرض المنتج',
   product,
   flipped       = false,
-  accentColor   = '#E63946',
+  accentColor   = 'var(--color-primary)',
   locale,
   className,
 }: SplitStoryModuleProps) {
@@ -64,13 +65,15 @@ export default function SplitStoryModule({
   const imageFirst = isRTL ? !flipped : flipped;
 
   return (
-    <section
+    <SectionShell
+      tier="dark"
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn('section-remo-dark relative overflow-hidden cv-auto', className)}
-      style={{
-        background: 'linear-gradient(135deg, #080c18 0%, #0d1525 50%, #080c18 100%)',
-      }}
-      aria-label={title}
+      label={title}
+      className={cn(
+        'relative overflow-hidden',
+        '[background:linear-gradient(135deg,#080c18_0%,#0d1525_50%,#080c18_100%)]',
+        className,
+      )}
     >
       <div
         className="flex flex-col lg:flex-row min-h-[420px]"
@@ -79,7 +82,7 @@ export default function SplitStoryModule({
         {/* ── EDITORIAL SIDE ── */}
         <div
           className={cn(
-            'flex flex-col justify-center flex-1 px-8 py-12 lg:py-16 lg:px-16',
+            'flex flex-col justify-center flex-1 px-8 py-[var(--section-py-md)] lg:py-[var(--section-py-lg)] lg:px-16',
             imageFirst && 'lg:order-2',
           )}
         >
@@ -89,7 +92,7 @@ export default function SplitStoryModule({
             style={{
               background: `${accentColor}18`,
               border:     `1px solid ${accentColor}30`,
-              borderRadius: '20px',
+              borderRadius: 'var(--radius-xl)',
               padding: '5px 14px',
             }}
           >
@@ -105,10 +108,10 @@ export default function SplitStoryModule({
           {/* Product name as headline */}
           <h2
             className={cn(
-              'font-black text-white leading-[1.05] tracking-[-0.03em] mb-3',
+              'text-[var(--text-section-xl)] font-black text-white leading-[1.05] tracking-[-0.03em] mb-3',
               isRTL && 'text-right',
             )}
-            style={{ fontSize: 'clamp(22px, 3.5vw, 40px)', maxWidth: '520px' }}
+            style={{ maxWidth: '520px' }}
           >
             {title}
           </h2>
@@ -186,25 +189,27 @@ export default function SplitStoryModule({
           {/* Product image — on white "stage" card (Apple-style product hero) */}
           {image?.url ? (
             <div
-              className="relative z-10 rounded-2xl overflow-hidden"
+              className="relative z-10 rounded-[var(--radius-lg)] overflow-hidden"
               style={{
                 width: '70%',
                 maxWidth: '340px',
                 aspectRatio: '1/1',
-                background: 'white',
+                background: 'var(--color-surface)',
                 boxShadow: `0 32px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.08)`,
               }}
             >
               <Image
+              unoptimized
                 src={image.url}
                 alt={image.alt || name}
                 fill
                 sizes="340px"
+                quality={72}
                 className="object-contain p-4"
               />
             </div>
           ) : (
-            <div className="w-48 h-48 rounded-2xl" style={{ background: `${accentColor}20` }} />
+            <div className="w-48 h-48 rounded-[var(--radius-lg)]" style={{ background: `${accentColor}20` }} />
           )}
 
           {/* Product name tag floating */}
@@ -224,6 +229,6 @@ export default function SplitStoryModule({
           )}
         </div>
       </div>
-    </section>
+    </SectionShell>
   );
 }

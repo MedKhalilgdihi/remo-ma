@@ -141,6 +141,24 @@ export type HomepageSection =
       }>;
     }
   | {
+      type: 'subcategory-cards';
+      id: string;
+      enabled?: boolean;
+      titleFr: string;
+      titleAr: string;
+      subFr?: string;
+      subAr?: string;
+      cards: Array<{
+        titleFr:    string;
+        titleAr:    string;
+        subtitleFr?: string;
+        subtitleAr?: string;
+        href:       string;
+        color:      string;
+        emoji?:     string;
+      }>;
+    }
+  | {
       type: 'ecosystem';
       id: string;
       enabled?: boolean;
@@ -153,6 +171,22 @@ export type HomepageSection =
       href?: string;
       accentColor?: string;
       source: ProductSource;
+    }
+  | {
+      type: 'brands';
+      id: string;
+      enabled?: boolean;
+    }
+  | {
+      type: 'subcategories-strip';
+      id: string;
+      enabled?: boolean;
+      titleFr: string;
+      titleAr: string;
+      subFr?: string;
+      subAr?: string;
+      /** Slug of the parent category whose subcategories to display */
+      categorySlug: string;
     };
 
 // ════════════════════════════════════════════════════════════════
@@ -163,202 +197,177 @@ export type HomepageSection =
 export const homepageSections: HomepageSection[] = [
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  //  ACTE I — ENTREE CINEMATIQUE
-  //  Ton: dark premium → discovery
+  //  ACTE I — IDENTITY & DISCOVERY
+  //  Hero → Brand identity → Category + Brand navigation
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   // 1. Hero — cinematic full-bleed entry
   { id: 'hero', type: 'hero' },
 
-  // 2. Brand statement — palette reset, brand voice
+  // 2. Brand manifesto — tech-first identity, not generic inspiration
   {
     id: 'brand-manifesto',
     type: 'brand-statement',
-    titleFr: "Le meilleur du Maroc, livré chez vous.",
-    titleAr: 'أفضل ما في المغرب، يصلك أينما كنت.',
-    subFr: 'Des milliers de produits premium. Livraison rapide partout au Maroc. Paiement à la livraison.',
-    subAr: 'آلاف المنتجات المميزة — توصيل سريع لكل مكان في المغرب — دفع عند الاستلام.',
+    titleFr: 'Coques, chargeurs, audio : le tech qui vous suit partout.',
+    titleAr: 'أغطية، شواحن، سماعات : التقنية التي ترافقك أينما كنت.',
+    subFr: 'Remo.ma est votre spécialiste accessoires mobile au Maroc. Samsung, Apple, Xiaomi — livraison 2-4 jours, paiement à la livraison.',
+    subAr: 'ريمو.ما متجرك المتخصص في إكسسوارات الموبايل بالمغرب. سامسونج، آبل، شاومي — توصيل 2-4 أيام، الدفع عند الاستلام.',
     variant: 'warm',
   },
 
-  // 3. Univers — category discovery
+  // 3. Categories — discovery entry point
   { id: 'categories', type: 'categories', limit: 12 },
 
+  // 4. Brands rail — brand-based navigation (Apple, Samsung, Xiaomi, etc.)
+  { id: 'brands', type: 'brands' },
+
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  //  ACTE II — URGENCE & COMMERCE
-  //  Ton: deals → trust → ranked authority
+  //  ACTE II — SOCIAL PROOF & DEALS
+  //  Best sellers → Trust → Real promotions
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 3. Flash deals — urgency + limited time
-  { id: 'flash-deals', type: 'flash-deals', limit: 12 },
-
-  // 4. Trust bar — reassurance anchor
-  { id: 'trust-bar', type: 'trust-bar' },
-
-  // 5. Best sellers — ranked grid (social proof via numbers)
+  // 5. Best sellers — ranked grid, 8 products (was 12), credible title
   {
     id: 'best-sellers',
     type: 'product-grid',
-    titleFr: "Ce que tout le Maroc s'arrache",
-    titleAr: 'ما يشتريه الجميع',
+    titleFr: 'Les plus vendus ce mois',
+    titleAr: 'الأكثر مبيعاً هذا الشهر',
     source: 'best-sellers',
     accentColor: '#E63946',
     layoutVariant: 'ranked-grid',
     showRank: true,
-    limit: 12,
+    limit: 8,
     href: '/meilleures-ventes',
   },
 
+  // 6. Trust bar — COD + livraison + retour (unchanged)
+  { id: 'trust-bar', type: 'trust-bar' },
+
+  // 7. Promotions — real discounts, 6 products (was 12), honest framing
+  { id: 'flash-deals', type: 'flash-deals', limit: 6 },
+
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  //  ACTE III — NOUVELLES ARRIVEES
-  //  Ton: discovery + aspiration
+  //  ACTE III — DISCOVERY & FRESHNESS
+  //  New arrivals → Protection subcategories
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 6. Editorial break — dark cinematic interruption
-  {
-    id: 'editorial-1',
-    type: 'editorial-break',
-    titleFr: "Chaque produit, une promesse tenue.",
-    titleAr: 'كل منتج وعد، وكل وعد نفيه.',
-    subFr: 'Remo.ma — sélectionné, testé, livré.',
-    subAr: 'ريمو — مختار بعناية، مجرّب، مُسلّم.',
-    tagFr: 'Notre engagement',
-    tagAr: 'تعهدنا',
-    ctaFr: 'Voir tous les produits',
-    ctaAr: 'استعرض كل المنتجات',
-    href: '/fr/search',
-    accentColor: '#E63946',
-    align: 'center',
-  },
-
-  // 7. New arrivals — spotlight layout (1 hero + 2x2)
+  // 8. New arrivals — spotlight layout, 6 products, brand-specific title
   {
     id: 'new-arrivals',
     type: 'product-grid',
-    titleFr: 'Tout juste arrivé',
-    titleAr: 'وصل للتو',
+    titleFr: 'Nouveautés Samsung & Apple',
+    titleAr: 'جديد سامسونج وآبل',
     source: 'new-arrivals',
     accentColor: '#2D9A60',
     layoutVariant: 'spotlight',
-    limit: 5,
+    limit: 6,
     href: '/nouveautes',
   },
 
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  //  ACTE IV — PREUVE SOCIALE & CONFIANCE
-  //  Ton: human testimonials → live activity → authority
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  // 8. Collection story — 3-panel lifestyle narrative
+  // 9. Subcategories strip — protection buying intent
   {
     id: 'collection-story',
-    type: 'collection-story',
-    titleFr: 'Des univers conçus pour vous',
-    titleAr: 'عوالم صُمّمت خصيصاً لك',
-    subFr: 'Explorez nos sélections par style de vie.',
-    subAr: 'اكتشف تشكيلاتنا حسب أسلوب حياتك.',
-    panels: [
-      {
-        titleFr: 'Tech & Mobilité',
-        titleAr: 'التقنية والتنقل',
-        moodFr: 'Smartphones, laptops, audio — rester connecté, partout.',
-        moodAr: 'هواتف، حواسيب، صوت — ابقَ متصلاً دائماً.',
-        tagFr: 'Univers Tech',
-        tagAr: 'عالم التقنية',
-        href: '/fr/electronique',
-        gradient: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 50%, #0f2744 100%)',
-        accent: '#3B82F6',
-      },
-      {
-        titleFr: 'Maison & Confort',
-        titleAr: 'المنزل والراحة',
-        moodFr: "Déco, cuisine, linge — créez l'intérieur dont vous rêvez.",
-        moodAr: 'ديكور، مطبخ، منسوجات — اصنع بيتك كما تحلم.',
-        tagFr: 'Art de vivre',
-        tagAr: 'جمال البيت',
-        href: '/fr/maison',
-        gradient: 'linear-gradient(135deg, #1a0f0a 0%, #3d2008 50%, #5c3010 100%)',
-        accent: '#C4892A',
-      },
-      {
-        titleFr: 'Mode & Style',
-        titleAr: 'الموضة والأناقة',
-        moodFr: 'Vêtements, chaussures, accessoires — votre style, affirmé.',
-        moodAr: 'ملابس، أحذية، إكسسوارات — أسلوبك، واضحاً.',
-        tagFr: 'Élégance',
-        tagAr: 'الأناقة',
-        href: '/fr/mode',
-        gradient: 'linear-gradient(135deg, #1a0a1a 0%, #3d1040 50%, #1a0a2e 100%)',
-        accent: '#A855F7',
-      },
-    ],
+    type: 'subcategories-strip',
+    titleFr: 'Protégez votre téléphone',
+    titleAr: 'احمِ هاتفك بالأسلوب',
+    subFr: 'Coques, pochettes, verres trempés — trouvez ce qu\'il vous faut.',
+    subAr: 'أغطية، محافظ، زجاج مقوّى — اختر ما يناسبك.',
+    categorySlug: 'protection',
   },
 
-  // 9. Social proof — testimonials section
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  //  ACTE IV — BUYING SCENARIOS
+  //  "What do I need for MY phone?"
+  //  These sections answer buying intent, not popularity queries.
+  //  Products here must NOT overlap with Best Sellers or Promotions.
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  // 10. iPhone scenario — "You have an iPhone? Here's what you need."
+  //     Prerequisite: create WooCommerce tag "iphone-16" and assign to 10-15 accessories.
+  //     If tag doesn't exist yet, this section will show empty — harmless.
+  {
+    id: 'scenario-iphone',
+    type: 'product-grid',
+    titleFr: 'Vous avez un iPhone ? Voici l\'essentiel.',
+    titleAr: 'عندك آيفون؟ هذا ما تحتاجه.',
+    source: 'tag:iphone-16',
+    accentColor: '#457B9D',
+    layoutVariant: 'rail',
+    limit: 4,
+    href: '/brand/apple',
+  },
+
+  // 11. Social proof — testimonials (unchanged)
   { id: 'social-proof', type: 'social-proof' },
 
-  // 8. Live orders — disabled
-  { id: 'live-orders', type: 'live-orders', enabled: false },
-
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  //  ACTE V — PROFONDEUR EDITORIALE
-  //  Ton: featured product spotlight
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  // 9. Featured editorial — cinematic split product story
+  // 12. Galaxy scenario — "Galaxy accessories: protect, charge, listen."
+  //     Prerequisite: create WooCommerce tag "galaxy-s25" and assign to 10-15 accessories.
   {
-    id: 'featured-editorial',
-    type: 'featured-product',
-    source: 'best-sellers',
-    titleFr: 'Le produit dont on ne peut plus se passer',
-    titleAr: 'منتج لا غنى عنه',
-    tagFr: 'Coup de cœur Remo',
-    tagAr: 'اختيار ريمو',
-    accentColor: '#E63946',
+    id: 'scenario-galaxy',
+    type: 'product-grid',
+    titleFr: 'Accessoires Galaxy : protégez, chargez, écoutez.',
+    titleAr: 'إكسسوارات Galaxy : احمِ، اشحن، استمع.',
+    source: 'tag:galaxy-s25',
+    accentColor: '#1D3557',
+    layoutVariant: 'rail',
+    limit: 4,
+    href: '/brand/samsung',
   },
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  //  ACTE VI — CURATION & CLOTURE
-  //  Ton: editorial picks → brand stats → promo finale
+  //  ACTE V — ECOSYSTEM & CURATION
+  //  Premium tech universe → Human-curated picks
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 10. Ecosystem banner — immersive dark tech universe
+  // 13. Ecosystem banner — immersive dark tech universe
+  //     Source changed from best-sellers → featured to avoid product duplication.
+  //     Mark 4-6 products as "featured" in WooCommerce that are NOT in best-sellers.
   {
     id: 'ecosystem-tech',
     type: 'ecosystem',
-    titleFr: 'Connectez votre quotidien',
-    titleAr: 'اجعل حياتك أكثر ذكاء',
-    subFr: 'Smartphones, laptops, accessoires — les meilleures marques, sélectionnées pour vous.',
-    subAr: 'هواتف، حواسيب، إكسسوارات — أفضل الماركات، مختارة لك.',
+    titleFr: 'L\'univers tech Remo',
+    titleAr: 'عالم ريمو التقني',
+    subFr: 'Smartphones, chargeurs, audio, gaming — votre setup complet, au Maroc.',
+    subAr: 'هواتف، شواحن، سماعات، ألعاب — إعدادك الكامل، في المغرب.',
     tagFr: 'Tech & Mobile',
-    tagAr: 'عالم التقنية',
-    href: '/electronique',
+    tagAr: 'تقنية وموبايل',
+    href: '/deals',
     accentColor: '#E63946',
-    source: 'best-sellers',
+    source: 'featured',
   },
 
-  // 11. Curated collection — asymmetric editorial picks (1 hero + 2 stack)
+  // 14. Weekly selection — human-curated, NOT algorithmic
+  //     Update IDs weekly in WooCommerce. Each product must be unique (not in any above section).
+  //     Future: add editorial micro-reviews per product.
   {
     id: 'curated-weekly',
     type: 'curated-collection',
-    titleFr: 'Les coups de cœur du moment',
-    titleAr: 'مختارات لا تفوت',
-    tagFr: 'Éditorial',
-    tagAr: 'اختيار خاص',
-    source: 'on-sale',
-    href: '/promotions',
+    titleFr: 'Notre sélection de la semaine',
+    titleAr: 'اختيارنا لهذا الأسبوع',
+    tagFr: 'Choisi par l\'équipe Remo',
+    tagAr: 'اختيار فريق ريمو',
+    source: 'featured',
+    href: '/deals',
   },
 
-  // 11. Stats — dark authority band
-  { id: 'stats', type: 'stats' },
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  //  ACTE VI — TRUST & CLOSING
+  //  Banners → FAQ → End
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 12. Promo banners — final call-to-action
+  // 15. Promo banners — final CTA
   { id: 'banners', type: 'banners' },
 
-  // 13. FAQ — visible Q&A for AEO + user trust
+  // 16. FAQ — trust + AEO (unchanged)
   { id: 'faq', type: 'faq' },
 
-  // 14. Reviews — customer voice (end of page)
+  // ── Disabled sections ─────────────────────────────────────────────────────
+  // Editorial break: removed — was filler text with no commercial value.
+  // Featured product: removed — was duplicate of best-sellers[0].
+  // Stats: removed — showed dubious metrics without real data source.
+  // Live orders: kept disabled — requires real order feed to be trustworthy.
+  // Reviews: kept disabled — can be re-enabled when real WC reviews exist.
+  { id: 'live-orders', type: 'live-orders', enabled: false },
   { id: 'reviews', type: 'reviews', enabled: false },
 
 ];

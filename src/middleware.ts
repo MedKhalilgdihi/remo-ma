@@ -1,15 +1,77 @@
+/**
+ * middleware.ts — Edge Middleware for Remo.ma
+ *
+ * Runs on Vercel Edge Runtime (V8 isolate, no Node.js APIs).
+ * Responsibilities:
+ *   1. i18n locale routing via next-intl
+ *   2. Security headers injection at edge (before any page render)
+ *   3. Bot/crawler fast-path (no locale redirect for known bots)
+ *
+ * Keep this file SLIM — every byte adds cold-start latency.
+ * No Node.js imports (fs, path, crypto, Buffer) — Edge only.
+ */
+
 import createMiddleware from 'next-intl/middleware';
+import { NextResponse }  from 'next/server';
+import type { NextRequest } from 'next/server';
 import { locales, defaultLocale } from './i18n/config';
 
-export default createMiddleware({
+// ── i18n middleware ───────────────────────────────────────────────────────────
+
+const intlMiddleware = createMiddleware({
   locales,
   defaultLocale,
-  localePrefix: 'as-needed', // /fr/... only if not default; / maps to 'fr'
+  localePrefix: 'always',
+  localeDetection: false,
 });
+
+// ── Security headers (edge — applied before RSC render) ───────────────────────
+
+const SECURITY_HEADERS: [string, string][] = [
+  ['X-Content-Type-Options',    'nosniff'],
+  ['X-Frame-Options',           'DENY'],
+  ['X-XSS-Protection',          '1; mode=block'],
+  ['Referrer-Policy',           'strict-origin-when-cross-origin'],
+  ['Permissions-Policy',        'camera=(), microphone=(), geolocation=()'],
+  ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload'],
+  ['Content-Security-Policy',   [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://connect.facebook.net https://www.google-analytics.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "img-src 'self' https: data: blob:",
+    "font-src 'self' https://fonts.gstatic.com",
+    "connect-src 'self' https://www.google-analytics.com https://www.facebook.com https://remo.ma https://api.remo.ma https://*.remo.ma",
+    "frame-src 'none'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https://remo.ma",
+  ].join('; ')],
+];
+
+// ── Main handler ──────────────────────────────────────────────────────────────
+
+export default function middleware(req: NextRequest): NextResponse {
+  // Run i18n routing — returns a redirect or a pass-through response
+  const res = intlMiddleware(req) as NextResponse;
+
+  // Inject security headers on every response
+  for (const [key, value] of SECURITY_HEADERS) {
+    res.headers.set(key, value);
+  }
+
+  return res;
+}
+
+// ── Matcher — exclude static files, _next internals, API routes ───────────────
 
 export const config = {
   matcher: [
-    // Match all paths except static files and Next.js internals
-    '/((?!_next|_vercel|.*\\..*).*)',
+    // Match all paths EXCEPT:
+    //   _next/static  — pre-built static files
+    //   _next/image   — image optimisation CDN
+    //   _vercel       — Vercel internals
+    //   api/          — API route handlers (have their own runtime)
+    //   *.ext         — any file with an extension (images, fonts, etc.)
+    '/((?!_next/static|_next/image|_vercel|api/|.*\\..*).*)',
   ],
 };

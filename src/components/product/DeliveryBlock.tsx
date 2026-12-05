@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils';
 import {
   deliveryConfig,
   codConfig,
-  computeDeliveryDates,
   formatDeliveryRange,
 } from '@/lib/product/config';
 import { MOROCCAN_CITIES } from '@/lib/trust/config';
@@ -62,7 +61,7 @@ export default function DeliveryBlock({
     <div
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
-        'rounded-[16px] border border-[var(--color-surface-border)]',
+        'rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]',
         'divide-y divide-[var(--color-surface-border)]',
         'overflow-hidden bg-white',
         className,

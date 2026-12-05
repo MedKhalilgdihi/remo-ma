@@ -21,6 +21,7 @@ import Image from 'next/image';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import type { Product } from '@/types';
+import { SectionShell } from '@/components/ui/commerce';
 
 interface SpotlightSectionProps {
   locale:      string;
@@ -41,7 +42,6 @@ export default function SpotlightSection({
   href,
   accentColor    = '#2D9A60',
   trendingIds    = [],
-  viewerCountMap = {},
   locale,
   className,
 }: SpotlightSectionProps) {
@@ -55,13 +55,14 @@ export default function SpotlightSection({
   const gridItems = rest.slice(0, 4);
 
   return (
-    <section
+    <SectionShell
+      tier="base"
+      bg="white"
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn('section-remo bg-white cv-auto', className)}
-      aria-label={title}
+      label={title}
+      className={className}
     >
-      <div className="container-remo">
-        {/* ── Header ─────────────────────────────────────────────────── */}
+      {/* ── Header ─────────────────────────────────────────────────── */}
         <div
           className={cn(
             'flex items-end justify-between mb-6 sm:mb-8',
@@ -77,7 +78,7 @@ export default function SpotlightSection({
               >
                 {isRTL ? 'وصل للتو' : 'Tout juste arrivé'}
               </p>
-              <h2 className="text-[20px] sm:text-[24px] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
+              <h2 className="text-[var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
                 {title}
               </h2>
             </div>
@@ -130,25 +131,24 @@ export default function SpotlightSection({
           </div>
         </div>
 
-        {/* ── Bottom CTA ──────────────────────────────────────────────── */}
-        <div className="flex justify-center mt-8">
-          <Link
-            href={href}
-            className={cn(
-              'inline-flex items-center gap-2 px-7 py-2.5 rounded-full',
-              'text-[12px] font-bold uppercase tracking-[0.08em]',
-              'border-2 border-[var(--color-surface-border)] text-[var(--color-text-secondary)]',
-              'hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]',
-              'transition-all duration-200',
-              isRTL && 'flex-row-reverse',
-            )}
-          >
-            {isRTL ? 'استكشف كل الجديد' : 'Explorer les nouveautés'}
-            <ArrowRight size={13} strokeWidth={2.5} className={cn(isRTL && 'rotate-180')} />
-          </Link>
-        </div>
+      {/* ── Bottom CTA ──────────────────────────────────────────────── */}
+      <div className="flex justify-center mt-8">
+        <Link
+          href={href}
+          className={cn(
+            'inline-flex items-center gap-2 px-7 py-2.5 rounded-full',
+            'text-[12px] font-bold uppercase tracking-[0.08em]',
+            'border-2 border-[var(--color-surface-border)] text-[var(--color-text-secondary)]',
+            'hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]',
+            'transition-all duration-200',
+            isRTL && 'flex-row-reverse',
+          )}
+        >
+          {isRTL ? 'استكشف كل الجديد' : 'Explorer les nouveautés'}
+          <ArrowRight size={13} strokeWidth={2.5} className={cn(isRTL && 'rotate-180')} />
+        </Link>
       </div>
-    </section>
+    </SectionShell>
   );
 }
 
@@ -178,9 +178,9 @@ function HeroCard({
       href={href}
       className={cn(
         'group relative flex flex-col overflow-hidden',
-        'rounded-[20px] sm:rounded-[24px]',
-        'bg-[var(--color-surface-warm,#f9f8f6)]',
-        'border border-[var(--color-surface-border,#ece9e4)]',
+        'rounded-[var(--radius-xl)] sm:rounded-[var(--radius-xl)]',
+        'bg-[var(--color-surface-warm)]',
+        'border border-[var(--color-surface-border)]',
         'transition-all duration-300',
         'hover:shadow-[0_12px_40px_rgba(0,0,0,0.10)] hover:border-transparent',
         'min-h-[340px] sm:min-h-[460px]',
@@ -199,7 +199,7 @@ function HeroCard({
       {/* Discount */}
       {isOnSale && discount >= 10 && (
         <div className={cn('absolute top-4 z-10', isRTL ? 'left-4' : 'right-4')}>
-          <span className="text-[10px] font-black text-white bg-[#E63946] px-2.5 py-1.5 rounded-full shadow-sm">
+          <span className="text-[10px] font-black text-white bg-[var(--color-primary)] px-2.5 py-1.5 rounded-full shadow-sm">
             -{discount}%
           </span>
         </div>
@@ -208,11 +208,13 @@ function HeroCard({
       {/* Image — takes most of card height */}
       <div className="relative flex-1 overflow-hidden min-h-[220px] sm:min-h-[300px]">
         <Image
+              unoptimized
           src={image.url}
           alt={image.alt || name}
           fill
           priority
-          sizes="(max-width: 640px) 100vw, 55vw"
+          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 55vw, 704px"
+          quality={72}
           className="object-contain p-6 sm:p-10 transition-transform duration-700 group-hover:scale-[1.04]"
         />
 
@@ -249,7 +251,7 @@ function HeroCard({
       <div
         className={cn(
           'flex flex-col p-5 sm:p-6',
-          'border-t border-[var(--color-surface-border,#ece9e4)]',
+          'border-t border-[var(--color-surface-border)]',
           'bg-white',
           isRTL && 'items-end text-right',
         )}
@@ -263,7 +265,7 @@ function HeroCard({
           {name}
         </h3>
         <div className={cn('flex items-center gap-3', isRTL && 'flex-row-reverse justify-end')}>
-          <span className="text-[18px] font-black text-[var(--color-text-primary)]">
+          <span className="text-[var(--text-section-md)] font-black text-[var(--color-text-primary)]">
             {formatPrice(product.price)}
           </span>
           {isOnSale && (
@@ -318,9 +320,9 @@ function CompactCard({
       href={href}
       className={cn(
         'group relative flex flex-col overflow-hidden',
-        'rounded-[16px] sm:rounded-[18px]',
-        'bg-[var(--color-surface-warm,#f9f8f6)]',
-        'border border-[var(--color-surface-border,#ece9e4)]',
+        'rounded-[var(--radius-lg)] sm:rounded-[var(--radius-lg)]',
+        'bg-[var(--color-surface-warm)]',
+        'border border-[var(--color-surface-border)]',
         'transition-all duration-300',
         'hover:shadow-[0_6px_20px_rgba(0,0,0,0.09)] hover:border-transparent hover:-translate-y-0.5',
       )}
@@ -338,7 +340,7 @@ function CompactCard({
       {/* Discount */}
       {isOnSale && discount >= 15 && (
         <div className={cn('absolute top-2 z-10', isRTL ? 'left-2' : 'right-2')}>
-          <span className="text-[9px] font-black text-white bg-[#E63946] px-1.5 py-1 rounded-full">
+          <span className="text-[9px] font-black text-white bg-[var(--color-primary)] px-1.5 py-1 rounded-full">
             -{discount}%
           </span>
         </div>
@@ -351,15 +353,17 @@ function CompactCard({
       >
         {image?.url ? (
           <Image
+              unoptimized
             src={image.url}
             alt={image.alt || name}
             fill
             priority={priority}
             sizes="(max-width: 640px) 50vw, 25vw"
+            quality={70}
             className="object-contain p-3 sm:p-4 transition-transform duration-500 group-hover:scale-[1.05]"
           />
         ) : (
-          <div className="absolute inset-0 bg-[#f5f4f2]" />
+          <div className="absolute inset-0 bg-[var(--color-surface-alt)]" />
         )}
       </div>
 

@@ -11,10 +11,9 @@
  *  • Animated ATC button (idle → loading → success → reset)
  *  • "Commander maintenant" secondary CTA
  *  • WhatsAppWidget — human-feeling agent CTA
- *  • CODReassurance — "pay at delivery" psychology block
- *  • DeliveryBlock — city-aware delivery estimate + COD row
- *  • SecurePaymentBlock — payment methods + SSL
- *  • TrustBadges (horizontal grid)
+ *  • 3 trust checkmarks below price (COD, delivery, returns)
+ *  • Simple delivery block (one location, one estimate)
+ *  • Compact trust section (verification, WhatsApp, authenticity)
  *  • StickyBuyBar (mobile, IntersectionObserver-driven)
  *  • Stock urgency signal
  */
@@ -22,15 +21,15 @@
 import { useState, useRef } from 'react';
 import { Check, ShoppingBag, ChevronRight, Minus, Plus } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
-import { getAddToCartUrl, getCheckoutUrl } from '@/lib/woocommerce.client';
+import { useCartStore } from '@/store/cartStore';
+import { useToastStore } from '@/store/toastStore';
 import { stockConfig } from '@/lib/product/config';
-import DeliveryBlock      from '@/components/product/DeliveryBlock';
-import TrustBadges        from '@/components/product/TrustBadges';
 import StickyBuyBar       from '@/components/product/StickyBuyBar';
 import WhatsAppWidget     from '@/components/trust/WhatsAppWidget';
-import CODReassurance     from '@/components/trust/CODReassurance';
-import SecurePaymentBlock from '@/components/trust/SecurePaymentBlock';
-import type { Product, ProductVariantGroup, ProductVariant } from '@/types';
+import ShareButton        from '@/components/smo/ShareButton';
+import SocialProofBar    from '@/components/smo/SocialProofBar';
+import { buildProductShareTarget } from '@/lib/smo';
+import type { Product, ProductVariantGroup } from '@/types';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -162,7 +161,7 @@ function QuantityStepper({
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
         'inline-flex items-center h-[44px]',
-        'border border-[var(--color-surface-border)] rounded-[11px] overflow-hidden',
+        'border border-[var(--color-surface-border)] rounded-[var(--radius-md)] overflow-hidden',
       )}
     >
       <button
@@ -236,9 +235,11 @@ export default function ProductInfo({
   })();
   const displayPrice = selectedVariantPrice ?? product.price;
 
-  // URLs
-  const cartUrl     = getAddToCartUrl(product.id, quantity);
-  const checkoutUrl = getCheckoutUrl();
+  // Cart store + toast
+  const addItem     = useCartStore((s) => s.addItem);
+  const pushToast   = useToastStore((s) => s.push);
+  const cartUrl     = `/${locale}/cart`;
+  const checkoutUrl = `/${locale}/checkout`;
 
   // Stock signal
   const stock = product.stock;
@@ -269,17 +270,25 @@ export default function ProductInfo({
   // Sentinel ref for StickyBuyBar
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  // Animated ATC handler
+  // Animated ATC handler — adds to Zustand cart + shows toast
   const handleATC = (e: React.MouseEvent) => {
     if (!allVariantsSelected || isSoldOut) { e.preventDefault(); return; }
     e.preventDefault();
+    addItem(product, quantity, selectedVariants);
     setAtcState('loading');
     setTimeout(() => {
       setAtcState('success');
-      setTimeout(() => setAtcState('idle'), 1800);
+      pushToast({
+        type:    'cart',
+        titleFr: 'Produit ajouté au panier !',
+        titleAr: 'تمت إضافة المنتج للسلة!',
+        descFr:  isRTL ? product.name.ar : product.name.fr,
+        descAr:  product.name.ar,
+        action:  { labelFr: 'Voir le panier', labelAr: 'عرض السلة', href: cartUrl },
+        duration: 5000,
+      });
+      setTimeout(() => setAtcState('idle'), 2000);
     }, 600);
-    // Navigate after animation
-    setTimeout(() => { window.location.href = cartUrl; }, 2400);
   };
 
   // WhatsApp URL
@@ -306,9 +315,17 @@ export default function ProductInfo({
         )}
 
         {/* ── Name ── */}
-        <h1 className="text-[22px] sm:text-[26px] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--color-text-primary)]">
+        <h1 className="text-[var(--text-section-lg)] sm:text-[var(--text-section-xl)] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--color-text-primary)]">
           {name}
         </h1>
+
+        {/* ── Social proof ── */}
+        <SocialProofBar
+          productId={product.id}
+          stock={product.stock}
+          locale={locale}
+          className="-mt-1"
+        />
 
         {/* ── Rating ── */}
         {product.rating && product.rating >= 3.5 && product.reviewCount && product.reviewCount >= 3 && (
@@ -339,7 +356,7 @@ export default function ProductInfo({
 
         {/* ── Price block ── */}
         <div className="flex items-baseline gap-3 flex-wrap">
-          <span className="text-[28px] sm:text-[32px] font-bold tracking-[-0.03em] text-[var(--color-text-primary)] tabular-nums">
+          <span className="text-[var(--text-price-xl)] sm:text-[2rem] font-bold tracking-[-0.03em] text-[var(--color-text-primary)] tabular-nums">
             {formatPrice(displayPrice)}
           </span>
           {isOnSale && (
@@ -362,6 +379,29 @@ export default function ProductInfo({
               : `Économie de ${Math.round(savings)} DH`}
           </p>
         )}
+
+        {/* ── 3 trust points — the only trust messages on this page ── */}
+        <div className="flex flex-col gap-1.5 -mt-1" dir={isRTL ? 'rtl' : 'ltr'}>
+          {([
+            isRTL ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
+            isRTL ? 'توصيل 1 إلى 3 أيام' : 'Livraison 1 à 3 jours',
+            isRTL ? 'إرجاع مجاني 7 أيام' : 'Retour gratuit 7 jours',
+          ] as string[]).map(label => (
+            <div key={label} className={cn('flex items-center gap-2', isRTL && 'flex-row-reverse')}>
+              <Check size={12} strokeWidth={3} className="text-emerald-600 flex-none" aria-hidden="true" />
+              <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">{label}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* ── Share button ── */}
+        <div className="-mt-1">
+          <ShareButton
+            target={buildProductShareTarget(product, locale)}
+            locale={locale}
+            compact
+          />
+        </div>
 
         {/* ── Short description ── */}
         {shortDesc && (
@@ -425,7 +465,7 @@ export default function ProductInfo({
           {/* Primary: Animated ATC */}
           {isSoldOut ? (
             <div className={cn(
-              'h-[54px] rounded-[14px]',
+              'h-[54px] rounded-[var(--radius-card)]',
               'flex items-center justify-center',
               'bg-[var(--color-surface-muted)] border border-[var(--color-surface-border)]',
               'text-[14px] font-bold text-[var(--color-text-muted)]',
@@ -438,7 +478,7 @@ export default function ProductInfo({
               disabled={!allVariantsSelected || atcState !== 'idle'}
               aria-label={isRTL ? 'إضافة للسلة' : 'Ajouter au panier'}
               className={cn(
-                'relative h-[54px] rounded-[14px] w-full overflow-hidden',
+                'relative h-[54px] rounded-[var(--radius-card)] w-full overflow-hidden',
                 'text-[14.5px] font-bold tracking-[-0.01em]',
                 'transition-all duration-200',
                 atcState === 'success'
@@ -495,7 +535,7 @@ export default function ProductInfo({
               href={checkoutUrl}
               onClick={e => !allVariantsSelected && e.preventDefault()}
               className={cn(
-                'h-[50px] rounded-[14px] w-full',
+                'h-[50px] rounded-[var(--radius-card)] w-full',
                 'flex items-center justify-center gap-1.5',
                 'border border-[var(--color-surface-border)]',
                 'text-[14px] font-semibold text-[var(--color-text-primary)]',
@@ -520,26 +560,46 @@ export default function ProductInfo({
           productUrl={productUrl}
         />
 
-        {/* ── COD reassurance — #1 Morocco trust lever ── */}
-        <CODReassurance isRTL={isRTL} variant="card" />
+        <hr className="border-[var(--color-surface-border)]" />
 
-        {/* ── Delivery estimate with city picker ── */}
-        <DeliveryBlock isRTL={isRTL} price={displayPrice} />
+        {/* ── Delivery — one block only ── */}
+        <div
+          className="rounded-[var(--radius-lg)] border border-[var(--color-surface-border)] px-4 py-3"
+          dir={isRTL ? 'rtl' : 'ltr'}
+        >
+          <div className={cn('flex items-center gap-2 mb-1.5', isRTL && 'flex-row-reverse')}>
+            <span className="text-[15px] leading-none" aria-hidden="true">📍</span>
+            <span className="text-[12.5px] font-semibold text-[var(--color-text-primary)]">
+              {isRTL ? 'توصيل في جميع أنحاء المغرب' : 'Livraison partout au Maroc'}
+            </span>
+          </div>
+          <div className={cn('flex items-center gap-2', isRTL && 'flex-row-reverse')}>
+            <span className="text-[15px] leading-none" aria-hidden="true">⏱️</span>
+            <span className="text-[12px] text-[var(--color-text-muted)]">
+              {isRTL ? 'التوصيل خلال 1 إلى 3 أيام' : 'Estimation : 1 à 3 jours'}
+            </span>
+          </div>
+        </div>
 
-        {/* ── Secure payment methods ── */}
-        <SecurePaymentBlock isRTL={isRTL} />
-
-        {/* ── Trust badges ── */}
-        <TrustBadges isRTL={isRTL} layout="grid" />
+        {/* ── Compact trust section — maximum 3 points ── */}
+        <div className="flex flex-col gap-1.5" dir={isRTL ? 'rtl' : 'ltr'}>
+          {([
+            isRTL ? 'فحص قبل الدفع'                   : 'Vérification avant paiement',
+            isRTL ? 'دعم واتساب 7 أيام في الأسبوع'    : 'Support WhatsApp 7j/7',
+            isRTL ? 'منتج مطابق للوصف'                : 'Produit conforme à la description',
+          ] as string[]).map(label => (
+            <div key={label} className={cn('flex items-center gap-2', isRTL && 'flex-row-reverse')}>
+              <Check size={11} strokeWidth={2.5} className="text-[var(--color-text-muted)] flex-none" aria-hidden="true" />
+              <span className="text-[11.5px] text-[var(--color-text-muted)]">{label}</span>
+            </div>
+          ))}
+        </div>
 
       </div>
 
       {/* ── Sticky mobile buy bar ── */}
       <StickyBuyBar
-        productName={name}
-        price={displayPrice}
-        cartUrl={cartUrl}
-        checkoutUrl={checkoutUrl}
+        product={product}
         isSoldOut={isSoldOut}
         isRTL={isRTL}
         sentinelRef={sentinelRef}

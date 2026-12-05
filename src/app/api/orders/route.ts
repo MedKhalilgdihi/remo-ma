@@ -78,7 +78,7 @@ function getAuthHeader(): string {
 }
 
 async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; number: string; total: string }> {
-  const { formData, items, shippingCost, discount } = payload;
+  const { formData, items, shippingCost } = payload;
   const couponCode = formData.couponCode;
 
   // Split full name (WC uses first/last name separately)
@@ -208,11 +208,22 @@ export async function POST(req: NextRequest): Promise<NextResponse<CreateOrderRe
 
   try {
     const order = await createWCOrder(body);
+
+    // Price verification: log discrepancy between client total and WC total.
+    // Sprint 3: log only (don't block). Future sprint: enforce server-side pricing.
+    const wcTotal = parseFloat(order.total);
+    const clientTotal = body.total;
+    if (Math.abs(wcTotal - clientTotal) > 1) {
+      console.warn(
+        `[orders] PRICE DISCREPANCY: order=${order.number} client=${clientTotal} wc=${wcTotal} diff=${Math.abs(wcTotal - clientTotal).toFixed(2)}`
+      );
+    }
+
     return NextResponse.json({
       success:     true,
       orderId:     String(order.id),
       orderNumber: order.number,
-      total:       body.total,
+      total:       wcTotal || body.total,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error';

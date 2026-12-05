@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * SectionTransition v3 -- Cinematic dark seam. No white fog, no dark band.
  *
@@ -23,9 +21,9 @@ interface SectionTransitionProps {
 }
 
 const BG: Record<'dark' | 'light' | 'warm', string> = {
-  dark:  '#060d18',
-  light: '#ffffff',
-  warm:  '#f7f6f4',
+  dark:  'var(--color-surface-dark)',
+  light: 'var(--color-surface)',
+  warm:  'var(--color-surface-warm)',
 };
 
 function buildGradient(fromColor: string, toColor: string, isDarkOrigin: boolean): string {

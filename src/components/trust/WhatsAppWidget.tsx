@@ -7,7 +7,7 @@
  *
  * Psychology:
  *  - Green pulsing online dot = immediate human availability
- *  - "< 5 min" response time = low commitment, high trust
+ *  - Clear support availability = low commitment, high trust
  *  - Personal avatar initial = there's a real person there
  */
 'use client';
@@ -59,7 +59,7 @@ export default function WhatsAppWidget({
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
         'group flex items-center gap-3',
-        'px-4 py-3.5 rounded-[16px]',
+        'px-4 py-3.5 rounded-[var(--radius-lg)]',
         'border border-[#25D366]/25',
         'bg-gradient-to-r from-[#25D366]/6 to-[#128C7E]/4',
         'hover:border-[#25D366]/50 hover:from-[#25D366]/10 hover:to-[#128C7E]/8',

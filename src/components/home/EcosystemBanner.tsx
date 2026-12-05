@@ -33,8 +33,8 @@ export default function EcosystemBanner({
   tagAr,
   href,
   products,
-  accentColor = '#E63946',
-  bgGradient  = 'linear-gradient(135deg, #0d0f1a 0%, #111827 50%, #0a0e1a 100%)',
+  accentColor = 'var(--color-primary)',
+  bgGradient  = 'linear-gradient(135deg, var(--color-surface-ink) 0%, #111827 50%, var(--color-surface-dark) 100%)',
   className,
 }: EcosystemBannerProps) {
   const isRTL  = locale === 'ar';
@@ -89,8 +89,7 @@ export default function EcosystemBanner({
             )}
 
             <h2
-              className="font-black text-white tracking-[-0.03em] leading-[1.06] mb-4"
-              style={{ fontSize: 'clamp(1.6rem, 3.5vw, 2.6rem)' }}
+              className="text-[var(--text-section-xl)] font-black text-white tracking-[-0.03em] leading-[1.06] mb-4"
             >
               {title}
             </h2>
@@ -127,7 +126,7 @@ export default function EcosystemBanner({
             'grid grid-cols-2 gap-3',
             isRTL && 'lg:order-1',
           )}>
-            {shown.map((product, i) => {
+            {shown.map((product) => {
               const img = product.images[0]?.url;
               if (!img) return null;
               const pdp = `/${locale}/product/${product.slug}`;
@@ -135,15 +134,17 @@ export default function EcosystemBanner({
                 <Link
                   key={product.id}
                   href={pdp}
-                  className="relative rounded-xl overflow-hidden bg-white/8 group"
+                  className="relative rounded-[var(--radius-md)] overflow-hidden bg-white/8 group"
                   style={{ aspectRatio: '1/1' }}
                 >
                   <Image
+              unoptimized
                     src={img}
                     alt={product.name.fr || product.name.ar || ''}
                     fill
                     className="object-contain p-3 transition-transform duration-500 group-hover:scale-105"
                     sizes="(max-width: 768px) 45vw, 22vw"
+                    quality={70}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                 </Link>

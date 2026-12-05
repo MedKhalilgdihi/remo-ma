@@ -13,7 +13,7 @@
  *  • Resets smoothly on mouse leave
  *
  * Usage:
- *   <TiltCard className="rounded-2xl">
+ *   <TiltCard className="rounded-[var(--radius-lg)]">
  *     <img ... />
  *   </TiltCard>
  */

@@ -1,9 +1,7 @@
 /**
  * SecurePaymentBlock — Payment methods + SSL security reassurance.
  *
- * Shows: COD badge, Visa, Mastercard, CMI (Moroccan local gateway), Cash Plus.
- * CMI = Centre Monétique Interbancaire — the Moroccan interbank certification
- * body. Displaying CMI is a strong local trust signal.
+ * Shows: COD badge, Visa, Mastercard, Cash Plus.
  */
 import { Shield, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -29,20 +27,6 @@ function MastercardIcon({ className }: { className?: string }) {
     <div className={cn('inline-flex items-center gap-0', 'h-[22px]', className)}>
       <div className="w-[15px] h-[15px] rounded-full bg-[#EB001B] opacity-90" />
       <div className="w-[15px] h-[15px] rounded-full bg-[#F79E1B] -ml-[7px] opacity-90" />
-    </div>
-  );
-}
-
-function CMIIcon({ className }: { className?: string }) {
-  return (
-    <div className={cn(
-      'inline-flex items-center justify-center',
-      'h-[22px] px-2 rounded-[4px]',
-      'bg-[#004B93] text-white',
-      'font-bold text-[9.5px] tracking-wide leading-none',
-      className,
-    )}>
-      CMI
     </div>
   );
 }
@@ -95,17 +79,16 @@ export default function SecurePaymentBlock({
         <CODBadge isRTL={isRTL} />
         <VisaIcon />
         <MastercardIcon />
-        <CMIIcon />
         <CashPlusIcon />
       </div>
 
       {/* SSL security line */}
       <div className={cn('flex items-center gap-1.5', isRTL && 'flex-row-reverse')}>
         <Lock size={11} strokeWidth={2} className="flex-none text-[var(--color-text-muted)]" aria-hidden="true" />
-        <p className="text-[10.5px] text-[var(--color-text-muted)] leading-none">
+        <p className="text-[10.5px] text-[var(--color-text-muted)] leading-snug">
           {isRTL
-            ? 'مدفوعاتك مشفرة بتقنية SSL 256-bit — بياناتك لا تمر أبدًا عبر خوادمنا'
-            : 'Paiements chiffrés SSL 256-bit — vos données ne transitent jamais par nos serveurs'}
+            ? 'مدفوعاتك مشفرة SSL 256-bit — بياناتك آمنة تماماً'
+            : 'Paiements SSL 256-bit — vos données sont sécurisées'}
         </p>
       </div>
     </div>

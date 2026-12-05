@@ -16,11 +16,12 @@ import { cn } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 
 interface NavItem {
-  href:  (locale: string) => string;
-  Icon:  React.ElementType;
-  fr:    string;
-  ar:    string;
-  match: (path: string) => boolean;
+  href:     (locale: string) => string;
+  Icon:     React.ElementType;
+  fr:       string;
+  ar:       string;
+  match:    (path: string) => boolean;
+  external?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -32,11 +33,11 @@ const NAV_ITEMS: NavItem[] = [
     match: path => /^\/(fr|ar)?\/?$/.test(path),
   },
   {
-    href:  locale => `/${locale}/category`,
+    href:  locale => `/${locale}/deals`,
     Icon:  Grid2x2,
     fr:    'Catégories',
     ar:    'الأقسام',
-    match: path => path.includes('/category'),
+    match: path => path.includes('/deals') || path.includes('/category'),
   },
   {
     href:  locale => `/${locale}/cart`,
@@ -46,11 +47,12 @@ const NAV_ITEMS: NavItem[] = [
     match: path => path.includes('/cart'),
   },
   {
-    href:  locale => `/${locale}/account`,
+    href:  () => 'https://api.remo.ma/my-account/',
     Icon:  User,
     fr:    'Compte',
     ar:    'حسابي',
     match: path => path.includes('/account'),
+    external: true,
   },
 ];
 
@@ -73,7 +75,7 @@ export default function MobileBottomNav() {
       )}
     >
       <ul className={cn('flex items-stretch', isRTL && 'flex-row-reverse')}>
-        {NAV_ITEMS.map(({ href, Icon, fr, ar, match }) => {
+        {NAV_ITEMS.map(({ href, Icon, fr, ar, match, external }) => {
           const isActive = match(pathname);
           const label    = isRTL ? ar : fr;
           const isCart   = fr === 'Panier';
@@ -92,17 +94,37 @@ export default function MobileBottomNav() {
                 aria-hidden="true"
               />
 
+              {external ? (
+                <a
+                  href={href(locale)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={label}
+                  className={cn(
+                    'flex flex-col items-center justify-center gap-[5px]',
+                    'h-[58px] w-full pt-1',
+                    'touch-manipulation',
+                    'transition-colors duration-150',
+                    'text-[var(--color-text-subtle)]',
+                    'active:scale-90',
+                  )}
+                >
+                  <span className="relative flex-none">
+                    <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                  <span className="text-[9.5px] font-medium leading-none text-[var(--color-text-subtle)]">
+                    {label}
+                  </span>
+                </a>
+              ) : (
               <Link
                 href={href(locale)}
                 aria-label={label}
                 aria-current={isActive ? 'page' : undefined}
                 className={cn(
                   'flex flex-col items-center justify-center gap-[5px]',
-                  // Tall enough for thumb zone
                   'h-[58px] w-full pt-1',
-                  // iOS prevents double-tap zoom on links
                   'touch-manipulation',
-                  // Active / resting colors
                   'transition-colors duration-150',
                   isActive
                     ? 'text-[var(--color-text-primary)]'
@@ -135,6 +157,7 @@ export default function MobileBottomNav() {
                   {label}
                 </span>
               </Link>
+              )}
             </li>
           );
         })}

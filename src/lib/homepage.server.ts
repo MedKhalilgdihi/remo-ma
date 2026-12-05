@@ -8,13 +8,14 @@
 import 'server-only';
 import {
   getProducts,
-  getTopLevelCategories,
+  getCategories,
   getOnSaleProducts,
   getNewArrivals,
   getBestSellers,
   getFeaturedProducts,
   getProductsByCategory,
   getCategoryBySlug,
+  getSubcategoriesByParent,
 } from '@/lib/woocommerce.server';
 import type { HomepageSection, ProductSource } from '@/config/homepage.config';
 import type { Product, Category } from '@/types';
@@ -24,6 +25,9 @@ import type { Product, Category } from '@/types';
 export async function resolveProductSource(
   source: ProductSource,
   limit = 12,
+  // Optional pre-resolved category (avoids extra getCategoryBySlug round trip
+  // when fetchHomepageData resolves all category: slugs upfront in parallel).
+  resolvedCategoryId?: string | number,
 ): Promise<Product[]> {
   try {
     if (source === 'best-sellers') return await getBestSellers(limit);
@@ -32,10 +36,12 @@ export async function resolveProductSource(
     if (source === 'featured')     return await getFeaturedProducts(limit);
 
     if (source.startsWith('category:')) {
-      const slug = source.slice('category:'.length);
-      const cat  = await getCategoryBySlug(slug);
-      if (!cat) return [];
-      return await getProductsByCategory(cat.id, { per_page: limit, status: 'publish' });
+      // If the caller pre-resolved the category id, skip the slug lookup.
+      // Otherwise fall back to a sequential resolve (safe but slower).
+      const catId = resolvedCategoryId
+        ?? (await getCategoryBySlug(source.slice('category:'.length)))?.id;
+      if (!catId) return [];
+      return await getProductsByCategory(catId, { per_page: limit, status: 'publish' });
     }
 
     if (source.startsWith('tag:')) {
@@ -92,8 +98,9 @@ function collectSources(
 // ── Homepage data shape ───────────────────────────────────────────────────────
 
 export interface HomepageData {
-  categories:  Category[];
-  productsMap: Record<string, Product[]>;
+  categories:      Category[];
+  productsMap:     Record<string, Product[]>;
+  subcategoriesMap: Record<string, Category[]>;
 }
 
 // ── Main fetch function ───────────────────────────────────────────────────────
@@ -103,17 +110,91 @@ export async function fetchHomepageData(
 ): Promise<HomepageData> {
   const sourceMap = collectSources(sections);
 
-  // Fetch categories + all product sources in parallel
-  const [categories, ...sourceResults] = await Promise.all([
-    getTopLevelCategories(12),
-    ...[...sourceMap.entries()].map(([source, limit]) =>
-      resolveProductSource(source, limit).then(
-        (products) => [source, products] as const,
-      ),
+  // Collect category slugs that need subcategories (for subcategories-strip sections)
+  const subcategoryParentSlugs: string[] = [];
+  for (const section of sections) {
+    if (section.enabled === false) continue;
+    if (section.type === 'subcategories-strip') {
+      subcategoryParentSlugs.push(section.categorySlug);
+    }
+  }
+
+  // Slugs to exclude from the homepage universe cards
+  const EXCLUDED_SLUGS = ['tech-gadgets', 'marques'];
+
+  // ── Pre-resolve all 'category:' slugs in parallel ───────────────────────────
+  // Each 'category:' source previously did 2 sequential fetches (slug lookup
+  // then products). By resolving all slugs upfront in one parallel batch, we
+  // eliminate the sequential hop and let all product fetches start immediately.
+  const sources = [...sourceMap.entries()];
+  const categorySlugs = sources
+    .filter(([src]) => src.startsWith('category:'))
+    .map(([src]) => src.slice('category:'.length));
+
+  const resolvedCategoryIds = new Map<string, string | number>();
+  if (categorySlugs.length > 0) {
+      const cats = await Promise.all(categorySlugs.map(slug => getCategoryBySlug(slug)));
+    cats.forEach((cat, i) => {
+      if (cat) resolvedCategoryIds.set(categorySlugs[i], cat.id);
+    });
+    }
+
+
+  // Fetch everything in parallel: categories + products + subcategories
+  const [rawCategories, ...rest] = await Promise.all([
+    getCategories(
+      { per_page: 20, parent: 0, orderby: 'count', order: 'desc', hide_empty: false } as Parameters<typeof getCategories>[0],
+      { revalidate: 3600 },
+    ).catch(() => [] as import('@/types').Category[]),
+    ...sources.map(([source, limit]) => {
+      // Pass pre-resolved category id for 'category:' sources → single WC hit
+      const preResolvedId = source.startsWith('category:')
+        ? resolvedCategoryIds.get(source.slice('category:'.length))
+        : undefined;
+      return resolveProductSource(source, limit, preResolvedId).then(
+        (products) => {
+                  return { kind: 'product' as const, source, products };
+        },
+      );
+    }),
+    ...subcategoryParentSlugs.map((slug) =>
+      getCategoryBySlug(slug)
+        .then((cat) => cat ? getSubcategoriesByParent(cat.id) : ([] as Category[]))
+        .catch(() => [] as Category[])
+        .then((subs) => ({ kind: 'subcategories' as const, slug, subs })),
     ),
   ]);
 
-  const productsMap = Object.fromEntries(sourceResults) as Record<string, Product[]>;
+  const categories = rawCategories.filter(c => !EXCLUDED_SLUGS.includes(c.slug)).slice(0, 6);
 
-  return { categories, productsMap };
+  const productsMap: Record<string, Product[]> = {};
+  const subcategoriesMap: Record<string, Category[]> = {};
+
+  for (const entry of rest) {
+    if (entry.kind === 'product') {
+      productsMap[entry.source] = entry.products;
+    } else {
+      subcategoriesMap[entry.slug] = entry.subs;
+    }
+  }
+
+  // ── Product deduplication ──────────────────────────────────────────────
+  // Priority: sections listed first in config claim products first.
+  // A product ID shown in Best Sellers will not appear in Promotions, etc.
+  const seen = new Set<string>();
+  const snap: Record<string, Product[]> = {};
+  for (const k of Object.keys(productsMap)) snap[k] = [...productsMap[k]];
+
+  for (const sec of sections) {
+    if (sec.enabled === false) continue;
+    let sk: string | undefined;
+    if ('source' in sec && sec.source) sk = sec.source as string;
+    else if (sec.type === 'flash-deals') sk = 'on-sale';
+    if (!sk || !snap[sk]) continue;
+    const dd = snap[sk].filter(p => !seen.has(p.id));
+    for (const p of dd) seen.add(p.id);
+    productsMap[sk] = dd;
+  }
+
+  return { categories, productsMap, subcategoriesMap };
 }

@@ -5,6 +5,7 @@
  */
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { SectionShell } from '@/components/ui/commerce';
 
 export interface CollectionPanel {
   titleFr:  string;
@@ -38,12 +39,12 @@ function StoryPanel({ panel, locale, isRTL }: StoryPanelProps) {
   const title = isRTL ? panel.titleAr : panel.titleFr;
   const mood  = isRTL ? panel.moodAr  : panel.moodFr;
   const tag   = isRTL ? (panel.tagAr ?? panel.tagFr) : (panel.tagFr ?? panel.tagAr);
-  const href  = panel.href.replace('/fr/', `/${locale}/`);
+  const href  = `/${locale}${panel.href.startsWith('/') ? panel.href : `/${panel.href}`}`;
 
   return (
     <Link
       href={href}
-      className="group relative flex-shrink-0 w-[280px] sm:w-auto rounded-2xl overflow-hidden"
+      className="group relative flex-shrink-0 w-[280px] sm:w-auto rounded-[var(--radius-lg)] overflow-hidden"
       style={{
         background: panel.gradient,
         minHeight: 'clamp(320px, 45vw, 420px)',
@@ -133,12 +134,13 @@ export default function CollectionStory({
   if (!panels || panels.length === 0) return null;
 
   return (
-    <section
+    <SectionShell
+      tier="base"
+      bg="warm"
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn('section-remo bg-[#f5f4f2]', className)}
-      aria-label={title}
+      label={title}
+      className={className}
     >
-      <div className="container-remo">
 
         {/* Header */}
         <div className={cn('mb-8', isRTL ? 'text-right' : 'text-left')}>
@@ -147,8 +149,7 @@ export default function CollectionStory({
           </p>
           <h2
             data-speakable="true"
-            className="font-black text-[#0d0f1a] tracking-[-0.03em] leading-[1.08]"
-            style={{ fontSize: 'clamp(1.4rem, 3.5vw, 2.2rem)' }}
+            className="text-[var(--text-section-lg)] font-black text-[var(--color-text-heading)] tracking-[-0.03em] leading-[1.08]"
           >
             {title}
           </h2>
@@ -169,7 +170,6 @@ export default function CollectionStory({
           ))}
         </div>
 
-      </div>
-    </section>
+    </SectionShell>
   );
 }

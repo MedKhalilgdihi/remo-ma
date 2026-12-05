@@ -97,6 +97,8 @@ export interface WCProductsQuery {
   stock_status?: 'instock' | 'outofstock';
   orderby?: 'date' | 'id' | 'title' | 'price' | 'popularity' | 'rating';
   order?: 'asc' | 'desc';
+  attribute?: string;
+  attribute_term?: string;
   include?: number[];
   exclude?: number[];
 }

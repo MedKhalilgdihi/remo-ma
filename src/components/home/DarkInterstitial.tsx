@@ -39,7 +39,7 @@ export default function DarkInterstitial({ stats = DEFAULT_STATS, locale = 'fr',
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn('section-remo relative overflow-hidden cv-auto', className)}
       style={{
-        background: 'linear-gradient(135deg, #0d0f1a 0%, #0f1729 100%)',
+        background: 'linear-gradient(135deg, var(--color-surface-ink) 0%, #0f1729 100%)',
         borderTop: '1px solid rgba(255,255,255,0.05)',
         borderBottom: '1px solid rgba(255,255,255,0.05)',
       }}

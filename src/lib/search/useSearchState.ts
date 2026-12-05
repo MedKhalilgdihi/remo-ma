@@ -23,9 +23,25 @@ export interface SearchCategory {
   count:  number;
 }
 
+/** Phase 5: Compatibility context surfaced when query matches a device name */
+export interface SearchCompatibilityContext {
+  deviceSlug?:  string;
+  deviceName?:  string;
+  brand?:       string;
+  accessories: Array<{
+    categorySlug:  string;
+    categoryName:  { fr: string; ar: string };
+    icon:          string;
+    hrefFr:        string;
+    hrefAr:        string;
+  }>;
+}
+
 export interface SearchResults {
-  products:   SearchProduct[];
-  categories: SearchCategory[];
+  products:              SearchProduct[];
+  categories:            SearchCategory[];
+  /** Present when query resolves to a known device */
+  compatibilityContext?: SearchCompatibilityContext;
 }
 
 // ── localStorage helper (SSR-safe) ────────────────────────────────────────────
@@ -73,7 +89,6 @@ export function useSearchState(locale: string): UseSearchStateReturn {
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
 
   // Hydrate recent from localStorage after mount
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRecentSearches(readRecent());
@@ -87,12 +102,10 @@ export function useSearchState(locale: string): UseSearchStateReturn {
   }, []);
 
   // Debounced fetch
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (query.length < SEARCH_CONFIG.minChars) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setResults({ products: [], categories: [] });
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
       return;
     }
@@ -150,21 +163,27 @@ export function useSearchState(locale: string): UseSearchStateReturn {
     setOpen(false);
   }, []);
 
-  // Flat list of navigable items for keyboard (recent + products + categories)
-  const allItems: string[] = query.length < SEARCH_CONFIG.minChars
-    ? recentSearches
-    : [
-        ...results.products.map(p => `/${locale}/product/${p.slug}`),
-        ...results.categories.map(c => `/${locale}/category/${c.slug}`),
-      ];
+  // Flat list of navigable results for keyboard nav
+  const navItems: string[] = [
+    ...results.products.map(p => p.slug),
+    ...results.categories.map(c => c.slug),
+  ];
 
   return {
-    query, setQuery,
-    open,  setOpen,
-    results, loading,
-    activeIndex, setActiveIndex,
-    recentSearches, addRecent, removeRecent, clearRecent,
-    allItems, reset,
+    query,
+    setQuery,
+    open,
+    setOpen,
+    results,
+    loading,
+    activeIndex,
+    setActiveIndex,
+    recentSearches,
+    addRecent,
+    removeRecent,
+    clearRecent,
+    allItems: navItems,
+    reset,
     locale,
   };
 }

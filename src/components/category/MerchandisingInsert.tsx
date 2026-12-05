@@ -64,7 +64,7 @@ export function CollectionStrip({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.5, ease: [0.21, 0.47, 0.32, 0.98] as [number,number,number,number] }}
-      className="rounded-[20px] overflow-hidden bg-[#F6F3EE] my-2"
+      className="rounded-[var(--radius-xl)] overflow-hidden bg-[var(--color-surface-alt)] my-2"
     >
       <div className={cn(
         'flex flex-col md:flex-row md:items-center',
@@ -79,16 +79,16 @@ export function CollectionStrip({
           <div className={cn('flex items-center gap-2', isRTL && 'flex-row-reverse')}>
             <span
               className="w-[5px] h-[5px] rounded-full flex-none"
-              style={{ background: '#B08050' }}
+              style={{ background: 'var(--color-accent)' }}
             />
-            <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#B08050]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.13em] text-[var(--color-accent)]">
               {label}
             </span>
           </div>
 
           {/* Headline */}
           <h3 className={cn(
-            'text-[20px] sm:text-[22px] font-bold tracking-[-0.02em] leading-[1.2]',
+            'text-[var(--text-section-sm)] sm:text-[var(--text-section-md)] font-bold tracking-[-0.02em] leading-[1.2]',
             'text-[var(--color-text-primary)]',
           )}>
             {headline}
@@ -131,14 +131,16 @@ export function CollectionStrip({
                 className="flex-none w-[108px] sm:w-[120px] group"
               >
                 {/* Thumbnail */}
-                <div className="relative aspect-[3/4] rounded-[10px] overflow-hidden bg-white">
+                <div className="relative aspect-[3/4] rounded-[var(--radius-md)] overflow-hidden bg-white">
                   {image ? (
                     <Image
+              unoptimized
                       src={image}
                       alt={name}
                       fill
                       className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                       sizes="120px"
+                      quality={70}
                     />
                   ) : (
                     <div className="absolute inset-0 bg-[var(--color-surface-muted)]" />
@@ -207,7 +209,7 @@ export function EditorialPause({ line, subline, isRTL }: EditorialPauseProps) {
       <div className="w-8 h-px bg-[var(--color-surface-border)] mb-3" aria-hidden="true" />
 
       <p className={cn(
-        'text-[18px] sm:text-[20px] font-bold tracking-[-0.02em] leading-[1.3]',
+        'text-[var(--text-section-sm)] sm:text-[var(--text-section-sm)] font-bold tracking-[-0.02em] leading-[1.3]',
         'text-[var(--color-text-primary)]',
         'max-w-[340px] text-center',
         isRTL && 'text-right',

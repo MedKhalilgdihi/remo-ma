@@ -32,7 +32,7 @@ interface ProductRailProps {
 function ProductCardSkeleton() {
   return (
     <div className="flex-none w-[172px] sm:w-[240px] lg:w-[290px]">
-      <div className="aspect-[3/4] w-full rounded-[14px] skeleton" aria-hidden="true" />
+      <div className="aspect-[3/4] w-full rounded-[var(--radius-card)] skeleton" aria-hidden="true" />
       <div className="pt-3 flex flex-col gap-2">
         <div className="h-[8px]  w-[35%] rounded-full skeleton" aria-hidden="true" />
         <div className="h-[11px] w-[88%] rounded-full skeleton" aria-hidden="true" />

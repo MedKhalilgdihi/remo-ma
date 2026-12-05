@@ -6,6 +6,8 @@
  * or COD availability. Zero code changes needed in components.
  */
 
+import { RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
+
 // ── WhatsApp ──────────────────────────────────────────────────────────────────
 
 export const whatsappConfig = {
@@ -158,8 +160,9 @@ export const trustBadges: TrustBadge[] = [
     icon:    'returns',
     labelFr: 'Retour gratuit',
     labelAr: 'إرجاع مجاني',
-    subFr:   'Sous 14 jours',
-    subAr:   'خلال 14 يوماً',
+    // Return window from lib/geo/facts.ts (single source of truth)
+    subFr:   `Sous ${daysFr(RETURN_WINDOW_DAYS)}`,
+    subAr:   withinDaysAr(RETURN_WINDOW_DAYS),
   },
 ];
 

@@ -72,16 +72,84 @@
   /* ── Commerce-specific tokens ────────────────────────────── */
   --color-bg:       #FFFFFF;              /* explicit page background */
   --color-cta:      #0F0F0F;             /* primary CTA — dark, not brand-red */
-  --color-deal-bg:  #F3EDE2;             /* flash deals section background */
+  --color-deal-bg:  #F3EDE2;             /* flash deals / warm promo section */
+  --color-ink:      #111118;             /* deepest dark — hero/immersive blocks */
   --radius-card:    14px;                /* standard product card radius */
   --radius-pill:    9999px;
 
+  /* ── Section semantic backgrounds ───────────────────────── */
+  /* Maps to DS.bg.* in ds.ts — use these, not raw hex values */
+  --section-bg-white: #FFFFFF;
+  --section-bg-warm:  var(--color-surface-warm);
+  --section-bg-alt:   var(--color-surface-alt);
+  --section-bg-dark:  #0D0D0D;
+  --section-bg-ink:   #111118;
+  --section-bg-deal:  var(--color-deal-bg);
+
   /* ── Transition speeds ───────────────────────────────────── */
-  --duration-fast:  150ms;
-  --duration-base:  220ms;
-  --duration-slow:  350ms;
-  --duration-enter: 400ms;
-  --ease-out:       cubic-bezier(0.21, 0.47, 0.32, 0.98);
+  --duration-fast:    150ms;
+  --duration-base:    220ms;
+  --duration-slow:    350ms;
+  --duration-enter:   400ms;
+  --ease-out:         cubic-bezier(0.21, 0.47, 0.32, 0.98);
+  --duration-reveal:  550ms;
+  --ease-reveal:      cubic-bezier(0.21, 0.47, 0.32, 0.98);
+  /* Standardized motion ladder */
+  --duration-instant: 100ms;  /* press/active states */
+  --duration-micro:   150ms;  /* icon, opacity micro-hover */
+  --duration-hover:   200ms;  /* border, shadow, scale hover */
+  --duration-panel:   300ms;  /* drawers, dropdowns, modals */
+
+  /* ── Extended surfaces ────────────────────────────────────── */
+  --color-surface-dark:   #111009;  /* footer / announcement bar */
+  --color-surface-ink:    #0D0F1A;  /* hero / cinematic dark sections */
+  --color-text-heading:   #0D0F1A;  /* deep rich heading color */
+
+  /* ── Functional UI colors ──────────────────────────────────── */
+  --color-whatsapp:       #25D366;  /* WhatsApp CTA */
+  --color-gold:           #F0A800;  /* star ratings, premium badges */
+  --color-scarcity:       #92690A;  /* low-stock warning text */
+  --color-scarcity-bg:    #FFF8EC;  /* low-stock warning bg */
+  --color-error-bg:       #FFF0F0;  /* error alert background */
+  --color-error-border:   rgba(230,57,70,0.25);  /* error alert border */
+  --color-warning-bg:     #FFFBEB;  /* warning / COD notice bg */
+  --color-warning-border: #FDE68A;  /* warning notice border */
+  --color-info-bg:        #F0F7FF;  /* info notice background */
+  --color-info-border:    #BFDBFE;  /* info notice border */
+  --color-info-text:      #1D4ED8;  /* info notice text */
+  --color-whatsapp-dark:  #1DA851;  /* WhatsApp CTA hover */
+
+  /* ── Radius — extended ─────────────────────────────────────── */
+  --radius-2xl:   28px;   /* editorial panels, hero overlays */
+  /* canonical ladder: sm=6 md=10 lg=16 xl=24 2xl=28 card=14 full=9999 */
+
+  /* ── Typography scale ──────────────────────────────────────── */
+  /* Section headings */
+  --text-section-xl: clamp(1.875rem, 4vw, 2.5rem);
+  --text-section-lg: clamp(1.375rem, 2.8vw, 1.75rem);
+  --text-section-md: clamp(1.125rem, 2.2vw, 1.375rem);
+  --text-section-sm: 1rem;
+  /* Commerce / product */
+  --text-price-xl:          1.75rem;
+  --text-price-lg:          1.375rem;
+  --text-price-md:          1rem;
+  --text-price-sm:          0.8125rem;
+  --text-product-name-lg:   0.875rem;
+  --text-product-name-sm:   0.75rem;
+  --text-meta:              0.6875rem;
+  /* CTA text */
+  --text-cta-lg:  0.9375rem;
+  --text-cta-md:  0.875rem;
+  --text-cta-sm:  0.8125rem;
+  /* Label / badge */
+  --text-badge:   0.625rem;
+  --text-label:   0.6875rem;
+
+  /* ── Section spacing scale ─────────────────────────────────── */
+  --section-py-xl: 5rem;    /* 80px hero/editorial */
+  --section-py-lg: 3.5rem;  /* 56px standard sections */
+  --section-py-md: 2.5rem;  /* 40px compact sections */
+  --section-py-sm: 1.5rem;  /* 24px tight sections (bars, stats) */
 }
 
 /* ============================================================
@@ -608,8 +676,153 @@ input[type="button"] {
 /* ── z-index: 45 utility (between bottom-nav z-40 and modals z-50) ── */
 .z-45 { z-index: 45; }
 
+/* ── RTL grid direction ── */
+.direction-rtl { direction: rtl; }
+
+/* ── Design system: commerce section backgrounds ──────────────────── */
+/* Companion to DS.bg.* — ensures bg-[var(--color-ink)] works in Tailwind v4 */
+.bg-ink { background-color: var(--color-ink); }
+
 /* ── trustReveal — CSS-only stagger animation for TrustPillars (RSC, no framer) ── */
 @keyframes trustReveal {
   from { opacity: 0; transform: translateY(18px); }
   to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── toastIn — Toast notification entrance animation ── */
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+
+/* ============================================================
+   Performance: CSS-only hero orb animations
+   Replaces Framer Motion JS-driven infinite loops.
+   GPU-composited: transform only (no layout, no paint).
+   ============================================================ */
+
+@keyframes heroOrb1 {
+  0%   { transform: translate(0,    0   ); }
+  33%  { transform: translate(26px, -36px); }
+  66%  { transform: translate(-18px,22px); }
+  100% { transform: translate(0,    0   ); }
+}
+@keyframes heroOrb2 {
+  0%   { transform: translate(0,    0   ); }
+  33%  { transform: translate(-30px,28px); }
+  66%  { transform: translate(16px,-16px); }
+  100% { transform: translate(0,    0   ); }
+}
+@keyframes heroOrb3 {
+  0%   { transform: translate(0,    0   ); }
+  33%  { transform: translate(20px,-22px); }
+  66%  { transform: translate(-28px,12px); }
+  100% { transform: translate(0,    0   ); }
+}
+
+.hero-orb-1 { animation: heroOrb1 18s ease-in-out infinite; will-change: transform; }
+.hero-orb-2 { animation: heroOrb2 22s ease-in-out infinite; animation-delay: -3s; will-change: transform; }
+.hero-orb-3 { animation: heroOrb3 25s ease-in-out infinite; animation-delay: -6s; will-change: transform; }
+
+/* ── Scroll line pulse ── */
+@keyframes heroScrollLine {
+  0%, 100% { transform: scaleY(0.4); }
+  50%       { transform: scaleY(1);   }
+}
+.hero-scroll-line { animation: heroScrollLine 2.4s ease-in-out infinite; }
+
+/* ── Fade-in with delay (scroll indicator) ── */
+@keyframes fadeInDelayed {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-in-delayed {
+  animation: fadeInDelayed 0.7s ease-out 2.2s both;
+}
+
+/* ── CSS fade-up: used by CategoryRail, MerchandisingBanner (RSC) ── */
+@keyframes fadeUpIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  animation: fadeUpIn 0.45s ease-out both;
+}
+
+/* Disable all hero orb animations on reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .hero-orb-1, .hero-orb-2, .hero-orb-3,
+  .hero-scroll-line, .animate-fade-in-delayed,
+  .animate-fade-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ── TrustBar CSS animations (replaces Framer Motion JS loops) ── */
+@keyframes trustIconPulse {
+  0%, 100% { transform: scale(1);    opacity: 0.8; }
+  50%       { transform: scale(1.18); opacity: 1;   }
+}
+
+@keyframes trustbarShimmer {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100%);  }
+}
+.trustbar-shimmer {
+  animation: trustbarShimmer 4.5s linear 2s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trustbar-shimmer { animation: none !important; }
+  [style*="trustIconPulse"] { animation: none !important; }
+}
+
+/* ── PurchaseToast CSS enter/exit animations ── */
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)    scale(1);    }
+}
+@keyframes toastSlideOut {
+  from { opacity: 1; transform: translateY(0)    scale(1);    }
+  to   { opacity: 0; transform: translateY(12px) scale(0.96); }
+}
+.purchase-toast-in  { animation: toastSlideIn  0.32s cubic-bezier(0.21, 0.47, 0.32, 0.98) both; }
+.purchase-toast-out { animation: toastSlideOut 0.28s ease-in both; }
+
+/* ── Live feed item enter animation (SocialProofSection) ── */
+@keyframes feedItemIn {
+  from { opacity: 0; transform: translateX(-14px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.animate-feed-item-in {
+  animation: feedItemIn 0.38s cubic-bezier(0.21, 0.47, 0.32, 0.98) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-feed-item-in { animation: none !important; }
+}
+
+/* ── Focus-visible — WCAG 2.4.7 keyboard focus indicator ────────────────────
+   Applied globally to all interactive elements.
+   :focus-visible fires only on keyboard navigation (not mouse clicks).
+   ──────────────────────────────────────────────────────────────────────────── */
+
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Remove default outlines since we handle them via focus-visible */
+*:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* High-contrast focus for dark backgrounds */
+[data-dark] *:focus-visible,
+.bg-black *:focus-visible,
+[style*="background: #0"] *:focus-visible {
+  outline-color: #FFFFFF;
 }

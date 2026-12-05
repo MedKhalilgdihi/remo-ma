@@ -4,6 +4,7 @@
  */
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
 import { Home, Search } from 'lucide-react';
@@ -12,6 +13,19 @@ import { cn } from '@/lib/utils';
 export default function NotFound() {
   const locale = useLocale();
   const isAr   = locale === 'ar';
+
+  // Track 404 in GA4 for broken link detection
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'gtag' in window) {
+      const gtag = (window as unknown as Record<string, (...args: unknown[]) => void>).gtag;
+      gtag('event', 'page_not_found', {
+        event_category: '404',
+        event_label: window.location.pathname,
+        page_path: window.location.pathname,
+        page_referrer: document.referrer || '(direct)',
+      });
+    }
+  }, []);
 
   return (
     <div
@@ -35,7 +49,7 @@ export default function NotFound() {
       </p>
 
       <div className="flex flex-col gap-3 mt-2 max-w-[340px]">
-        <h1 className="text-[22px] font-black text-[var(--color-text-primary)] tracking-[-0.02em]">
+        <h1 className="text-[var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-[-0.02em]">
           {isAr ? 'الصفحة غير موجودة' : 'Page introuvable'}
         </h1>
         <p className="text-[14px] text-[var(--color-text-muted)] leading-relaxed">
@@ -51,10 +65,10 @@ export default function NotFound() {
           href={`/${locale}`}
           className={cn(
             'inline-flex items-center gap-2',
-            'h-11 px-5 rounded-[11px]',
+            'h-11 px-5 rounded-[var(--radius-md)]',
             'bg-[var(--color-text-primary)] text-white',
             'text-[13.5px] font-bold',
-            'hover:bg-[#1a1a1a] transition-colors duration-150',
+            'hover:bg-[var(--color-cta)] transition-colors duration-150',
           )}
         >
           <Home size={15} strokeWidth={2.5} />
@@ -65,7 +79,7 @@ export default function NotFound() {
           href={`/${locale}/search`}
           className={cn(
             'inline-flex items-center gap-2',
-            'h-11 px-5 rounded-[11px]',
+            'h-11 px-5 rounded-[var(--radius-md)]',
             'border border-[var(--color-surface-border)]',
             'text-[13.5px] font-semibold text-[var(--color-text-primary)]',
             'hover:bg-[var(--color-surface-muted)] transition-colors duration-150',

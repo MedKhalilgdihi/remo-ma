@@ -1,0 +1,300 @@
+/**
+ * lib/geo/facts.ts
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Single source of truth for Remo.ma store policies (GEO layer).
+ *
+ * Why this exists:
+ *   AI answer engines (ChatGPT, Gemini, Perplexity, Copilot) lower their
+ *   confidence in a source — or quote the wrong policy — when the same fact
+ *   appears with different values across pages (e.g. "retour 7 jours" on one
+ *   page and "14 jours" on another). Every machine-readable surface (JSON-LD,
+ *   llms.txt, markdown variants, FAQ answers) and the visible trust copy read
+ *   their numbers from this file.
+ *
+ * Ground truth:
+ *   Values mirror what checkout actually charges and records:
+ *     src/app/[locale]/checkout/page.tsx  → SHIPPING_ZONES + payment options
+ *     src/lib/trust/config.ts             → MOROCCAN_CITIES delivery windows
+ *   If a policy changes, update it HERE and in checkout.
+ *
+ * Pure data + pure functions — safe in server and client components.
+ */
+
+import { MOROCCAN_CITIES } from '@/lib/trust/config';
+
+export type FactsLocale = 'fr' | 'ar';
+
+/** Date these values were last synced with checkout (YYYY-MM-DD). */
+export const FACTS_SYNCED_AT = '2026-12-04';
+
+// ── Identity ──────────────────────────────────────────────────────────────────
+
+export const STORE_IDENTITY = {
+  name:         'Remo.ma',
+  nameAr:       'ريمو.ما',
+  url:          'https://remo.ma',
+  email:        'contact@remo.ma',
+  country:      'MA',
+  currency:     'MAD',
+  foundingYear: '2024',
+} as const;
+
+// ── Returns ───────────────────────────────────────────────────────────────────
+
+/** Return window in calendar days. Asserted by src/lib/seo/__tests__/schemas.test.ts */
+export const RETURN_WINDOW_DAYS = 7;
+/** Returns are free of charge for the customer. */
+export const RETURNS_ARE_FREE = true;
+
+// ── Delivery ──────────────────────────────────────────────────────────────────
+
+/** Fastest delivery across all cities, in business days (from MOROCCAN_CITIES). */
+export const DELIVERY_DAYS_MIN = Math.min(...MOROCCAN_CITIES.map(c => c.min));
+/** Slowest delivery across all cities, in business days (from MOROCCAN_CITIES). */
+export const DELIVERY_DAYS_MAX = Math.max(...MOROCCAN_CITIES.map(c => c.max));
+/** Typical window communicated site-wide (TrustBar, hero, product cards). */
+export const DELIVERY_DAYS_TYPICAL = { min: 2, max: 4 } as const;
+/** Orders leave the warehouse the same or next business day. */
+export const HANDLING_DAYS_MAX = 1;
+
+// ── Shipping fees (mirror of checkout SHIPPING_ZONES) ─────────────────────────
+
+export interface ShippingZone {
+  readonly feeMad:   number;
+  /** Representative cities — empty list means "all other cities". */
+  readonly citiesFr: readonly string[];
+  readonly citiesAr: readonly string[];
+}
+
+export const SHIPPING_ZONES: readonly ShippingZone[] = [
+  {
+    feeMad:   10,
+    citiesFr: ['Rabat', 'Salé', 'Témara', 'Skhirat'],
+    citiesAr: ['الرباط', 'سلا', 'تمارة', 'الصخيرات'],
+  },
+  {
+    feeMad:   15,
+    citiesFr: ['Kénitra', 'Khémisset'],
+    citiesAr: ['القنيطرة', 'الخميسات'],
+  },
+  {
+    feeMad:   25,
+    citiesFr: ['Fès', 'Meknès', 'Marrakech', 'Agadir', 'Tanger', 'Tétouan', 'Essaouira', 'Larache', 'Chefchaouen'],
+    citiesAr: ['فاس', 'مكناس', 'مراكش', 'أكادير', 'طنجة', 'تطوان', 'الصويرة', 'العرائش', 'شفشاون'],
+  },
+  {
+    feeMad:   29,
+    citiesFr: ['Casablanca', 'Mohammedia', 'Settat', 'Berrechid', 'El Jadida'],
+    citiesAr: ['الدار البيضاء', 'المحمدية', 'سطات', 'برشيد', 'الجديدة'],
+  },
+  {
+    feeMad:   30,
+    citiesFr: [],
+    citiesAr: [],
+  },
+];
+
+export const SHIPPING_FEE_MIN = Math.min(...SHIPPING_ZONES.map(z => z.feeMad));
+export const SHIPPING_FEE_MAX = Math.max(...SHIPPING_ZONES.map(z => z.feeMad));
+
+/**
+ * Checkout charges shipping on every order (see "Pas de livraison gratuite"
+ * in checkout/page.tsx). Set a number here only once checkout applies it.
+ */
+export const FREE_SHIPPING_THRESHOLD: number | null = null;
+
+/** Fee for any city not listed below (checkout default). */
+export const DEFAULT_SHIPPING_FEE = 30;
+
+/**
+ * Exact fee per city — "Prix exacts depuis WooCommerce".
+ * IMPORTED BY CHECKOUT (src/app/[locale]/checkout/page.tsx): this is the one
+ * place to change a delivery fee. Keys match the checkout city <select>.
+ * Keep SHIPPING_ZONES above in sync when a zone price changes.
+ */
+export const SHIPPING_FEE_BY_CITY: Readonly<Record<string, number>> = {
+  // ── 10 DH — Salé, Rabat, Skhirat-Témara ──
+  'Rabat':    10, 'Salé':    10, 'Témara':  10,
+  'Skhirate': 10, 'Skhirat': 10,
+
+  // ── 15 DH — Kénitra, Khemisset ──
+  'Kénitra':   15, 'Kenitra':   15,
+  'Khemisset': 15,
+
+  // ── 25 DH — Fès, Meknès, Marrakech, Agadir, Tanger, Tétouan, Essaouira ──
+  'Fès': 25, 'Fes': 25, 'Fès-Dar-Dbibegh': 25,
+  'Meknès': 25, 'Meknes': 25,
+  'Marrakech': 25, 'Marrakech-Médina': 25, 'Marrakech-Ménara': 25,
+  'Agadir': 25, 'Agadir-Ida Ou Tanane': 25, 'Inezgane-Aït Melloul': 25,
+  'Tanger': 25, 'Tanger-Assilah': 25, 'Assilah': 25,
+  'Tétouan': 25, 'Tetouan': 25, 'Fahs-Beni Makada': 25, 'Fnideq': 25, 'M\'diq': 25,
+  'Essaouira': 25,
+  'Larache': 25, 'Chefchaouen': 25,
+
+  // ── 29 DH — Casablanca, Settat, Mohammedia, Berrechid, Médiouna, Nouaceur, Rehamna, Youssoufia ──
+  'Casablanca': 29, 'Mohammedia': 29,
+  'Settat': 29, 'Berrechid': 29,
+  'Médiouna': 29, 'Mediouna': 29,
+  'Nouaceur': 29,
+  'Rehamna': 29, 'Ben Guerir': 29,
+  'Youssoufia': 29,
+  'El Jadida': 29, 'Sidi Bennour': 29,
+
+  // ── 30 DH — Autres villes (listed explicitly; any other city also = 30) ──
+  'Oujda': 30, 'Nador': 30, 'Berkane': 30, 'Taourirt': 30, 'Driouch': 30,
+  'Al Hoceima': 30, 'Al Hoceïma': 30,
+  'Béni Mellal': 30, 'Beni Mellal': 30, 'Khénifra': 30, 'Azilal': 30, 'Fquih Ben Salah': 30,
+  'Safi': 30, 'El Kelaa des Sraghna': 30, 'Chichaoua': 30,
+  'Taroudant': 30, 'Tiznit': 30, 'Chtouka-Aït Baha': 30, 'Sidi Ifni': 30,
+  'Taza': 30, 'Taounate': 30, 'Sefrou': 30, 'Ifrane': 30, 'Moulay Yacoub': 30,
+  'Errachidia': 30, 'Ouarzazate': 30, 'Zagora': 30, 'Tinghir': 30, 'Midelt': 30,
+  'Guelmim': 30, 'Tan-Tan': 30, 'Tarfaya': 30, 'Assa-Zag': 30,
+  'Laâyoune': 30, 'Boujdour': 30, 'Es-Semara': 30,
+  'Dakhla': 30, 'Aousserd': 30,
+  'Sidi Kacem': 30, 'Sidi Slimane': 30, 'Benslimane': 30,
+};
+
+/** Unicode combining diacritical marks (U+0300–U+036F), built from ASCII source. */
+const COMBINING_MARKS = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`, 'g');
+
+/** Lowercase, accent-free, letters only — "Fès" and "fes" both → "fes". */
+function normalizeCityKey(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(COMBINING_MARKS, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '');
+}
+
+const FEE_INDEX: ReadonlyMap<string, number> = new Map<string, number>(
+  Object.entries(SHIPPING_FEE_BY_CITY).map(
+    ([city, fee]) => [normalizeCityKey(city), fee] as [string, number],
+  ),
+);
+
+/** Delivery fee checkout will charge for a city name (FR spelling, any accents). */
+export function shippingFeeForCity(cityName: string): number {
+  return SHIPPING_FEE_BY_CITY[cityName]
+    ?? FEE_INDEX.get(normalizeCityKey(cityName))
+    ?? DEFAULT_SHIPPING_FEE;
+}
+
+// ── Payment (mirror of checkout PaymentSelector) ──────────────────────────────
+
+export const PAYMENT_OPTIONS = {
+  cashOnDelivery: true,
+  card:           true,
+  cardNetworks:   ['Visa', 'Mastercard', 'CMI'],
+} as const;
+
+// ── Contact ───────────────────────────────────────────────────────────────────
+
+/** Numbers that are known placeholders and must never be published as contacts. */
+const PLACEHOLDER_NUMBERS: ReadonlySet<string> = new Set(['212600000000']);
+
+/**
+ * Public WhatsApp number (international digits, no "+") or null.
+ * Reads NEXT_PUBLIC_WHATSAPP_NUMBER; placeholders are rejected so that AI
+ * engines never index a fake support number.
+ */
+export function getPublicWhatsAppNumber(): string | null {
+  const digits = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
+  if (digits.length < 11 || PLACEHOLDER_NUMBERS.has(digits)) return null;
+  return digits;
+}
+
+// ── Language helpers ──────────────────────────────────────────────────────────
+
+/** "7 jours", "1 jour" */
+export function daysFr(n: number): string {
+  return n === 1 ? '1 jour' : `${n} jours`;
+}
+
+/** Arabic count + noun agreement: يوم واحد / يومان / 7 أيام / 14 يوماً */
+export function daysAr(n: number): string {
+  if (n === 1) return 'يوم واحد';
+  if (n === 2) return 'يومان';
+  if (n >= 3 && n <= 10) return `${n} أيام`;
+  return `${n} يوماً`;
+}
+
+/** "within N days" in Arabic, with the genitive dual after خلال. */
+export function withinDaysAr(n: number): string {
+  if (n === 1) return 'خلال يوم واحد';
+  if (n === 2) return 'خلال يومين';
+  if (n >= 3 && n <= 10) return `خلال ${n} أيام`;
+  return `خلال ${n} يوماً`;
+}
+
+function joinFr(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`;
+}
+
+function joinAr(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join('، ')} و${items[items.length - 1]}`;
+}
+
+// ── Ready-made sentences (used by FAQ, JSON-LD, llms.txt, markdown) ───────────
+
+/** "Retour gratuit sous 7 jours." */
+export function returnsSentence(locale: FactsLocale): string {
+  if (locale === 'ar') {
+    return `إرجاع ${RETURNS_ARE_FREE ? 'مجاني ' : ''}${withinDaysAr(RETURN_WINDOW_DAYS)}.`;
+  }
+  return `Retour ${RETURNS_ARE_FREE ? 'gratuit ' : ''}sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
+}
+
+/** "Livraison partout au Maroc en 2 à 4 jours ouvrés en moyenne (1 à 5 selon la ville)." */
+export function deliverySentence(locale: FactsLocale): string {
+  const t = DELIVERY_DAYS_TYPICAL;
+  if (locale === 'ar') {
+    return `توصيل إلى جميع أنحاء المغرب خلال ${t.min} إلى ${t.max} أيام عمل في المتوسط (من ${DELIVERY_DAYS_MIN} إلى ${DELIVERY_DAYS_MAX} أيام حسب المدينة).`;
+  }
+  return `Livraison partout au Maroc en ${t.min} à ${t.max} jours ouvrés en moyenne (de ${DELIVERY_DAYS_MIN} à ${DELIVERY_DAYS_MAX} jours selon la ville).`;
+}
+
+/** Short fee sentence: range + cheapest zone. */
+export function shippingFeeSentence(locale: FactsLocale): string {
+  const cheapest = SHIPPING_ZONES.find(z => z.feeMad === SHIPPING_FEE_MIN);
+  if (locale === 'ar') {
+    const where = cheapest && cheapest.citiesAr.length
+      ? ` (${SHIPPING_FEE_MIN} دراهم في ${joinAr(cheapest.citiesAr.slice(0, 3))})`
+      : '';
+    return `رسوم التوصيل من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة${where}.`;
+  }
+  const where = cheapest && cheapest.citiesFr.length
+    ? ` (${SHIPPING_FEE_MIN} MAD à ${joinFr(cheapest.citiesFr.slice(0, 3))})`
+    : '';
+  return `Frais de livraison de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville${where}.`;
+}
+
+/** One line per fee zone: "10 MAD — Rabat, Salé, Témara et Skhirat". */
+export function shippingZoneLines(locale: FactsLocale): string[] {
+  return SHIPPING_ZONES.map(z => {
+    if (locale === 'ar') {
+      const cities = z.citiesAr.length ? joinAr(z.citiesAr) : 'باقي المدن';
+      return `${z.feeMad} درهم — ${cities}`;
+    }
+    const cities = z.citiesFr.length ? joinFr(z.citiesFr) : 'toutes les autres villes';
+    return `${z.feeMad} MAD — ${cities}`;
+  });
+}
+
+/** "Paiement à la livraison en espèces, ou par carte bancaire (Visa, Mastercard, CMI)." */
+export function paymentSentence(locale: FactsLocale): string {
+  const networks = PAYMENT_OPTIONS.cardNetworks;
+  if (locale === 'ar') {
+    const card = PAYMENT_OPTIONS.card ? `، أو بالبطاقة البنكية (${joinAr(networks)})` : '';
+    return `الدفع نقداً عند الاستلام${card}.`;
+  }
+  const card = PAYMENT_OPTIONS.card ? `, ou par carte bancaire (${joinFr(networks)})` : '';
+  return `Paiement à la livraison en espèces${card}.`;
+}
+
+/** Typical delivery for one city id from MOROCCAN_CITIES, in hours (e.g. 24–48). */
+export function cityDeliveryHours(cityId: string): { min: number; max: number } | null {
+  const city = MOROCCAN_CITIES.find(c => c.id === cityId);
+  return city ? { min: city.min * 24, max: city.max * 24 } : null;
+}

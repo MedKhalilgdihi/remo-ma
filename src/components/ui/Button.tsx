@@ -15,7 +15,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   // primary = dark charcoal — the site identity is NOT red
-  primary:   'bg-[var(--color-cta)] text-white hover:bg-[#1a1a1a] active:scale-[0.98] shadow-[0_4px_16px_rgba(0,0,0,0.18)]',
+  primary:   'bg-[var(--color-cta)] text-white hover:bg-[var(--color-text-secondary)] active:scale-[0.98] shadow-[0_4px_16px_rgba(0,0,0,0.18)]',
   secondary: 'bg-[var(--color-secondary)] text-white hover:bg-[var(--color-secondary-dark)] active:scale-[0.98]',
   outline:   'border border-[var(--color-surface-border)] bg-white text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]',
   ghost:     'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]',
@@ -25,7 +25,7 @@ const variantStyles: Record<ButtonVariant, string> = {
 const sizeStyles: Record<ButtonSize, string> = {
   sm:   'h-8 px-3 text-sm rounded-[var(--radius-sm)] gap-1.5',
   md:   'h-11 px-5 text-sm rounded-[var(--radius-md)] gap-2',
-  lg:   'h-[52px] px-7 text-base rounded-[13px] gap-2',
+  lg:   'h-[52px] px-7 text-base rounded-[var(--radius-card)] gap-2',
   icon: 'h-10 w-10 rounded-[var(--radius-md)] p-0',
 };
 

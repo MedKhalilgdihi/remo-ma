@@ -52,7 +52,7 @@ export default function LiveOrdersFeed({ className }: LiveOrdersFeedProps) {
               key={i}
               className={cn(
                 'flex-none flex items-center gap-2.5',
-                'bg-white rounded-[12px]',
+                'bg-white rounded-[var(--radius-md)]',
                 'border border-[var(--color-surface-border)]',
                 'shadow-[0_1px_6px_rgba(0,0,0,0.05)]',
                 'px-3.5 py-2.5',

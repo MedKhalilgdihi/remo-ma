@@ -7,10 +7,15 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, ShoppingBag, User, Menu, X, ArrowRight } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SearchCombobox } from '@/components/search';
+// SearchCombobox is 609 lines — lazy loaded after interaction to reduce initial JS
+const SearchCombobox = dynamic(
+  () => import('@/components/search/SearchCombobox'),
+  { ssr: false, loading: () => <div className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] animate-pulse" aria-hidden="true" /> }
+);
 import dynamic from 'next/dynamic';
+import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import type { Category } from '@/types';
 
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), { ssr: false });
@@ -28,24 +33,18 @@ function Logo({ locale }: { locale: string }) {
       className="flex-shrink-0 flex items-center select-none"
       aria-label="Remo.ma — Accueil"
     >
-      <span className="text-[22px] sm:text-[23px] font-black tracking-[-0.04em] leading-none text-[var(--color-text-primary)]">
+      <span className="text-[var(--text-section-lg)] sm:text-[var(--text-section-lg)] font-black tracking-[-0.04em] leading-none text-[var(--color-text-primary)]">
         remo<span className="text-[var(--color-accent)]">.ma</span>
       </span>
     </Link>
   );
 }
 
-function CartBadge({ count }: { count: number }) {
-  if (count === 0) return null;
-  return (
-    <span
-      className="absolute -top-1 -right-1 min-w-[15px] h-[15px] flex items-center justify-center px-[3px] bg-[var(--color-text-primary)] text-white text-[9px] font-bold rounded-full leading-none tabular-nums"
-      aria-hidden="true"
-    >
-      {count > 9 ? '9+' : count}
-    </span>
-  );
-}
+// CartBadgeClient: dynamic client component that reads from Zustand cart store
+const CartBadgeClient = dynamic(
+  () => import('@/components/layout/CartBadgeClient'),
+  { ssr: false }
+);
 
 export default function Header({ cartCount = 0, locale, navCategories }: HeaderProps) {
   const isRTL = locale === 'ar';
@@ -67,15 +66,6 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
 
   return (
     <>
-      {/* ── Announcement bar ── */}
-      <div className="bg-[#111009] text-white/65 text-center py-2 px-4" dir={isRTL ? 'rtl' : 'ltr'}>
-        <p className="text-[10.5px] tracking-[0.04em] font-medium">
-          {isRTL
-            ? 'توصيل مجاني في جميع أنحاء المغرب ابتداءً من 500 درهم'
-            : 'Livraison gratuite partout au Maroc dès 500 DH'}
-        </p>
-      </div>
-
       {/* ── Main header ── */}
       <header
         dir={isRTL ? 'rtl' : 'ltr'}
@@ -93,7 +83,7 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
             {/* Mobile menu button */}
             <button
               onClick={() => setMenuOpen(true)}
-              className="flex md:hidden items-center justify-center w-9 h-9 -ml-1 text-[var(--color-text-primary)] rounded-[8px] hover:bg-[var(--color-surface-muted)] transition-colors flex-none"
+              className="flex md:hidden items-center justify-center w-9 h-9 -ml-1 text-[var(--color-text-primary)] rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors flex-none"
               aria-label={isRTL ? 'القائمة' : 'Menu'}
             >
               <Menu size={20} strokeWidth={1.75} />
@@ -114,27 +104,22 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
             )}>
               <button
                 onClick={() => setSearchOpen(true)}
-                className="flex md:hidden items-center justify-center w-9 h-9 rounded-[8px] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
+                className="flex md:hidden items-center justify-center w-9 h-9 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
                 aria-label={isRTL ? 'البحث' : 'Rechercher'}
               >
                 <Search size={18} strokeWidth={1.75} />
               </button>
 
-              <Link
-                href={`/${locale}/account`}
-                className="hidden sm:flex items-center justify-center w-9 h-9 rounded-[8px] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
-                aria-label={isRTL ? 'حسابي' : 'Mon compte'}
-              >
-                <User size={18} strokeWidth={1.75} />
-              </Link>
+
+              <LanguageSwitcher />
 
               <Link
                 href={`/${locale}/cart`}
-                className="relative flex items-center justify-center w-9 h-9 rounded-[8px] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
+                className="relative flex items-center justify-center w-9 h-9 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
                 aria-label={isRTL ? `سلة التسوق (${cartCount})` : `Panier (${cartCount})`}
               >
                 <ShoppingBag size={18} strokeWidth={1.75} />
-                <CartBadge count={cartCount} />
+                <CartBadgeClient />
               </Link>
             </div>
           </div>
@@ -179,23 +164,51 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
         <SearchOverlay locale={locale} onClose={() => setSearchOpen(false)} />
       )}
 
-      {/* ── Mobile drawer ── */}
+      {/* ── Mobile drawer — with focus trap + Escape to close ── */}
       {menuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true">
+        <div
+          className="fixed inset-0 z-50 md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isRTL ? 'القائمة الرئيسية' : 'Menu principal'}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMenuOpen(false);
+            // Focus trap: cycle Tab within drawer
+            if (e.key === 'Tab') {
+              const drawer = e.currentTarget.querySelector('[data-drawer]');
+              if (!drawer) return;
+              const focusable = drawer.querySelectorAll<HTMLElement>(
+                'a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])'
+              );
+              if (focusable.length === 0) return;
+              const first = focusable[0];
+              const last = focusable[focusable.length - 1];
+              if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+              } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+              }
+            }
+          }}
+        >
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setMenuOpen(false)} />
           <div
+            data-drawer
             className={cn(
               'absolute inset-y-0 w-[300px] bg-white flex flex-col',
               'shadow-[4px_0_32px_rgba(0,0,0,0.12)]',
               isRTL ? 'right-0' : 'left-0',
             )}
             onClick={e => e.stopPropagation()}
+            ref={(el) => { if (el) { const btn = el.querySelector('button'); btn?.focus(); } }}
           >
             <div className={cn('flex items-center justify-between px-5 h-[60px] border-b border-[var(--color-surface-border)]', isRTL && 'flex-row-reverse')}>
               <Logo locale={locale} />
               <button
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center justify-center w-8 h-8 rounded-[8px] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-muted)]"
+                className="flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-muted)]"
               >
                 <X size={18} strokeWidth={1.75} />
               </button>
@@ -232,16 +245,8 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
 
             <div className="border-t border-[var(--color-surface-border)] p-4 flex flex-col gap-2">
               <Link
-                href={`/${locale}/account`}
-                className={cn('flex items-center gap-2.5 px-3 py-2.5 rounded-[8px] text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors', isRTL && 'flex-row-reverse')}
-                onClick={() => setMenuOpen(false)}
-              >
-                <User size={16} strokeWidth={1.75} />
-                {isRTL ? 'حسابي' : 'Mon compte'}
-              </Link>
-              <Link
                 href={`/${locale}/cart`}
-                className={cn('flex items-center gap-2.5 px-3 py-2.5 rounded-[8px] text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors', isRTL && 'flex-row-reverse')}
+                className={cn('flex items-center gap-2.5 px-3 py-2.5 rounded-[var(--radius-sm)] text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors', isRTL && 'flex-row-reverse')}
                 onClick={() => setMenuOpen(false)}
               >
                 <ShoppingBag size={16} strokeWidth={1.75} />
@@ -250,6 +255,13 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
                   <span className="ml-auto text-[11px] font-bold text-[var(--color-text-muted)]">{cartCount}</span>
                 )}
               </Link>
+              {/* Language toggle in drawer */}
+              <div className={cn('flex items-center gap-2.5 px-3 py-2', isRTL && 'flex-row-reverse')}>
+                <span className="text-[12px] text-[var(--color-text-muted)]">
+                  {isRTL ? 'اللغة' : 'Langue'}
+                </span>
+                <LanguageSwitcher />
+              </div>
             </div>
           </div>
         </div>

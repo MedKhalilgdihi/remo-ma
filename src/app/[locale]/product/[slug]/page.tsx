@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import {
   getProduct,
   getRelatedProducts,
+  getProductReviews,
 } from '@/lib/woocommerce.server';
 import ProductGallery from '@/components/product/ProductGallery';
 import ProductInfo    from '@/components/product/ProductInfo';
@@ -11,14 +12,51 @@ import ProductTabs    from '@/components/product/ProductTabs';
 import Breadcrumb     from '@/components/ui/Breadcrumb';
 import { SectionHeader, ProductRail } from '@/components/home';
 import JsonLd from '@/components/seo/JsonLd';
+import ImageJsonLd from '@/components/seo/ImageJsonLd';
+import { getAllGuides, getGuidesByCategory } from '@/lib/eeat/guides';
+import { GuideCard }    from '@/components/eeat';
+import ReviewHighlight  from '@/components/smo/ReviewHighlight';
+void getAllGuides;
+import {
+  buildProductSocialMeta,
+  buildTwitterCardMeta,
+  buildProductImageSchemas,
+} from '@/lib/iseo';
 import {
   buildProductSchema,
   buildBreadcrumbSchema,
+  buildItemPageSchema,
   SITE_URL,
 } from '@/lib/seo/schemas';
+import {
+  buildProductAnswerSurface,
+} from '@/lib/retrieval';
+import { detectNamedDevice, deviceBrandName, isAccessoryProduct } from '@/lib/geo/devices';
+import FBTSection                from '@/components/product/FBTSection';
+import { getProductInternalLinks } from '@/lib/linking';
+import { RelatedLinksBar }       from '@/components/linking';
 
-// ISR: revalidate via fetch options in woocommerce.server.ts
-export const dynamic = 'force-dynamic';
+// ISR: pre-build top products at deploy time, ISR for long-tail
+export const revalidate = 300; // 5 min fallback for non-pre-built slugs
+
+/**
+ * Pre-generate the top 100 product pages at build time.
+ * Long-tail products are rendered on-demand with ISR (revalidate = 300).
+ * This eliminates the cold-start penalty for the most-visited PDPs.
+ */
+export async function generateStaticParams() {
+  try {
+    const { cachedAllProductSlugs } = await import('@/lib/performance/cache');
+    const slugs = await cachedAllProductSlugs();
+    // Generate for both locales
+    return slugs.flatMap((slug: string) => [
+      { locale: 'fr', slug },
+      { locale: 'ar', slug },
+    ]);
+  } catch {
+    return []; // fallback: all pages rendered on-demand
+  }
+}
 
 // ── Metadata ───────────────────────────────────────────────────────────────────
 
@@ -37,20 +75,46 @@ export async function generateMetadata({
 
   const name  = isAr ? product.name.ar  : product.name.fr;
   const desc  = isAr ? product.description.ar : product.description.fr;
-  const image = product.images[0]?.url;
+
+  const loc       = isAr ? 'ar' : 'fr';
+  const socialMeta = buildProductSocialMeta(product, loc);
+  const twitterMeta = buildTwitterCardMeta(product, loc);
+  const cleanDesc  = desc.replace(/<[^>]+>/g, '').slice(0, 160);
 
   return {
-    title:       `${name} — Remo.ma`,
-    description: desc.replace(/<[^>]+>/g, '').slice(0, 160),
+    title:       `${name} — ${product.price} MAD | Remo.ma`,
+    description: cleanDesc,
+    keywords:    [
+      name,
+      product.brand ?? '',
+      product.category?.name.fr ?? '',
+      'Maroc',
+      'prix Maroc',
+      `${name} prix`,
+      `acheter ${name}`,
+    ].filter(Boolean),
     openGraph: {
-      title:       name,
-      description: desc.replace(/<[^>]+>/g, '').slice(0, 160),
-      images:      image ? [{ url: image, width: 800, height: 800, alt: name }] : [],
+      title:       `${name} — ${product.price} MAD`,
+      description: cleanDesc,
+      images:      socialMeta.images,
       type:        'website',
+      siteName:    'Remo.ma',
+      locale:      isAr ? 'ar_MA' : 'fr_MA',
     },
+    twitter: twitterMeta,
     alternates: {
-      canonical: `/${locale}/product/${slug}`,
+      canonical: `https://remo.ma/${locale}/product/${slug}`,
       languages: { fr: `/fr/product/${slug}`, ar: `/ar/product/${slug}` },
+      // Markdown twin for AI agents (src/app/md/[locale]/[type]/[file]/route.ts)
+      types: { 'text/markdown': `https://remo.ma/md/${locale}/product/${slug}.md` },
+    },
+    other: {
+      // Pinterest Rich Pin signals
+      'product:price:amount':   String(product.price),
+      'product:price:currency': 'MAD',
+      'product:availability':   product.stock > 0 ? 'in stock' : 'out of stock',
+      'product:condition':      'new',
+      'product:retailer_item_id': product.sku,
     },
   };
 }
@@ -65,11 +129,26 @@ export default async function ProductPage({
   const { locale, slug } = await params;
   const isAr = locale === 'ar';
 
-  const [product, related] = await Promise.all([
-    getProduct(slug),
-    getProduct(slug).then(p => p ? getRelatedProducts(p.id, 8) : []),
-  ]);
+  // Fix: deduplicated — single fetch for product, then parallel related
+  const product = await getProduct(slug);
   if (!product) notFound();
+
+  const [related, reviews] = await Promise.all([
+    getRelatedProducts(product.id, 8),
+    getProductReviews(product.id, 3),
+  ]);
+
+  // AI Retrieval Layer — server-side, zero client cost
+  const answerSurface = buildProductAnswerSurface(product, locale);
+
+  
+  // Phase 7 Internal Linking Engine — semantic contextual links
+  const internalLinks = getProductInternalLinks(product, locale);
+
+  // Related buying guides (matched by category)
+  const relatedGuides = product.category
+    ? getGuidesByCategory(product.category.slug).slice(0, 2)
+    : [];
 
   const name = isAr ? product.name.ar : product.name.fr;
 
@@ -85,6 +164,23 @@ export default async function ProductPage({
       : []),
     { label: name },
   ];
+
+  // Device fit — only when an accessory's title explicitly names the device
+  // (precision-first; brand-level inference was removed as unreliable)
+  const namedDevice = isAccessoryProduct(product.name.fr, product.category?.slug)
+    ? detectNamedDevice(product.name.fr)
+    : undefined;
+
+  // ItemPage — ties the URL to the Product and exposes the REAL modification
+  // date from WooCommerce (honest freshness signal for AI engines)
+  const itemPageJsonLd = buildItemPageSchema({
+    url:           productUrl,
+    name,
+    locale,
+    datePublished: product.createdAt,
+    dateModified:  product.updatedAt,
+    imageUrl:      product.images[0]?.url,
+  });
 
   // JSON-LD structured data
   const productJsonLd = buildProductSchema({
@@ -102,6 +198,10 @@ export default async function ProductPage({
     category: product.category
       ? (isAr ? product.category.name.ar : product.category.name.fr)
       : undefined,
+    // → isAccessoryOrSparePartFor (schema.org) — explicit title match only
+    compatibleDevices: namedDevice
+      ? [{ name: namedDevice.nameFr, brand: deviceBrandName(namedDevice) }]
+      : undefined,
   });
 
   const breadcrumbJsonLd = buildBreadcrumbSchema([
@@ -118,7 +218,13 @@ export default async function ProductPage({
   return (
     <>
       <JsonLd id="schema-product"    schema={productJsonLd} />
+      <JsonLd id="schema-itempage"   schema={itemPageJsonLd} />
       <JsonLd id="schema-breadcrumb" schema={breadcrumbJsonLd} />
+      <JsonLd id="schema-faq"        schema={answerSurface.jsonLd} />
+      <ImageJsonLd
+        schemas={buildProductImageSchemas(product, isAr ? 'ar' : 'fr')}
+        pageUrl={productUrl}
+      />
 
       {/* ── Main product section ──────────────────────────────────────── */}
       <div className="bg-white min-h-screen">
@@ -173,37 +279,75 @@ export default async function ProductPage({
                 isRTL={isAr}
                 productUrl={productUrl}
               />
+
+
+              {/* Top review — social proof in buy panel */}
+              {reviews.length > 0 && (
+                <ReviewHighlight
+                  review={reviews[0]}
+                  locale={locale}
+                  variant="compact"
+                  className="mt-3"
+                />
+              )}
+              {/* Related buying guides */}
+              {relatedGuides.length > 0 && (
+                <div className="mt-4 space-y-2">
+                  <p className="text-[11px] font-bold text-[var(--color-text-subtle)] uppercase tracking-wide">
+                    {isAr ? 'أدلة الشراء ذات الصلة' : "Guides d'achat associés"}
+                  </p>
+                  {relatedGuides.map(g => (
+                    <GuideCard key={g.slug} guide={g} locale={locale} compact />
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
           {/* ── Divider ── */}
           <div className="border-t border-[var(--color-surface-border)] mt-12 sm:mt-16 mb-10 sm:mb-12" />
 
-          {/* ── Product tabs (description + specs) ── */}
+          {/* ── Product tabs (description + specs + FAQ) ── */}
           <div className="max-w-[760px]">
-            <ProductTabs product={product} isRTL={isAr} />
+            {/* Compatibilité tab removed — inferred brand-level data reduces trust */}
+            <ProductTabs
+              product={product}
+              isRTL={isAr}
+              answerNodes={answerSurface.nodes}
+            />
           </div>
+
+          {/* ── Frequently Bought Together (Phase 3) ── */}
+          <FBTSection
+            productId={product.id}
+            locale={locale}
+            isRTL={isAr}
+            className="mt-10 sm:mt-12 max-w-[760px]"
+          />
+
+          {/* Phase 7: Internal links */}
+          {internalLinks.length > 0 && (
+            <RelatedLinksBar
+              links={internalLinks}
+              locale={locale}
+              isRTL={isAr}
+              className="max-w-[760px] mt-8"
+              label={{ fr: 'En savoir plus', ar: 'اقرأ أيضاً' }}
+            />
+          )}
+
+          {/* Related products */}
+          {related.length > 0 && (
+            <div className="mt-12 sm:mt-16">
+              <SectionHeader
+                title={isAr ? 'قد يعجبك أيضاً' : 'Vous aimerez aussi'}
+              />
+              <ProductRail products={related} />
+            </div>
+          )}
 
         </div>
       </div>
-
-      {/* ── Related products ── */}
-      {related.length > 0 && (
-        <section className="py-10 sm:py-14 bg-[var(--color-surface-muted)]">
-          <div className="container-remo">
-            <SectionHeader
-              title={isAr ? 'قد يعجبك أيضاً' : 'Vous aimerez aussi'}
-              href={
-                product.category
-                  ? `/${locale}/category/${product.category.slug}`
-                  : `/${locale}`
-              }
-              isRTL={isAr}
-            />
-          </div>
-          <ProductRail products={related} />
-        </section>
-      )}
     </>
   );
 }

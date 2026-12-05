@@ -19,6 +19,7 @@ import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import type { Product } from '@/types';
+import { SectionShell } from '@/components/ui/commerce';
 
 interface RankedProductGridProps {
   locale:      string;
@@ -37,7 +38,7 @@ export default function RankedProductGrid({
   titleAr,
   products,
   href,
-  accentColor   = '#E63946',
+  accentColor   = 'var(--color-primary)',
   trendingIds   = [],
   viewerCountMap = {},
   locale,
@@ -50,13 +51,14 @@ export default function RankedProductGrid({
   if (items.length === 0) return null;
 
   return (
-    <section
+    <SectionShell
+      tier="base"
+      bg="warm"
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn('section-remo bg-[var(--color-surface-warm,#f9f8f6)] cv-auto', className)}
-      aria-label={title}
+      label={title}
+      className={className}
     >
-      <div className="container-remo">
-        {/* ── Header ─────────────────────────────────────────────────── */}
+      {/* ── Header ─────────────────────────────────────────────────── */}
         <div
           className={cn(
             'flex items-end justify-between mb-6 sm:mb-8',
@@ -76,7 +78,7 @@ export default function RankedProductGrid({
               >
                 {isRTL ? 'الأكثر مبيعاً' : 'Classement'}
               </p>
-              <h2 className="text-[20px] sm:text-[24px] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
+              <h2 className="text-[var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
                 {title}
               </h2>
             </div>
@@ -130,8 +132,7 @@ export default function RankedProductGrid({
             <ArrowRight size={13} strokeWidth={2.5} className={cn(isRTL && 'rotate-180')} />
           </Link>
         </div>
-      </div>
-    </section>
+    </SectionShell>
   );
 }
 
@@ -166,8 +167,8 @@ function RankedCard({
       href={href}
       className={cn(
         'group relative flex flex-col overflow-hidden',
-        'rounded-[16px] sm:rounded-[20px]',
-        'bg-white border border-[var(--color-surface-border,#ece9e4)]',
+        'rounded-[var(--radius-lg)] sm:rounded-[var(--radius-xl)]',
+        'bg-white border border-[var(--color-surface-border)]',
         'transition-all duration-300',
         'hover:shadow-[0_8px_28px_rgba(0,0,0,0.09)] hover:border-transparent hover:-translate-y-0.5',
       )}
@@ -180,7 +181,7 @@ function RankedCard({
         )}
         style={{
           fontSize: '32px',
-          color: rank <= 3 ? accentColor : 'var(--color-text-subtle,#c0bbb3)',
+          color: rank <= 3 ? accentColor : 'var(--color-text-subtle)',
           opacity: rank <= 3 ? 0.9 : 0.6,
           letterSpacing: '-0.04em',
         }}
@@ -196,14 +197,16 @@ function RankedCard({
       >
         {image?.url ? (
           <Image
+              unoptimized
             src={image.url}
             alt={image.alt || name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+            quality={70}
             className="object-contain p-4 transition-transform duration-500 group-hover:scale-[1.05]"
           />
         ) : (
-          <div className="absolute inset-0 bg-[#f5f4f2]" />
+          <div className="absolute inset-0 bg-[var(--color-surface-alt)]" />
         )}
 
         {/* Sale badge */}
@@ -247,7 +250,7 @@ function RankedCard({
           </p>
         )}
 
-        <h3 className="text-[12px] sm:text-[13px] font-semibold text-[var(--color-text-primary)] leading-snug line-clamp-2 mb-2 flex-1">
+        <h3 className="text-[12px] sm:text-[var(--text-product-name-lg)] font-semibold text-[var(--color-text-primary)] leading-snug line-clamp-2 mb-2 flex-1">
           {name}
         </h3>
 

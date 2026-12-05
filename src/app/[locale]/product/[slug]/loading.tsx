@@ -17,11 +17,11 @@ export default function ProductLoading() {
           {/* Thumbnails */}
           <div className="hidden md:flex flex-col gap-2">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="w-[72px] h-[72px] rounded-[10px] skeleton flex-none" />
+              <div key={i} className="w-[72px] h-[72px] rounded-[var(--radius-md)] skeleton flex-none" />
             ))}
           </div>
           {/* Main image */}
-          <div className="flex-1 aspect-square rounded-[18px] skeleton" />
+          <div className="flex-1 aspect-square rounded-[var(--radius-lg)] skeleton" />
         </div>
 
         {/* Info skeleton */}
@@ -44,8 +44,8 @@ export default function ProductLoading() {
             <div className="h-[13px] w-[72%] rounded-full skeleton" />
           </div>
           <div className="flex gap-3 mt-2">
-            <div className="flex-1 h-[52px] rounded-[13px] skeleton" />
-            <div className="h-[52px] w-40 rounded-[13px] skeleton" />
+            <div className="flex-1 h-[52px] rounded-[var(--radius-card)] skeleton" />
+            <div className="h-[52px] w-40 rounded-[var(--radius-card)] skeleton" />
           </div>
           <div className="border-t border-[var(--color-surface-border)] pt-5 flex flex-col gap-3">
             {Array.from({ length: 3 }).map((_, i) => (

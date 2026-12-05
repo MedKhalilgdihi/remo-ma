@@ -22,6 +22,7 @@ import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ReviewCard from '@/components/trust/ReviewCard';
 import type { Review } from '@/components/trust/ReviewCard';
+import { SectionShell } from '@/components/ui/commerce';
 
 // ── Static review pool ─────────────────────────────────────────────────────
 
@@ -122,10 +123,12 @@ export default function ReviewsSection({ locale = 'fr' }: ReviewsSectionProps) {
   }, []);
 
   return (
-    <section
+    <SectionShell
+      tier="base"
+      bg="warm"
       dir={isRTL ? 'rtl' : 'ltr'}
-      aria-label={isRTL ? 'آراء العملاء' : 'Avis clients'}
-      className="section-remo bg-[var(--color-surface-warm)] cv-auto"
+      label={isRTL ? 'آراء العملاء' : 'Avis clients'}
+      fullBleed
     >
       <div className="container-remo">
 
@@ -143,7 +146,7 @@ export default function ReviewsSection({ locale = 'fr' }: ReviewsSectionProps) {
           {/* Aggregate rating */}
           <div className={cn('flex-none flex flex-col items-center gap-1', isRTL && 'items-start')}>
             <div className={cn('flex items-center gap-1.5', isRTL && 'flex-row-reverse')}>
-              <span className="text-[28px] font-black tracking-tight text-[var(--color-text-primary)] leading-none tabular-nums">
+              <span className="text-[var(--text-section-xl)] font-black tracking-tight text-[var(--color-text-primary)] leading-none tabular-nums">
                 {RATING_AVG}
               </span>
               <div className="flex flex-col gap-0.5">
@@ -208,6 +211,6 @@ export default function ReviewsSection({ locale = 'fr' }: ReviewsSectionProps) {
           <div className="flex-none w-[var(--container-pad,1.25rem)]" aria-hidden="true" />
         </div>
       </div>
-    </section>
+    </SectionShell>
   );
 }

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { X, ZoomIn } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn, getDiscountPercent } from '@/lib/utils';
+import { buildGalleryAltFromName } from '@/lib/iseo';
 import type { ProductImage } from '@/types';
 
 interface ProductGalleryProps {
@@ -58,11 +59,13 @@ function Lightbox({
         onClick={e => e.stopPropagation()}
       >
         <Image
+              unoptimized
           src={image.url}
-          alt={image.alt || name}
+          alt={buildGalleryAltFromName(name, 0, 'fr', image.alt)}
           fill
           className="object-contain"
-          sizes="92vw"
+          sizes="(max-width: 767px) 90vw, 680px"
+          quality={85}
           priority
         />
       </div>
@@ -101,7 +104,8 @@ export default function ProductGallery({
   const onTouchEnd = (e: React.TouchEvent) => {
     const delta = touchStartXRef.current - e.changedTouches[0].clientX;
     if (Math.abs(delta) > 40) {
-      isRTL ? (delta > 0 ? prev() : next()) : (delta > 0 ? next() : prev());
+      if (isRTL) { if (delta > 0) { prev(); } else { next(); } }
+      else { if (delta > 0) { next(); } else { prev(); } }
     }
   };
 
@@ -122,15 +126,23 @@ export default function ProductGallery({
                 onClick={() => setActiveIndex(i)}
                 aria-label={img.alt || `Image ${i + 1}`}
                 className={cn(
-                  'relative w-[72px] h-[72px] rounded-[10px] overflow-hidden flex-none',
+                  'relative w-[72px] h-[72px] rounded-[var(--radius-md)] overflow-hidden flex-none',
                   'transition-all duration-200',
                   i === activeIndex
                     ? 'ring-2 ring-[var(--color-text-primary)] ring-offset-2'
                     : 'opacity-50 hover:opacity-80',
-                  'bg-[#FAFAF8] border border-[#ECEAE7]',
+                  'bg-[var(--color-surface-warm)] border border-[var(--color-surface-border)]',
                 )}
               >
-                <Image src={img.url} alt={img.alt || productName} fill className="object-contain p-1" sizes="72px" />
+                <Image
+              unoptimized
+                  src={img.url}
+                  alt={buildGalleryAltFromName(productName, i, isRTL ? 'ar' : 'fr', img.alt)}
+                  fill
+                  className="object-contain p-1"
+                  sizes="72px"
+                  quality={60}
+                />
               </button>
             ))}
           </div>
@@ -139,8 +151,8 @@ export default function ProductGallery({
         <div className="flex-1 min-w-0">
           <div
             className={cn(
-              'relative overflow-hidden rounded-[18px]',
-              'bg-[#FAFAF8] border border-[#ECEAE7]',
+              'relative overflow-hidden rounded-[var(--radius-lg)]',
+              'bg-[var(--color-surface-warm)] border border-[var(--color-surface-border)]',
               'aspect-square md:aspect-[4/4.2]',
             )}
             onTouchStart={onTouchStart}
@@ -157,18 +169,20 @@ export default function ProductGallery({
                   className="absolute inset-0"
                 >
                   <Image
+              unoptimized
                     src={activeImage.url}
-                    alt={activeImage.alt || productName}
+                    alt={buildGalleryAltFromName(productName, activeIndex, isRTL ? 'ar' : 'fr', activeImage.alt)}
                     fill
                     className="object-contain p-4 sm:p-6"
                     sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 560px"
+                    quality={78}
                     priority
                   />
                 </motion.div>
               </AnimatePresence>
             ) : (
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-6xl opacity-20 select-none">🛍️</span>
+                <span className="text-6xl opacity-20 select-none">&#128717;</span>
               </div>
             )}
 
@@ -233,13 +247,21 @@ export default function ProductGallery({
                   className={cn(
                     'relative flex-none w-[56px] h-[56px] rounded-[9px] overflow-hidden',
                     'transition-all duration-200',
-                    'bg-[#FAFAF8] border border-[#ECEAE7]',
+                    'bg-[var(--color-surface-warm)] border border-[var(--color-surface-border)]',
                     i === activeIndex
                       ? 'ring-2 ring-[var(--color-text-primary)] ring-offset-1'
                       : 'opacity-45 hover:opacity-70',
                   )}
                 >
-                  <Image src={img.url} alt={img.alt || productName} fill className="object-contain p-1" sizes="56px" />
+                  <Image
+              unoptimized
+                    src={img.url}
+                    alt={buildGalleryAltFromName(productName, i, isRTL ? 'ar' : 'fr', img.alt)}
+                    fill
+                    className="object-contain p-1"
+                    sizes="56px"
+                    quality={60}
+                  />
                 </button>
               ))}
             </div>

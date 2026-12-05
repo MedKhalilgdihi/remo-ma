@@ -44,7 +44,7 @@ function EmptyResults({ query, isAr }: { query: string; isAr: boolean }) {
         <Search size={24} strokeWidth={1.5} className="text-[var(--color-text-muted)]" />
       </div>
 
-      <h2 className="text-[20px] font-bold text-[var(--color-text-primary)] mb-2">
+      <h2 className="text-[var(--text-section-sm)] font-bold text-[var(--color-text-primary)] mb-2">
         {isAr
           ? `لم نجد نتائج لـ "${query}"`
           : `Aucun résultat pour "${query}"`}
@@ -82,7 +82,7 @@ function SearchHero({ query, count, isAr }: { query: string; count: number; isAr
         <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--color-text-muted)] mb-2">
           {isAr ? 'نتائج البحث' : 'Résultats de recherche'}
         </p>
-        <h1 className="text-[24px] sm:text-[30px] font-black tracking-[-0.03em] text-[var(--color-text-primary)] mb-1">
+        <h1 className="text-[var(--text-section-lg)] sm:text-[var(--text-section-xl)] font-black tracking-[-0.03em] text-[var(--color-text-primary)] mb-1">
           &ldquo;{query}&rdquo;
         </h1>
         {count > 0 && (
@@ -109,7 +109,7 @@ export default async function SearchPage({ params, searchParams }: PageProps) {
     return (
       <div className="container-remo py-20 text-center">
         <Search size={40} strokeWidth={1.25} className="mx-auto text-[var(--color-text-muted)] mb-4" />
-        <h1 className="text-[22px] font-bold text-[var(--color-text-primary)] mb-2">
+        <h1 className="text-[var(--text-section-lg)] font-bold text-[var(--color-text-primary)] mb-2">
           {isAr ? 'ابحث عن منتجاتك' : 'Recherchez vos produits'}
         </h1>
         <p className="text-[14px] text-[var(--color-text-muted)]">
@@ -150,8 +150,6 @@ export default async function SearchPage({ params, searchParams }: PageProps) {
               isRTL={isAr}
               locale={locale}
               total={products.length}
-              page={1}
-              perPage={48}
             />
           </Suspense>
         )}

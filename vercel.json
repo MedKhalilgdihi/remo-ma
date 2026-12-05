@@ -1,0 +1,96 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+
+  "framework": "nextjs",
+
+  "regions": ["cdg1"],
+
+  "functions": {
+    "src/app/api/orders/route.ts": {
+      "maxDuration": 30,
+      "memory": 512
+    },
+    "src/app/api/revalidate/route.ts": {
+      "maxDuration": 15,
+      "memory": 256
+    },
+    "src/app/api/track-order/route.ts": {
+      "maxDuration": 15,
+      "memory": 256
+    },
+    "src/app/api/search/route.ts": {
+      "maxDuration": 10,
+      "memory": 256
+    },
+    "src/app/[locale]/page.tsx": {
+      "maxDuration": 20,
+      "memory": 512
+    },
+    "src/app/[locale]/category/[slug]/page.tsx": {
+      "maxDuration": 20,
+      "memory": 512
+    }
+  },
+
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options",    "value": "nosniff" },
+        { "key": "X-Frame-Options",           "value": "DENY" },
+        { "key": "X-XSS-Protection",          "value": "1; mode=block" },
+        { "key": "Referrer-Policy",           "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy",        "value": "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains; preload" }
+      ]
+    },
+    {
+      "source": "/_next/static/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/_next/image(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }
+      ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+      ]
+    }
+  ],
+
+  "rewrites": [
+    {
+      "source": "/sitemap.xml",
+      "destination": "/sitemap"
+    }
+  ],
+
+  "redirects": [
+    {
+      "source": "/wp-admin",
+      "destination": "https://api.remo.ma/wp-admin",
+      "permanent": true
+    },
+    {
+      "source": "/wp-login.php",
+      "destination": "https://api.remo.ma/wp-login.php",
+      "permanent": true
+    }
+  ],
+
+  "buildCommand": "next build",
+  "outputDirectory": ".next",
+  "installCommand": "npm install"
+}

@@ -1,16 +1,12 @@
 import { redirect } from 'next/navigation';
 
 /**
- * Root page — fallback only.
+ * Root page — fallback redirect.
  *
- * The next-intl middleware ('as-needed' prefix mode) normally rewrites
- * `/` to `/[locale]/page.tsx` for the default locale before this page is
- * ever rendered. This file only runs if middleware is bypassed.
- *
- * IMPORTANT: We must NOT redirect to `/fr`. With `localePrefix: 'as-needed'`,
- * the middleware redirects `/fr` back to `/`, which would cause an infinite
- * loop. The Arabic locale (non-default) is reachable at `/ar`.
+ * With `localePrefix: 'always'`, the middleware intercepts all requests
+ * and redirects `/` → `/fr` (default locale). This file only runs if
+ * the middleware is bypassed (e.g. direct static export).
  */
 export default function RootPage() {
-  redirect('/ar');
+  redirect('/fr');
 }

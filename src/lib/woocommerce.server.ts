@@ -21,31 +21,61 @@ import type {
 } from '@/types/woocommerce';
 
 import type { Product, Category } from '@/types';
+import { log, logTimer } from '@/lib/logger';
 
 // ── Config ──────────────────────────────────────────────────────────────────
 //
-// Required .env.local variables:
-//   WC_API_URL          — full WooCommerce REST API base, e.g. https://remo.ma/wp-json/wc/v3
-//   WC_CONSUMER_KEY     — WooCommerce consumer key  (ck_...)
-//   WC_CONSUMER_SECRET  — WooCommerce consumer secret (cs_...)
+// Required env variables (set in Vercel dashboard → Settings → Environment Variables):
+//   WC_API_URL          — e.g. https://api.remo.ma/wp-json/wc/v3
+//   WC_CONSUMER_KEY     — ck_...
+//   WC_CONSUMER_SECRET  — cs_...
+//   WC_HOST             — hostname override when API_BASE uses bare IP (optional)
 
 const API_BASE = (process.env.WC_API_URL ?? '').replace(/\/$/, '');
 const CK       = process.env.WC_CONSUMER_KEY    ?? '';
 const CS       = process.env.WC_CONSUMER_SECRET ?? '';
 
+// Warn once at cold-start if credentials are missing
 if (!API_BASE && process.env.NODE_ENV !== 'test') {
-  console.error(
-    '[remo.ma] WC_API_URL is not configured.\n' +
-    '  Copy .env.local.example → .env.local and fill in your WooCommerce credentials.',
-  );
+  log.error('wc:config', 'WC_API_URL is not configured — all API calls will fail', {
+    hint: 'Set WC_API_URL in Vercel → Settings → Environment Variables',
+  });
 }
 
-// ── Core fetcher ─────────────────────────────────────────────────────────────
+// ── Host header override ──────────────────────────────────────────────────────
+// Only needed when WC_API_URL targets a BARE IP: Hostinger's shared IP then
+// needs the site hostname to route the request. With a real hostname such as
+// https://api.remo.ma, the URL's own host is the correct Host — forcing
+// "remo.ma" there would route API calls to the other WordPress install, or to
+// Vercel itself once remo.ma points to Vercel. WC_HOST still forces a value.
+const WC_HOST_OVERRIDE: string | undefined = (() => {
+  if (process.env.WC_HOST) return process.env.WC_HOST;
+  try {
+    const host = new URL(API_BASE).hostname;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) {
+      return new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://remo.ma').hostname;
+    }
+  } catch {
+    // Missing/invalid WC_API_URL — wcFetch throws a clearer error later
+  }
+  return undefined;
+})();
+
+// ── Resilience config ─────────────────────────────────────────────────────────
+
+const FETCH_TIMEOUT_MS  = 9_000;   // 9 s — abort before Vercel's 10 s edge timeout
+const MAX_RETRIES       = 2;       // total attempts = 3 (1 + 2 retries)
+const RETRY_BASE_MS     = 600;     // exponential back-off: 600 ms, 1200 ms
+const RETRYABLE_CODES   = new Set([429, 500, 502, 503, 504]);
+
+// ── Fetch type ────────────────────────────────────────────────────────────────
 
 type FetchOptions = {
   revalidate?: number | false;
   tags?: string[];
 };
+
+// ── Core fetcher with timeout + retry ─────────────────────────────────────────
 
 async function wcFetch<T>(
   endpoint: string,
@@ -53,48 +83,100 @@ async function wcFetch<T>(
   options: FetchOptions = {}
 ): Promise<T> {
   if (!API_BASE) {
-    throw new Error(
-      '[remo.ma] WC_API_URL is not set. ' +
-      'Copy .env.local.example → .env.local and add your WooCommerce API URL.',
-    );
+    throw new Error('[remo.ma] WC_API_URL is not set — check Vercel environment variables');
   }
 
   const auth = Buffer.from(`${CK}:${CS}`).toString('base64');
 
-  // Build query string — arrays become comma-separated values for WC
+  // Build query string — arrays become comma-separated for WC REST API
   const qs = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
-    if (Array.isArray(value)) {
-      qs.set(key, value.join(','));
-    } else {
-      qs.set(key, String(value));
-    }
+    qs.set(key, Array.isArray(value) ? value.join(',') : String(value));
   }
 
   const url = `${API_BASE}${endpoint}${qs.toString() ? `?${qs}` : ''}`;
 
-  // When WC_API_URL uses a bare IP (bypassing public DNS to avoid loop),
-  // Hostinger's virtual hosting needs the original Host header to route correctly.
-  const wcHost = process.env.WC_HOST ?? new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://remo.ma').hostname;
+  const done = logTimer('wc:fetch', endpoint);
+  let lastError: Error | undefined;
 
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Basic ${auth}`,
-      'Content-Type': 'application/json',
-      Host: wcHost,
-    },
-    next: {
-      revalidate: options.revalidate ?? 300, // 5 min default ISR
-      tags: options.tags,
-    },
-  });
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    // Exponential back-off before retries (not before first attempt)
+    if (attempt > 0) {
+      const delay = RETRY_BASE_MS * Math.pow(2, attempt - 1);
+      log.warn('wc:fetch', `Retry ${attempt}/${MAX_RETRIES} after ${delay}ms`, { endpoint, error: lastError?.message });
+      await new Promise(r => setTimeout(r, delay));
+    }
 
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`WooCommerce API error ${res.status} on ${endpoint}: ${body}`);
+    const controller = new AbortController();
+    const timeoutId  = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+    try {
+      const res = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          Authorization:  `Basic ${auth}`,
+          'Content-Type': 'application/json',
+          // Host override only for bare-IP WC_API_URL or explicit WC_HOST (see above)
+          ...(WC_HOST_OVERRIDE ? { Host: WC_HOST_OVERRIDE } : {}),
+          // NOTE: Do NOT add dynamic values (Date.now(), request IDs, etc.) here.
+          // Next.js includes headers in the fetch cache key. A changing header
+          // produces a unique cache key on every call, destroying both:
+          //  1. Request memoization (deduplication within a single render pass)
+          //  2. Data Cache (ISR — responses cached between requests)
+          // Removing the dynamic header restores full ISR effectiveness.
+        },
+        next: {
+          revalidate: options.revalidate ?? 120,
+          tags: options.tags,
+        },
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        const err  = new Error(`WC ${res.status} on ${endpoint}: ${body.slice(0, 200)}`);
+
+        // Retry only on transient server errors (5xx, 429).
+        // 4xx errors are client errors (bad params, auth) — retrying never helps.
+        // Throw immediately so callers see the error without delay.
+        if (RETRYABLE_CODES.has(res.status) && attempt < MAX_RETRIES) {
+          lastError = err;
+          continue;
+        }
+
+        log.error('wc:fetch', 'API returned non-OK status', {
+          endpoint, status: res.status, body: body.slice(0, 200),
+        });
+        throw err;
+      }
+
+      const data = await res.json() as T;
+      done({ status: res.status, attempt });
+      return data;
+
+    } catch (err) {
+      clearTimeout(timeoutId);
+
+      if (err instanceof Error && err.name === 'AbortError') {
+        lastError = new Error(`WC request timed out after ${FETCH_TIMEOUT_MS}ms: ${endpoint}`);
+        log.warn('wc:fetch', 'Request timed out', { endpoint, attempt, timeoutMs: FETCH_TIMEOUT_MS });
+        if (attempt < MAX_RETRIES) continue;
+        throw lastError;
+      }
+
+      // Network error (ECONNREFUSED, DNS failure, etc.) — retry
+      lastError = err instanceof Error ? err : new Error(String(err));
+      if (attempt < MAX_RETRIES) continue;
+
+      log.error('wc:fetch', 'All retries exhausted', {
+        endpoint, attempts: attempt + 1, error: lastError.message,
+      });
+      throw lastError;
+    }
   }
 
-  return res.json() as Promise<T>;
+  throw lastError ?? new Error(`wcFetch failed: ${endpoint}`);
 }
 
 // ── Media URL Rewriter ────────────────────────────────────────────────────────
@@ -107,12 +189,21 @@ async function wcFetch<T>(
 function rewriteMediaUrl(url: string): string {
   if (!url) return url;
   try {
+    // ── Host rewrite ───────────────────────────────────────────────────────
+    // When remo.ma DNS points to Vercel, WordPress image URLs like
+    // https://remo.ma/wp-content/uploads/... resolve to Vercel instead of
+    // Hostinger. Swap the site host → API host using simple string replace.
+    //
+    // IMPORTANT: Do NOT use new URL(url) here — the URL constructor
+    // percent-encodes non-ASCII path characters (French/Arabic filenames)
+    // and silently skips the host rewrite on malformed/relative URLs.
+    // String replace preserves the exact original URL encoding.
     const siteHost = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://remo.ma').host;
     const apiHost  = new URL(API_BASE).host;
     if (siteHost && apiHost && siteHost !== apiHost) {
       return url.replace(`//${siteHost}/`, `//${apiHost}/`);
     }
-  } catch { /* ignore malformed URLs */ }
+  } catch { /* ignore malformed env vars */ }
   return url;
 }
 
@@ -162,8 +253,16 @@ function sanitizeDescription(raw: string): string {
     return '';
   });
 
+  // Extra safety: strip any remaining event handlers or javascript: URIs
+  // that could survive the tag-level sanitization (defense in depth)
+  const safe = cleaned
+    .replace(/\bon\w+\s*=\s*["'][^"']*["']/gi, '')  // onclick="..." etc.
+    .replace(/javascript\s*:/gi, '')                   // javascript: URIs
+    .replace(/expression\s*\(/gi, '')                  // CSS expression()
+    .replace(/vbscript\s*:/gi, '');                     // vbscript: URIs
+
   // Collapse excessive whitespace / blank lines
-  return cleaned.replace(/\n{3,}/g, '\n\n').trim();
+  return safe.replace(/\n{3,}/g, '\n\n').trim();
 }
 
 export function transformProduct(p: WCProduct): Product {
@@ -350,7 +449,7 @@ export async function getCategories(
 ): Promise<Category[]> {
   const wc = await wcFetch<WCCategory[]>(
     '/products/categories',
-    { hide_empty: true, ...query } as Record<string, string | number | boolean | number[]>,
+    { hide_empty: false, ...query } as Record<string, string | number | boolean | number[]>,
     { revalidate: 3600, ...options }
   );
   return wc.map(transformCategory);
@@ -379,7 +478,7 @@ export async function getSubcategoriesByParent(
   try {
     const results = await wcFetch<WCCategory[]>(
       '/products/categories',
-      { parent: String(parentId), hide_empty: true, per_page: 100 },
+      { parent: String(parentId), hide_empty: false, per_page: 100 },
       { revalidate: 3600, ...options }
     );
     return results.map(transformCategory);
@@ -395,11 +494,130 @@ export async function getTopLevelCategories(
   try {
     const results = await wcFetch<WCCategory[]>(
       '/products/categories',
-      { parent: 0, hide_empty: true, per_page: limit, orderby: 'count', order: 'desc' },
+      { parent: 0, hide_empty: false, per_page: limit, orderby: 'id', order: 'asc' },
       { revalidate: 3600, ...options }
     );
     return results.map(transformCategory);
   } catch {
     return [];
   }
+}
+
+
+// ── Product Reviews ───────────────────────────────────────────────────────────
+
+export interface WCProductReview {
+  id:           number;
+  date_created: string;
+  review:       string;
+  rating:       number;
+  reviewer:     string;
+  reviewer_email: string;
+  verified:     boolean;
+}
+
+export interface ProductReview {
+  id:          string;
+  authorName:  string;
+  authorCity?: string;
+  rating:      number;
+  body:        string;
+  date:        string;
+  verified:    boolean;
+}
+
+/**
+ * Fetch product reviews from WooCommerce.
+ * Returns up to `limit` reviews ordered by date (newest first).
+ * Filters to only 4★ and 5★ reviews for display quality.
+ */
+export async function getProductReviews(
+  productId: string | number,
+  limit = 5,
+  options: FetchOptions = {},
+): Promise<ProductReview[]> {
+  try {
+    const results = await wcFetch<WCProductReview[]>(
+      '/products/reviews',
+      {
+        product:  String(productId),
+        per_page: Math.min(limit * 2, 20),
+        status:   'approved',
+        order:    'desc',
+        // WC /products/reviews only accepts: date | date_gmt | id
+        // 'date_created' is the response field name — NOT a valid orderby value.
+        orderby:  'date',
+      },
+      { revalidate: 3600, ...options },
+    );
+
+    return results
+      .filter(r => r.rating >= 4 && r.review.trim().length > 10)
+      .slice(0, limit)
+      .map(r => ({
+        id:         String(r.id),
+        authorName: r.reviewer || 'Client vérifié',
+        rating:     r.rating,
+        body:       r.review.replace(/<[^>]+>/g, '').trim(),
+        date:       r.date_created.split('T')[0],
+        verified:   r.verified,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+// ── Strategic nav slugs ───────────────────────────────────────────────────────
+// Authoritative list of top-navigation categories.
+// Used as fallback when WooCommerce parent:0 returns fewer than expected
+// (e.g. categories accidentally saved with a non-zero parent in WC admin).
+export const STRATEGIC_NAV_SLUGS = [
+  'smartphones',
+  'protection',
+  'charge-connectivite',
+  'audio',
+  'gaming',
+  'tablettes',
+  'informatique',
+];
+
+/**
+ * getNavCategories — the ONLY function to use for top navigation.
+ *
+ * Two-step strategy:
+ * 1. Fetch parent:0 categories (hide_empty: false).
+ * 2. If fewer than minExpected return, also fetch each strategic slug
+ *    individually — handles categories accidentally set with parent != 0 in WC.
+ *
+ * Results are merged (no duplicates) and sorted by menu_order.
+ */
+export async function getNavCategories(
+  minExpected = STRATEGIC_NAV_SLUGS.length,
+  options: FetchOptions = {}
+): Promise<Category[]> {
+  const revalidate = options.revalidate ?? 3600;
+
+  // Step 1 — standard top-level fetch
+  const topLevel = await getCategories(
+    { per_page: 50, parent: 0, orderby: 'id', order: 'asc', hide_empty: false },
+    { revalidate }
+  ).catch(() => [] as Category[]);
+
+  if (topLevel.length >= minExpected) return topLevel;
+
+  // Step 2 — slug-based fallback
+  const bySlug = await Promise.all(
+    STRATEGIC_NAV_SLUGS.map((slug) =>
+      getCategoryBySlug(slug, { revalidate }).catch(() => null)
+    )
+  );
+  const slugResults = bySlug.filter(Boolean) as Category[];
+
+  const topLevelIds = new Set(topLevel.map((c) => c.id));
+  const merged = [
+    ...topLevel,
+    ...slugResults.filter((c) => !topLevelIds.has(c.id)),
+  ];
+  merged.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+  return merged;
 }

@@ -1,26 +1,22 @@
-'use client';
-
 /**
  * CategoryRail — Remo.ma cinematic category explorer.
+ * RSC — no 'use client', no Framer Motion. CSS fade-in stagger.
  *
  * Design philosophy:
  *  • Tall portrait cards (2:3) — more image, less chrome.
  *  • Wide cards fill the viewport and bleed invitingly off-screen.
- *  • Deep gradient scrim — category name always readable, always elegant.
- *  • Name: large, white, quiet confidence. No product counts.
+ *  • Deep gradient scrim — category name always readable.
  *  • Hover: slow 1.05 image scale — feels alive, not frantic.
  *  • No arrows, no dots — swipe is the only gesture on mobile.
- *  • Gap tighter than the product rail — feels more editorial, like a magazine spread.
  */
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
-import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
 
 interface CategoryRailProps {
+  locale:     string;
   categories: Category[];
   className?: string;
 }
@@ -29,7 +25,7 @@ function CategoryCardSkeleton({ wide = false }: { wide?: boolean }) {
   return (
     <div
       className={cn(
-        'flex-none rounded-[18px] overflow-hidden skeleton',
+        'flex-none rounded-[var(--radius-lg)] overflow-hidden skeleton',
         wide ? 'w-[172px] sm:w-[208px]' : 'w-[140px] sm:w-[168px]',
         'aspect-[2/3]',
       )}
@@ -40,65 +36,69 @@ function CategoryCardSkeleton({ wide = false }: { wide?: boolean }) {
 
 interface CategoryCardProps {
   category: Category;
-  index: number;
-  locale: string;
-  isRTL: boolean;
+  index:    number;
+  locale:   string;
+  isRTL:    boolean;
 }
 
 function CategoryCard({ category, index, locale, isRTL }: CategoryCardProps) {
   const isFirst = index === 0;
   const name    = isRTL ? category.name.ar : category.name.fr;
   const href    = `/${locale}/category/${category.slug}`;
-
-  // Tasteful fallback hues — one per category slot
-  const HUES = [220, 168, 270, 35, 195, 330, 145, 55];
-  const hue  = HUES[index % HUES.length];
+  const HUES    = [220, 168, 270, 35, 195, 330, 145, 55];
+  const hue     = HUES[index % HUES.length];
+  // CSS stagger: each card fades up with an incrementing delay
+  const delay   = `${(index * 0.055).toFixed(3)}s`;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.5, delay: index * 0.055, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className="flex-none snap-start"
+    <div
+      className="flex-none snap-start animate-fade-up"
+      style={{ animationDelay: delay, animationFillMode: 'both' }}
     >
-      <Link
-        href={href}
+      {/* FIX: aspect-ratio on div — <a> tags collapse on mobile Safari */}
+      <div
         className={cn(
-          'group block relative overflow-hidden rounded-[18px]',
+          'group relative overflow-hidden rounded-[var(--radius-lg)]',
           isFirst ? 'w-[172px] sm:w-[208px]' : 'w-[140px] sm:w-[168px]',
           'aspect-[2/3]',
           'select-none',
         )}
       >
-        {/* Image or gradient fallback */}
-        {category.imageUrl ? (
-          <Image
-            src={category.imageUrl}
-            alt={name}
-            fill
-            sizes="(max-width: 639px) 45vw, 200px"
-            className={cn(
-              'object-cover',
-              'transition-transform duration-[900ms] ease-out will-change-transform',
-              'group-hover:scale-[1.05]',
-            )}
-          />
-        ) : (
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(160deg,
-                hsl(${hue} 28% 58%) 0%,
-                hsl(${hue + 30} 38% 34%) 100%
-              )`,
-            }}
-          />
-        )}
-
-        {/* Scrim — always-on, deep at bottom */}
-        <div
+        <Link
+          href={href}
           className="absolute inset-0"
+          aria-label={name}
+        >
+          {category.imageUrl ? (
+            <Image
+                unoptimized
+              src={category.imageUrl}
+              alt={name}
+              fill
+              sizes="(max-width: 639px) 45vw, 200px"
+              quality={70}
+              className={cn(
+                'object-cover',
+                'transition-transform duration-[900ms] ease-out will-change-transform',
+                'group-hover:scale-[1.05]',
+              )}
+            />
+          ) : (
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `linear-gradient(160deg,
+                  hsl(${hue} 28% 58%) 0%,
+                  hsl(${hue + 30} 38% 34%) 100%
+                )`,
+              }}
+            />
+          )}
+        </Link>
+
+        {/* Scrim */}
+        <div
+          className="absolute inset-0 pointer-events-none"
           style={{
             background: `linear-gradient(
               to bottom,
@@ -112,12 +112,7 @@ function CategoryCard({ category, index, locale, isRTL }: CategoryCardProps) {
         />
 
         {/* Category name */}
-        <div
-          className={cn(
-            'absolute bottom-0 inset-x-0',
-            'px-3.5 pb-4',
-          )}
-        >
+        <div className={cn('absolute bottom-0 inset-x-0 px-3.5 pb-4 pointer-events-none')}>
           <span
             className={cn(
               'block text-white leading-tight',
@@ -130,13 +125,12 @@ function CategoryCard({ category, index, locale, isRTL }: CategoryCardProps) {
             {name}
           </span>
         </div>
-      </Link>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
-export default function CategoryRail({ categories, className }: CategoryRailProps) {
-  const locale  = useLocale();
+export default function CategoryRail({ locale, categories, className }: CategoryRailProps) {
   const isRTL   = locale === 'ar';
   const loading = !categories || categories.length === 0;
 
@@ -168,8 +162,6 @@ export default function CategoryRail({ categories, className }: CategoryRailProp
               />
             ))
         }
-
-        {/* Right spacer */}
         <div className="flex-none w-[var(--container-pad,1.25rem)] pointer-events-none" aria-hidden="true" />
       </div>
     </section>

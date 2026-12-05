@@ -1,9 +1,7 @@
 import { notFound }   from 'next/navigation';
-import { Suspense }    from 'react';
 import type { Metadata } from 'next';
 import Image           from 'next/image';
 import Link            from 'next/link';
-import { ArrowRight }  from 'lucide-react';
 import { cn }          from '@/lib/utils';
 import {
   getCategoryBySlug,
@@ -12,8 +10,8 @@ import {
 } from '@/lib/woocommerce.server';
 import type { WCProductsQuery } from '@/types/woocommerce';
 import type { Category }        from '@/types';
-import FilterBar    from '@/components/category/FilterBar';
-import ProductGrid, { GridSkeleton } from '@/components/category/ProductGrid';
+import CategoryFiltersClient from '@/components/category/CategoryFiltersClient';
+import { parseFilterParams, sortToWC } from '@/lib/filters';
 import Breadcrumb   from '@/components/ui/Breadcrumb';
 import JsonLd from '@/components/seo/JsonLd';
 import {
@@ -23,6 +21,26 @@ import {
   SITE_URL,
 } from '@/lib/seo/schemas';
 
+// ISR: rafraîchit les pages catégorie toutes les 2 minutes
+export const revalidate = 120;
+
+/**
+ * Pre-generate all top-level category pages at build time.
+ * Both locales (fr/ar) are pre-built so first visitors never hit a cold RSC render.
+ */
+export async function generateStaticParams() {
+  try {
+    const { cachedAllCategorySlugs } = await import('@/lib/performance/cache');
+    const slugs = await cachedAllCategorySlugs();
+    return slugs.flatMap((slug: string) => [
+      { locale: 'fr', slug },
+      { locale: 'ar', slug },
+    ]);
+  } catch {
+    return [];
+  }
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface PageProps {
@@ -30,7 +48,7 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-type SortOption = 'default' | 'price_asc' | 'price_desc' | 'newest' | 'popularity' | 'rating';
+
 
 const PER_PAGE = 24;
 
@@ -72,18 +90,7 @@ function getTheme(slug: string) {
   return { from: '#1a1a2e', to: '#2d2d4a', accent: '#E63946' };
 }
 
-// ─── Sort → WC query mapping ──────────────────────────────────────────────────
-
-function sortToWCQuery(sort: SortOption): Partial<WCProductsQuery> {
-  switch (sort) {
-    case 'price_asc':  return { orderby: 'price',      order: 'asc'  };
-    case 'price_desc': return { orderby: 'price',      order: 'desc' };
-    case 'newest':     return { orderby: 'date',       order: 'desc' };
-    case 'popularity': return { orderby: 'popularity', order: 'desc' };
-    case 'rating':     return { orderby: 'rating',     order: 'desc' };
-    default:           return { orderby: 'date',       order: 'desc' };
-  }
-}
+// sortToWC is imported from @/lib/filters
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
@@ -107,7 +114,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         : `Découvrez notre sélection ${name} aux meilleurs prix au Maroc — Remo.ma`
       ),
     alternates: {
-      canonical: `/${locale}/category/${slug}`,
+      canonical: `https://remo.ma/${locale}/category/${slug}`,
       languages: { fr: `/fr/category/${slug}`, ar: `/ar/category/${slug}` },
     },
   };
@@ -149,10 +156,12 @@ function CategoryHero({
       {imageUrl && (
         <div className="absolute inset-0 opacity-[0.18]">
           <Image
+              unoptimized
             src={imageUrl}
             alt={name}
             fill
-            sizes="100vw"
+            sizes="(max-width: 1280px) 100vw, 1280px"
+            quality={75}
             className="object-cover scale-105"
             priority
           />
@@ -264,41 +273,74 @@ function SubcategoryPills({
   if (subcategories.length === 0) return null;
 
   return (
-    <div
-      className={cn('border-b border-[var(--color-surface-border)] bg-white', isRTL && 'direction-rtl')}
-      style={{ paddingTop: '16px', paddingBottom: '16px' }}
-    >
-      <div
-        className="overflow-x-auto"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
+    <div dir={isRTL ? 'rtl' : 'ltr'} className="bg-white">
+
+      {/* Top rule */}
+      <div className="w-full h-px bg-[var(--color-surface-border)]" />
+
+      <div className="container-remo py-5">
+
+        {/* Section label */}
+        <p className={cn(
+          'text-[10px] font-bold uppercase tracking-[0.14em] text-black/30 mb-4',
+          isRTL ? 'text-right' : 'text-left',
+        )}>
+          {isRTL ? 'تصفح حسب النوع' : 'Explorer par type'}
+        </p>
+
+        {/* Pills — centered, wrap */}
         <div
-          className={cn('flex gap-2 px-6 sm:px-8 lg:px-12', isRTL ? 'flex-row-reverse' : 'flex-row')}
-          style={{ minWidth: 'max-content' }}
+          className={cn(
+            'flex flex-wrap gap-3 justify-center',
+            isRTL && 'flex-row-reverse',
+          )}
         >
           {subcategories.map((sub) => {
-            const name = isRTL ? sub.name.ar : sub.name.fr;
+            const name     = isRTL ? sub.name.ar : sub.name.fr;
             const isActive = sub.slug === currentSlug;
-            const theme = getTheme(sub.slug);
+            const theme    = getTheme(sub.slug);
+            const count    = sub.productCount ?? 0;
 
             return (
               <Link
                 key={sub.id}
                 href={`/${locale}/category/${sub.slug}`}
                 className={cn(
-                  'inline-flex items-center gap-1.5 px-4 py-2 rounded-full',
-                  'text-[12px] font-semibold whitespace-nowrap',
-                  'transition-all duration-200',
+                  'inline-flex items-center gap-2.5 pl-4 pr-2 py-2 rounded-full',
+                  'text-[13px] font-semibold whitespace-nowrap',
+                  'transition-all duration-200 border',
+                  'hover:shadow-md hover:-translate-y-[1px]',
                   isActive
-                    ? 'text-white'
-                    : 'bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text-primary)]',
+                    ? 'text-white border-transparent shadow-sm'
+                    : 'bg-white border-[var(--color-surface-border)] hover:border-transparent',
                 )}
-                style={isActive ? { background: theme.accent } : undefined}
+                style={
+                  isActive
+                    ? { background: theme.accent }
+                    : {
+                        background: theme.accent + '0e',
+                        borderColor: theme.accent + '35',
+                        color: theme.accent,
+                      }
+                }
               >
                 {name}
-                {sub.productCount !== undefined && sub.productCount > 0 && (
-                  <span className={cn('text-[10px] font-normal', isActive ? 'text-white/70' : 'text-[var(--color-text-muted)]')}>
-                    {sub.productCount}
+
+                {/* Count — bold filled circle */}
+                {count > 0 && (
+                  <span
+                    className="inline-flex items-center justify-center min-w-[28px] h-[28px] px-1.5 rounded-full text-[11px] font-black leading-none flex-none shadow-sm"
+                    style={
+                      isActive
+                        ? { background: 'rgba(255,255,255,0.22)', color: '#fff' }
+                        : { background: theme.accent, color: '#fff' }
+                    }
+                  >
+                    {count > 999
+                      ? `${Math.floor(count / 1000)}k`
+                      : count > 99
+                      ? '99+'
+                      : count}
                   </span>
                 )}
               </Link>
@@ -306,6 +348,9 @@ function SubcategoryPills({
           })}
         </div>
       </div>
+
+      {/* Bottom rule */}
+      <div className="w-full h-px bg-[var(--color-surface-border)]" />
     </div>
   );
 }
@@ -317,40 +362,50 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const sp               = await searchParams;
   const isAr             = locale === 'ar';
 
-  // Parse URL params
-  const page     = Math.max(1, Number(sp.page) || 1);
-  const sort     = (sp.sort as SortOption) || 'default';
-  const minPrice = sp.min  ? String(sp.min)  : undefined;
-  const maxPrice = sp.max  ? String(sp.max)  : undefined;
-  const onSale   = sp.sale === '1';
+  // Parse URL params using shared filter utilities
+  const rawParams = Object.fromEntries(
+    Object.entries(sp).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v ?? ''])
+  );
+  const filters = parseFilterParams(rawParams);
+  const { sort, minPrice, maxPrice, onSale, tags } = filters;
 
-  // Fetch category + subcategories in parallel
+  // Server-side pagination — page from URL, default to 1
+  const currentPage = Math.max(1, parseInt(rawParams.page || '1', 10));
+
+  // ── Step 1: resolve category (needed for id) ─────────────────────────────
   const category = await getCategoryBySlug(slug);
   if (!category) notFound();
-
-  const subcategories = await getSubcategoriesByParent(category.id);
 
   const categoryName = isAr ? category.name.ar  : category.name.fr;
   const categoryDesc = category.description
     ? (isAr ? category.description.ar : category.description.fr)
     : undefined;
 
-  // Build WC query
+  // ── Step 2: subcategories + products in PARALLEL ──────────────────────────
+  // Server-side pagination: fetch only PER_PAGE products per page.
+  // Previous approach fetched 100 products and paginated client-side,
+  // which meant every page load downloaded the entire category pool.
+  const wcSort = sortToWC(sort);
   const wcQuery: WCProductsQuery = {
     per_page: PER_PAGE,
-    page,
-    status: 'publish',
-    ...(minPrice && { min_price: minPrice }),
-    ...(maxPrice && { max_price: maxPrice }),
+    page:     currentPage,
+    status:   'publish',
+    ...(minPrice && { min_price: String(minPrice) }),
+    ...(maxPrice && { max_price: String(maxPrice) }),
     ...(onSale   && { on_sale: true }),
-    ...sortToWCQuery(sort),
+    ...(tags.length > 0 && { tag: tags[0] }),
+    orderby: wcSort.orderby as WCProductsQuery['orderby'],
+    order:   wcSort.order as 'asc' | 'desc',
   };
 
-  const products = await getProductsByCategory(category.id, wcQuery);
+  const [subcategories, products] = await Promise.all([
+    getSubcategoriesByParent(category.id),
+    getProductsByCategory(category.id, wcQuery),
+  ]);
 
-  const total = products.length < PER_PAGE
-    ? (page - 1) * PER_PAGE + products.length
-    : page * PER_PAGE + 1;
+  // Determine if there are more pages
+  const hasNextPage = products.length === PER_PAGE;
+  const hasPrevPage = currentPage > 1;
 
   // ── JSON-LD schemas ───────────────────────────────────────────────────────
   const categoryUrl = `${SITE_URL}/${locale}/category/${slug}`;
@@ -415,28 +470,51 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
         />
       )}
 
-      {/* 4. STICKY FILTER BAR — full-width */}
-      <Suspense fallback={null}>
-        <FilterBar
-          isRTL={isAr}
-          locale={locale}
-          total={total}
-        />
-      </Suspense>
+      {/* 4. FACETED FILTER BAR + DRAWER + PRODUCT GRID */}
+      <CategoryFiltersClient
+        products={products}
+        isRTL={isAr}
+        locale={locale}
+        perPage={PER_PAGE}
+        searchParams={new URLSearchParams(
+          Object.fromEntries(
+            Object.entries(sp)
+              .filter(([, v]) => v !== undefined)
+              .map(([k, v]) => [k, Array.isArray(v) ? v[0] : (v ?? '')])
+          )
+        ).toString()}
+      />
 
-      {/* 5. PRODUCT GRID */}
-      <div className="container-remo pt-8 pb-24 md:pb-12">
-        <Suspense fallback={<GridSkeleton />}>
-          <ProductGrid
-            products={products}
-            isRTL={isAr}
-            locale={locale}
-            total={total}
-            page={page}
-            perPage={PER_PAGE}
-          />
-        </Suspense>
-      </div>
+      {/* 5. SERVER-SIDE PAGINATION */}
+      {(hasPrevPage || hasNextPage) && (
+        <nav
+          aria-label={isAr ? 'التنقل بين الصفحات' : 'Pagination'}
+          className="container-remo py-8 flex items-center justify-center gap-3"
+          dir={isAr ? 'rtl' : 'ltr'}
+        >
+          {hasPrevPage && (
+            <Link
+              href={`/${locale}/category/${slug}${currentPage > 2 ? `?page=${currentPage - 1}` : ''}`}
+              rel="prev"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-surface-border)] text-[13px] font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors"
+            >
+              {isAr ? 'الصفحة السابقة' : 'Page précédente'}
+            </Link>
+          )}
+          <span className="text-[13px] text-[var(--color-text-muted)] tabular-nums px-3">
+            {isAr ? `صفحة ${currentPage}` : `Page ${currentPage}`}
+          </span>
+          {hasNextPage && (
+            <Link
+              href={`/${locale}/category/${slug}?page=${currentPage + 1}`}
+              rel="next"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-cta)] text-white text-[13px] font-semibold hover:opacity-90 transition-opacity"
+            >
+              {isAr ? 'الصفحة التالية' : 'Page suivante'}
+            </Link>
+          )}
+        </nav>
+      )}
     </>
   );
 }

@@ -45,7 +45,7 @@ export default function Footer({ locale }: FooterProps) {
   return (
     <footer
       dir={isRTL ? 'rtl' : 'ltr'}
-      className="bg-[#111009] text-white/70"
+      className="bg-[var(--color-surface-dark)] text-white/70"
     >
       {/* ── Main zone ─────────────────────────────────────────────── */}
       <div className="container-remo pt-16 pb-12 sm:pt-20 sm:pb-14">
@@ -58,8 +58,8 @@ export default function Footer({ locale }: FooterProps) {
           {/* Brand + ethos */}
           <div className="flex flex-col gap-6 max-w-[320px]">
             <Link href={`/${locale}`} className="block">
-              <span className="text-[28px] sm:text-[32px] font-black text-white tracking-[-0.04em] leading-none">
-                remo<span className="text-[#C8935A]">.ma</span>
+              <span className="text-[var(--text-section-xl)] sm:text-[2rem] font-black text-white tracking-[-0.04em] leading-none">
+                remo<span className="text-[var(--color-accent)]">.ma</span>
               </span>
             </Link>
 
@@ -88,7 +88,7 @@ export default function Footer({ locale }: FooterProps) {
                   placeholder={isRTL ? 'بريدك الإلكتروني' : 'Votre e-mail'}
                   className={cn(
                     'flex-1 min-w-0 h-10 px-3.5',
-                    'bg-white/6 border border-white/10 rounded-[8px]',
+                    'bg-white/6 border border-white/10 rounded-[var(--radius-sm)]',
                     'text-[12.5px] text-white placeholder:text-white/30',
                     'outline-none focus:border-white/25 transition-colors duration-200',
                     isRTL && 'text-right',
@@ -96,7 +96,7 @@ export default function Footer({ locale }: FooterProps) {
                 />
                 <button
                   type="submit"
-                  className="h-10 px-4 rounded-[8px] bg-white/10 hover:bg-white/18 transition-colors duration-200 text-[12px] font-semibold text-white/80 whitespace-nowrap"
+                  className="h-10 px-4 rounded-[var(--radius-sm)] bg-white/10 hover:bg-white/18 transition-colors duration-200 text-[12px] font-semibold text-white/80 whitespace-nowrap"
                 >
                   {isRTL ? 'اشتراك' : 'S\'abonner'}
                 </button>

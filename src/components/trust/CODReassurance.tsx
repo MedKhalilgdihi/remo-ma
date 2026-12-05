@@ -11,6 +11,7 @@
 import { Banknote, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { COD_GUARANTEES } from '@/lib/trust/config';
+import { TRUST }           from '@/lib/brand/voice';
 
 interface CODReassuranceProps {
   isRTL?:     boolean;
@@ -29,7 +30,7 @@ export default function CODReassurance({
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
         variant === 'card' && [
-          'rounded-[16px]',
+          'rounded-[var(--radius-lg)]',
           'border border-emerald-100',
           'bg-gradient-to-br from-emerald-50/80 to-white',
           'p-4',
@@ -39,19 +40,15 @@ export default function CODReassurance({
     >
       {/* Headline */}
       <div className={cn('flex items-start gap-3', isRTL && 'flex-row-reverse')}>
-        <div className="flex-none w-9 h-9 rounded-[10px] bg-emerald-100 flex items-center justify-center">
+        <div className="flex-none w-9 h-9 rounded-[var(--radius-md)] bg-emerald-100 flex items-center justify-center">
           <Banknote size={18} strokeWidth={1.8} className="text-emerald-700" aria-hidden="true" />
         </div>
         <div>
           <p className="text-[13.5px] font-bold text-emerald-800 leading-snug">
-            {isRTL
-              ? 'لا تدفع إلا عند الاستلام'
-              : 'Vous ne payez qu’à la livraison'}
+            {isRTL ? TRUST.cod.long.ar : TRUST.cod.long.fr}
           </p>
           <p className="text-[11.5px] text-emerald-700/80 mt-0.5 leading-snug">
-            {isRTL
-              ? 'الدفع نقداً عند باب منزلك — بدون أي مخاطرة'
-              : 'Paiement en espèces à votre porte — zéro risque'}
+            {isRTL ? TRUST.cod.tag.ar : TRUST.cod.tag.fr}
           </p>
         </div>
       </div>

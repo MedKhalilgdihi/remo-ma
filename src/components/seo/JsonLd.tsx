@@ -1,11 +1,12 @@
 /**
- * JsonLd — Server Component
+ * JsonLd -- Server Component
  * Renders a <script type="application/ld+json"> tag.
  * Accepts a single schema object or an array of schemas.
  */
 
 interface JsonLdProps {
-  schema: Record<string, unknown> | Record<string, unknown>[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  schema: Record<string, any> | Record<string, any>[];
   id?: string;
 }
 

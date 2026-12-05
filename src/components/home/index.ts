@@ -25,3 +25,4 @@ export { default as EditorialBreak }       from './EditorialBreak';
 export { default as CollectionStory }      from './CollectionStory';
 export type { CollectionPanel }            from './CollectionStory';
 export { default as FAQSection }           from './FAQSection';
+export { default as BrandsRail }            from './BrandsRail';

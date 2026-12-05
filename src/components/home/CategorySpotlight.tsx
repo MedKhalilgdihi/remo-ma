@@ -18,7 +18,6 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -27,6 +26,7 @@ import type { Category } from '@/types';
 interface CategorySpotlightProps {
   categories: Category[];
   className?: string;
+  locale: string;
 }
 
 // Fallback gradient palette — warm, editorial, not garish
@@ -62,16 +62,18 @@ function SpotlightCard({ category, index, locale, isRTL, size }: SpotlightCardPr
         href={href}
         className={cn(
           'group block relative w-full h-full overflow-hidden',
-          size === 'featured' ? 'rounded-[20px]' : 'rounded-[16px]',
+          size === 'featured' ? 'rounded-[var(--radius-xl)]' : 'rounded-[var(--radius-lg)]',
         )}
       >
         {/* Image or gradient */}
         {category.imageUrl ? (
           <Image
+              unoptimized
             src={category.imageUrl}
             alt={name}
             fill
             sizes="(max-width: 639px) 60vw, (max-width: 1023px) 55vw, 700px"
+            quality={75}
             className={cn(
               'object-cover',
               'transition-transform duration-[1100ms] ease-out will-change-transform',
@@ -122,8 +124,8 @@ function SpotlightCard({ category, index, locale, isRTL, size }: SpotlightCardPr
             className={cn(
               'block text-white leading-tight font-bold tracking-[-0.01em]',
               size === 'featured'
-                ? 'text-[22px] sm:text-[28px] lg:text-[32px]'
-                : 'text-[15px] sm:text-[17px]',
+                ? 'text-[var(--text-section-lg)] sm:text-[var(--text-section-xl)] lg:text-[clamp(1.75rem,2.5vw,2rem)]'
+                : 'text-[15px] sm:text-[var(--text-section-md)]',
             )}
           >
             {name}
@@ -150,9 +152,8 @@ function SpotlightCard({ category, index, locale, isRTL, size }: SpotlightCardPr
   );
 }
 
-export default function CategorySpotlight({ categories, className }: CategorySpotlightProps) {
-  const locale  = useLocale();
-  const isRTL   = locale === 'ar';
+export default function CategorySpotlight({ categories, className, locale }: CategorySpotlightProps) {
+  const isRTL = locale === 'ar';
   const loading = !categories || categories.length === 0;
 
   // Show at most 5 categories — featured (0) + up to 4 secondary
@@ -162,10 +163,10 @@ export default function CategorySpotlight({ categories, className }: CategorySpo
     return (
       <section className={cn('container-remo', className)}>
         <div className="grid grid-cols-[58fr_42fr] gap-2 sm:gap-3" style={{ height: 'clamp(320px, 56vw, 560px)' }}>
-          <div className="skeleton rounded-[20px] h-full" />
+          <div className="skeleton rounded-[var(--radius-xl)] h-full" />
           <div className="flex flex-col gap-2 sm:gap-3">
-            <div className="skeleton rounded-[16px] flex-1" />
-            <div className="skeleton rounded-[16px] flex-1" />
+            <div className="skeleton rounded-[var(--radius-lg)] flex-1" />
+            <div className="skeleton rounded-[var(--radius-lg)] flex-1" />
           </div>
         </div>
       </section>
@@ -187,7 +188,7 @@ export default function CategorySpotlight({ categories, className }: CategorySpo
           {isRTL ? 'أقسامنا' : 'Nos univers'}
         </p>
         <Link
-          href={`/${locale}/categories`}
+          href={`/${locale}`}
           className={cn(
             'inline-flex items-center gap-[5px]',
             'text-[10.5px] font-semibold tracking-[0.06em] uppercase',
@@ -234,7 +235,7 @@ export default function CategorySpotlight({ categories, className }: CategorySpo
           ))}
           {/* Placeholder if fewer than 2 secondary */}
           {pair.length < 2 && (
-            <div className="flex-1 rounded-[16px] bg-[var(--color-surface-muted)]" aria-hidden="true" />
+            <div className="flex-1 rounded-[var(--radius-lg)] bg-[var(--color-surface-muted)]" aria-hidden="true" />
           )}
         </div>
       </div>

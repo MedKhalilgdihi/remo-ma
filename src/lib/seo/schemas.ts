@@ -2,8 +2,23 @@
  * ════════════════════════════════════════════════════════════════
  *  SEO SCHEMA LIBRARY — Remo.ma
  *  Pure JSON-LD builder functions — Server-side only, no JSX
+ *
+ *  GEO: every policy value (returns, shipping, delivery) comes from
+ *  lib/geo/facts.ts so JSON-LD, visible copy and llms.txt never disagree.
  * ════════════════════════════════════════════════════════════════
  */
+
+import {
+  RETURN_WINDOW_DAYS,
+  RETURNS_ARE_FREE,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  DELIVERY_DAYS_MIN,
+  DELIVERY_DAYS_MAX,
+  HANDLING_DAYS_MAX,
+  getPublicWhatsAppNumber,
+} from '@/lib/geo/facts';
+import { getStoreFAQ } from '@/lib/geo/faq';
 
 // ── Site constants ────────────────────────────────────────────────────────────
 
@@ -15,13 +30,32 @@ export const SITE_EMAIL    = 'contact@remo.ma';
 export const SITE_COUNTRY  = 'MA';
 export const SITE_CURRENCY = 'MAD';
 
+// ── Merchant return policy (shared by Organization + every Offer) ────────────
+
+export function buildMerchantReturnPolicy() {
+  return {
+    '@type':              'MerchantReturnPolicy',
+    applicableCountry:    SITE_COUNTRY,
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays:   RETURN_WINDOW_DAYS,
+    returnMethod:         'https://schema.org/ReturnByMail',
+    returnFees:           RETURNS_ARE_FREE
+      ? 'https://schema.org/FreeReturn'
+      : 'https://schema.org/ReturnFeesCustomerResponsibility',
+  };
+}
+
 // ── Organization ─────────────────────────────────────────────────────────────
+// One canonical entity for the business. OnlineStore is the most specific
+// schema.org type (OnlineStore → OnlineBusiness → Organization) and is the
+// type Google recommends for online-only merchants.
 
 export function buildOrganizationSchema(locale: string) {
   const isAr = locale === 'ar';
+  const whatsapp = getPublicWhatsAppNumber();
   return {
     '@context': 'https://schema.org',
-    '@type': ['Organization', 'OnlineBusiness'],
+    '@type': 'OnlineStore',
     '@id': `${SITE_URL}/#organization`,
     name: isAr ? SITE_NAME_AR : SITE_NAME_FR,
     alternateName: isAr ? SITE_NAME_FR : SITE_NAME_AR,
@@ -36,8 +70,8 @@ export function buildOrganizationSchema(locale: string) {
     },
     image: SITE_LOGO,
     description: isAr
-      ? 'ريمو.ما — متجر إلكتروني مغربي للتسوق بأفضل الأسعار. إلكترونيات، ملابس، منزل وأكثر.'
-      : 'Remo.ma — E-commerce marocain premium. Électronique, mode, maison et plus aux meilleurs prix.',
+      ? 'ريمو.ما — متجر إلكتروني مغربي متخصص في الهواتف الذكية والإكسسوارات التقنية بأفضل الأسعار.'
+      : 'Remo.ma — Boutique en ligne marocaine spécialisée en smartphones, coques, chargeurs et accessoires tech.',
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -45,12 +79,15 @@ export function buildOrganizationSchema(locale: string) {
         availableLanguage: ['French', 'Arabic'],
         areaServed: SITE_COUNTRY,
         email: SITE_EMAIL,
+        // Only published when NEXT_PUBLIC_WHATSAPP_NUMBER holds a real number
+        ...(whatsapp ? { telephone: `+${whatsapp}` } : {}),
       },
     ],
     address: {
       '@type': 'PostalAddress',
       addressCountry: SITE_COUNTRY,
     },
+    hasMerchantReturnPolicy: buildMerchantReturnPolicy(),
     foundingDate: '2024',
     areaServed: {
       '@type': 'Country',
@@ -63,8 +100,8 @@ export function buildOrganizationSchema(locale: string) {
       'https://www.tiktok.com/@remo.ma',
     ],
     knowsAbout: isAr
-      ? ['التجارة الإلكترونية', 'الإلكترونيات', 'الأزياء', 'المنزل والديكور', 'الرياضة']
-      : ['E-commerce', 'Électronique', 'Mode', 'Maison & Décoration', 'Sport'],
+      ? ['الهواتف الذكية', 'أغطية الهاتف', 'الشواحن', 'السماعات', 'الأجهزة اللوحية', 'إكسسوارات التقنية']
+      : ['Smartphones', 'Coques & Protection', 'Chargeurs', 'Audio & Écouteurs', 'Tablettes', 'Accessoires Tech'],
   };
 }
 
@@ -98,7 +135,12 @@ export function buildWebSiteSchema(locale: string) {
 }
 
 // ── LocalBusiness ─────────────────────────────────────────────────────────────
-
+/**
+ * @deprecated No longer rendered (see SiteSchemas). Remo.ma is online-only:
+ * LocalBusiness requires a street address, and a second business entity with
+ * a different @id splits the brand entity that AI engines try to resolve.
+ * Kept only for backwards compatibility with existing imports/tests.
+ */
 export function buildLocalBusinessSchema(locale: string) {
   const isAr = locale === 'ar';
   return {
@@ -131,13 +173,9 @@ export function buildLocalBusinessSchema(locale: string) {
       opens: '00:00',
       closes: '23:59',
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      reviewCount: '1240',
-      bestRating: '5',
-      worstRating: '1',
-    },
+    // aggregateRating removed — was hardcoded (4.8/1240), not from real reviews.
+    // Google penalizes fabricated aggregate ratings. Only use real WC review data
+    // (see buildProductSchema which uses actual WC aggregateRating).
   };
 }
 
@@ -178,81 +216,100 @@ export interface ProductSchemaInput {
   reviewCount?: number;
   category?: string;
   condition?: 'NewCondition' | 'UsedCondition' | 'RefurbishedCondition';
+  /** Devices named in the title → isAccessoryOrSparePartFor (see lib/geo/devices.ts) */
+  compatibleDevices?: Array<{ name: string; brand?: string }>;
 }
 
 export function buildProductSchema(input: ProductSchemaInput) {
   const {
     name, description, images, sku, brand, price,
     currency = SITE_CURRENCY, availability, url, rating, reviewCount,
-    category, condition = 'NewCondition',
+    category, condition = 'NewCondition', compatibleDevices,
   } = input;
 
+  // Validate price — Google requires a positive numeric price for Offer
+  // to be valid. WooCommerce variable products can have price=0 before
+  // variant selection; in that case we omit the price field gracefully.
+  const validPrice = typeof price === 'number' && isFinite(price) && price > 0;
+
+  // priceValidUntil: 90 days from today (Google recommends keeping this fresh)
+  const priceValidUntil = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)
+    .toISOString().split('T')[0];
+
   const offers: Record<string, unknown> = {
-    '@type': 'Offer',
-    priceCurrency: currency,
-    price: price.toString(),
-    priceValidUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
-      .toISOString().split('T')[0],
-    availability: `https://schema.org/${availability}`,
-    itemCondition: `https://schema.org/${condition}`,
+    '@type':          'Offer',
+    priceCurrency:    currency,
+    ...(validPrice ? { price: price.toFixed(2), priceValidUntil } : {}),
+    availability:     `https://schema.org/${availability}`,
+    itemCondition:    `https://schema.org/${condition}`,
     url,
     seller: { '@id': `${SITE_URL}/#organization` },
+    // Shipping: fee depends on city (see SHIPPING_ZONES in lib/geo/facts.ts,
+    // mirrored from checkout). Handling + transit add up to the city range.
     shippingDetails: {
       '@type': 'OfferShippingDetails',
       shippingRate: {
-        '@type': 'MonetaryAmount',
-        value: '0',
-        currency: 'MAD',
+        '@type':    'MonetaryAmount',
+        value:      String(SHIPPING_FEE_MIN),   // cheapest zone (Rabat/Salé/Témara)
+        currency:   SITE_CURRENCY,
+        maxValue:   String(SHIPPING_FEE_MAX),   // all other cities
       },
       deliveryTime: {
         '@type': 'ShippingDeliveryTime',
         handlingTime: {
-          '@type': 'QuantitativeValue',
-          minValue: 1,
-          maxValue: 2,
-          unitCode: 'DAY',
+          '@type':    'QuantitativeValue',
+          minValue:   0,
+          maxValue:   HANDLING_DAYS_MAX,
+          unitCode:   'DAY',
         },
         transitTime: {
-          '@type': 'QuantitativeValue',
-          minValue: 1,
-          maxValue: 5,
-          unitCode: 'DAY',
+          '@type':    'QuantitativeValue',
+          minValue:   DELIVERY_DAYS_MIN,
+          maxValue:   Math.max(DELIVERY_DAYS_MIN, DELIVERY_DAYS_MAX - HANDLING_DAYS_MAX),
+          unitCode:   'DAY',
         },
       },
       shippingDestination: {
-        '@type': 'DefinedRegion',
-        addressCountry: 'MA',
+        '@type':          'DefinedRegion',
+        addressCountry:   SITE_COUNTRY,
       },
     },
-    hasMerchantReturnPolicy: {
-      '@type': 'MerchantReturnPolicy',
-      applicableCountry: 'MA',
-      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
-      merchantReturnDays: 14,
-      returnMethod: 'https://schema.org/ReturnByMail',
-    },
+    hasMerchantReturnPolicy: buildMerchantReturnPolicy(),
   };
 
   const schema: Record<string, unknown> = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
+    '@context':   'https://schema.org',
+    '@type':      'Product',
+    '@id':        `${url}#product`,
     name,
-    description: description.replace(/<[^>]+>/g, '').slice(0, 500),
-    image: images,
+    description:  description.replace(/<[^>]+>/g, '').slice(0, 500),
+    image:        images.length ? images : undefined,
     offers,
   };
 
-  if (sku)      schema.sku = sku;
-  if (brand)    schema.brand = { '@type': 'Brand', name: brand };
+  if (sku)      schema.sku      = sku;
+  if (brand)    schema.brand    = { '@type': 'Brand', name: brand };
   if (category) schema.category = category;
 
-  if (rating && reviewCount && reviewCount >= 3) {
+  // Device fit — isAccessoryOrSparePartFor is the schema.org property for
+  // "this accessory is for that product" (compatibleWith is not a Product
+  // property). Only pass devices named explicitly in the product title.
+  if (compatibleDevices && compatibleDevices.length > 0) {
+    schema.isAccessoryOrSparePartFor = compatibleDevices.map(d => ({
+      '@type': 'Product',
+      name:    d.name,
+      ...(d.brand ? { brand: { '@type': 'Brand', name: d.brand } } : {}),
+    }));
+  }
+
+  // aggregateRating: relaxed to ≥ 1 review (Google accepts any positive count)
+  if (rating && reviewCount && reviewCount >= 1) {
     schema.aggregateRating = {
-      '@type': 'AggregateRating',
-      ratingValue: rating.toFixed(1),
-      reviewCount,
-      bestRating: '5',
-      worstRating: '1',
+      '@type':       'AggregateRating',
+      ratingValue:   rating.toFixed(1),
+      reviewCount:   reviewCount,
+      bestRating:    '5',
+      worstRating:   '1',
     };
   }
 
@@ -324,10 +381,11 @@ export interface FAQEntry {
   answer: string;
 }
 
-export function buildFAQSchema(entries: FAQEntry[]) {
+export function buildFAQSchema(entries: FAQEntry[], locale: string = 'fr') {
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
+    'inLanguage': locale === 'ar' ? 'ar' : 'fr',
     mainEntity: entries.map((e) => ({
       '@type': 'Question',
       name: e.question,
@@ -341,54 +399,12 @@ export function buildFAQSchema(entries: FAQEntry[]) {
 
 // ── Homepage FAQ entries ──────────────────────────────────────────────────────
 
+/**
+ * Homepage FAQ — delegated to lib/geo/faq.ts, the same source the visible
+ * FAQSection renders, so markup and on-page text are always identical.
+ */
 export function getHomepageFAQ(locale: string): FAQEntry[] {
-  const isAr = locale === 'ar';
-  if (isAr) {
-    return [
-      {
-        question: 'هل يمكنني الدفع عند الاستلام؟',
-        answer: 'نعم، نقدم خدمة الدفع عند الاستلام في جميع أنحاء المغرب. يمكنك الطلب والدفع عند وصول الطرد.',
-      },
-      {
-        question: 'ما هي مدة التوصيل في المغرب؟',
-        answer: 'التوصيل يستغرق عادةً من 24 إلى 72 ساعة حسب مدينتك. الرباط والدار البيضاء وطنجة تستفيد من التوصيل السريع.',
-      },
-      {
-        question: 'هل المنتجات أصلية ومضمونة؟',
-        answer: 'نعم، جميع منتجاتنا أصلية 100٪ ومضمونة. نقدم ضمان الجودة وسياسة إرجاع واضحة خلال 14 يوماً.',
-      },
-      {
-        question: 'كيف يمكنني تتبع طلبي؟',
-        answer: 'بمجرد شحن طلبك، ستتلقى رسالة نصية أو بريداً إلكترونياً مع رقم التتبع للمتابعة في الوقت الفعلي.',
-      },
-      {
-        question: 'ما هي طرق الدفع المقبولة؟',
-        answer: 'نقبل الدفع عند الاستلام، البطاقة البنكية (CMI)، وبطاقات Visa وMastercard المحلية والدولية.',
-      },
-    ];
-  }
-  return [
-    {
-      question: 'Puis-je payer à la livraison ?',
-      answer: 'Oui, nous proposons le paiement à la livraison (cash on delivery) dans tout le Maroc. Commandez maintenant et payez à la réception de votre colis.',
-    },
-    {
-      question: 'Quel est le délai de livraison au Maroc ?',
-      answer: 'La livraison prend généralement 24 à 72 heures selon votre ville. Rabat, Casablanca et Tanger bénéficient de la livraison express.',
-    },
-    {
-      question: 'Les produits sont-ils garantis et authentiques ?',
-      answer: 'Oui, tous nos produits sont 100% authentiques et garantis. Nous offrons une garantie qualité et une politique de retour claire sous 7 jours.',
-    },
-    {
-      question: 'Comment suivre ma commande ?',
-      answer: "Dès l'expédition de votre commande, vous recevrez un SMS ou email avec un numéro de suivi pour un tracking en temps réel.",
-    },
-    {
-      question: 'Quels moyens de paiement acceptez-vous ?',
-      answer: 'Nous acceptons le paiement à la livraison, la carte bancaire (CMI), et les cartes Visa/Mastercard locales et internationales.',
-    },
-  ];
+  return getStoreFAQ(locale);
 }
 
 // ── WebPage (homepage) ────────────────────────────────────────────────────────
@@ -404,34 +420,58 @@ export function buildWebPageSchema(locale: string) {
     name: isAr
       ? 'ريمو.ما — تسوق أونلاين في المغرب'
       : 'Remo.ma — E-commerce Maroc | Meilleurs prix, livraison rapide',
+    // Must match the Organization entity (tech & mobile accessories only)
     description: isAr
-      ? 'اكتشف آلاف المنتجات بأفضل الأسعار في المغرب. إلكترونيات، ملابس، منزل وأكثر. دفع عند الاستلام.'
-      : 'Découvrez des milliers de produits aux meilleurs prix au Maroc. Électronique, mode, maison et plus. Paiement à la livraison disponible.',
+      ? 'أغطية، شواحن، سماعات وهواتف ذكية (سامسونج، آبل، شاومي) بأفضل الأسعار في المغرب. الدفع عند الاستلام.'
+      : 'Coques, chargeurs, écouteurs et smartphones (Samsung, Apple, Xiaomi) aux meilleurs prix au Maroc. Paiement à la livraison.',
     inLanguage: isAr ? 'ar' : 'fr',
     isPartOf: { '@id': `${SITE_URL}/#website` },
     about: { '@id': `${SITE_URL}/#organization` },
     dateModified: new Date().toISOString().split('T')[0],
     speakable: {
       '@type': 'SpeakableSpecification',
-      // Selectors that match actual DOM elements in HeroSection, BrandStatement, SectionHeader
-      cssSelector: [
-        'h1',
-        'h2',
-        '[data-speakable]',
-        '#brand-manifesto',
-        '#hero-headline',
-      ],
+      cssSelector: ['h1', '[data-speakable]'],
     },
-    breadcrumb: {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: isAr ? 'الرئيسية' : 'Accueil',
-          item: url,
-        },
-      ],
-    },
+  };
+}
+
+// ── ItemPage (product detail page) ────────────────────────────────────────────
+// Connects the page to its Product (@id `${url}#product`) and exposes the
+// real WooCommerce modification date — an honest freshness signal for
+// AI engines (never "today" by default).
+
+export interface ItemPageSchemaInput {
+  url:            string;
+  name:           string;
+  locale:         string;
+  datePublished?: string;
+  dateModified?:  string;
+  imageUrl?:      string;
+}
+
+function toIsoDate(value?: string): string | undefined {
+  if (!value) return undefined;
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+export function buildItemPageSchema(input: ItemPageSchemaInput) {
+  const published = toIsoDate(input.datePublished);
+  const modified  = toIsoDate(input.dateModified);
+  return {
+    '@context':  'https://schema.org',
+    '@type':     'ItemPage',
+    '@id':       `${input.url}#webpage`,
+    url:         input.url,
+    name:        input.name,
+    inLanguage:  input.locale === 'ar' ? 'ar' : 'fr',
+    isPartOf:    { '@id': `${SITE_URL}/#website` },
+    mainEntity:  { '@id': `${input.url}#product` },
+    publisher:   { '@id': `${SITE_URL}/#organization` },
+    ...(published ? { datePublished: published } : {}),
+    ...(modified  ? { dateModified:  modified  } : {}),
+    ...(input.imageUrl
+      ? { primaryImageOfPage: { '@type': 'ImageObject', url: input.imageUrl } }
+      : {}),
   };
 }

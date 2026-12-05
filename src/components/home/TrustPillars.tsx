@@ -10,6 +10,7 @@ import { Truck, Banknote, RotateCcw, Headphones } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { LucideIcon } from 'lucide-react';
 import { getLocale } from 'next-intl/server';
+import { SectionShell } from '@/components/ui/commerce';
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -59,10 +60,12 @@ export default async function TrustPillars() {
   const isRTL  = locale === 'ar';
 
   return (
-    <section
+    <SectionShell
+      tier="base"
+      bg="white"
       dir={isRTL ? 'rtl' : 'ltr'}
-      aria-label={isRTL ? 'لماذا تختار Remo.ma' : 'Pourquoi choisir Remo.ma'}
-      className="section-remo relative bg-white"
+      label={isRTL ? 'لماذا تختار Remo.ma' : 'Pourquoi choisir Remo.ma'}
+      className="relative"
     >
       <div
         aria-hidden="true"
@@ -73,20 +76,18 @@ export default async function TrustPillars() {
         }}
       />
 
-      <div className="container-remo">
-        <ul
-          role="list"
-          className={cn(
-            'grid grid-cols-2 gap-3 sm:gap-4',
-            'lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[var(--color-surface-border)]',
-          )}
-        >
-          {PILLARS.map((pillar, i) => (
-            <PillarCard key={pillar.titleFr} pillar={pillar} isRTL={isRTL} index={i} />
-          ))}
-        </ul>
-      </div>
-    </section>
+      <ul
+        role="list"
+        className={cn(
+          'grid grid-cols-2 gap-3 sm:gap-4',
+          'lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[var(--color-surface-border)]',
+        )}
+      >
+        {PILLARS.map((pillar, i) => (
+          <PillarCard key={pillar.titleFr} pillar={pillar} isRTL={isRTL} index={i} />
+        ))}
+      </ul>
+    </SectionShell>
   );
 }
 
@@ -100,13 +101,14 @@ function PillarCard({ pillar, isRTL, index }: { pillar: Pillar; isRTL: boolean; 
       className={cn(
         'group relative list-none',
         'flex flex-col p-5 sm:p-6',
-        'rounded-[16px] border border-[var(--color-surface-border)] bg-white',
+        'rounded-[var(--radius-lg)] border border-[var(--color-surface-border)] bg-white',
         'transition-colors duration-300',
         'lg:rounded-none lg:border-0',
         'lg:px-10 xl:px-14 lg:py-11',
         'lg:hover:bg-[var(--color-surface-warm)]',
         // CSS reveal animation — staggered via inline delay
-        'opacity-0 animate-[trustReveal_0.55s_cubic-bezier(0.21,0.47,0.32,0.98)_forwards]',
+        // motion-safe: prefix ensures items are visible when Reduce Motion is on
+        'motion-safe:opacity-0 motion-safe:animate-[trustReveal_0.55s_cubic-bezier(0.21,0.47,0.32,0.98)_forwards]',
       )}
       style={{ animationDelay: `${index * 90}ms` }}
     >

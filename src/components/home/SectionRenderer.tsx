@@ -1,8 +1,5 @@
 /**
  * SectionRenderer -- Renders any HomepageSection from config.
- *
- * Server component: receives pre-fetched data from page.tsx,
- * switches on section.type, renders the correct component.
  */
 import {
   HeroSection,
@@ -22,28 +19,33 @@ import {
   CollectionStory,
   FAQSection,
 } from '@/components/home';
+import SubcategoriesStrip        from '@/components/home/SubcategoriesStrip';
+import SubcategoryColorCards      from '@/components/home/SubcategoryColorCards';
+import MobileTrustStrip    from '@/components/mobile/MobileTrustStrip';
 import type { HomepageSection } from '@/config/homepage.config';
 import type { HomepageData }    from '@/lib/homepage.server';
 import type { Product }         from '@/types';
 import dynamic from 'next/dynamic';
 import LiveOrdersFeedWrapper from './LiveOrdersFeedWrapper';
+import BrandsRail            from './BrandsRail';
 
 const SocialProofSection = dynamic(
-  () => import('@/components/home/SocialProofSection'),
-  { loading: () => <div className="section-remo bg-white" aria-hidden="true" />, ssr: true }
+  () => import('@/components/home/SocialProofSection')
 );
 
 const ReviewsSection = dynamic(
-  () => import('@/components/home/ReviewsSection'),
-  { loading: () => <div className="bg-[var(--color-surface-warm)] py-16" aria-hidden="true" />, ssr: true }
+  () => import('@/components/home/ReviewsSection')
 );
+
+// Deferred hydration for below-fold heavy components
+import ViewportReveal from '@/components/ui/ViewportReveal';
 
 interface SectionRendererProps {
   section:        HomepageSection;
   data:           HomepageData;
   locale:         string;
   trendingIds:    string[];
-  viewerCountMap: Record<string, number>;
+  viewerCountMap?: Record<string, number>;
 }
 
 function firstWithImage(products: Product[]): Product | null {
@@ -58,7 +60,7 @@ function defaultHref(source: string): string {
   if (source === 'best-sellers')      return '/meilleures-ventes';
   if (source === 'new-arrivals')       return '/nouveautes';
   if (source === 'on-sale')            return '/promotions';
-  if (source.startsWith('category:'))  return `/${source.slice('category:'.length)}`;
+  if (source.startsWith('category:'))  return '/' + source.slice('category:'.length);
   return '/';
 }
 
@@ -72,10 +74,24 @@ export default function SectionRenderer({
 
   if (section.enabled === false) return null;
 
-  if (section.type === 'hero')         return <HeroSection />;
+  if (section.type === 'hero') return (
+    <>
+      <HeroSection />
+      <MobileTrustStrip dividers />
+    </>
+  );
+
   if (section.type === 'trust-bar')    return <TrustPillars />;
-  if (section.type === 'social-proof') return <SocialProofSection />;
+  if (section.type === 'social-proof') return (
+    <ViewportReveal placeholderHeight="520px" rootMargin="400px">
+      <SocialProofSection />
+    </ViewportReveal>
+  );
   if (section.type === 'stats')        return <DarkInterstitial locale={locale} />;
+
+  if (section.type === 'brands') {
+    return <BrandsRail locale={locale} />;
+  }
 
   if (section.type === 'categories') {
     if (!data.categories.length) return null;
@@ -96,7 +112,7 @@ export default function SectionRenderer({
   if (section.type === 'product-grid') {
     const products = data.productsMap[section.source] ?? [];
     if (!products.length) return null;
-    const href = `/${locale}${section.href ?? defaultHref(section.source)}`;
+    const href = '/' + locale + (section.href ?? defaultHref(section.source));
 
     if (section.layoutVariant === 'ranked-grid') {
       return (
@@ -145,9 +161,19 @@ export default function SectionRenderer({
   }
 
   if (section.type === 'featured-product') {
-    const products = data.productsMap[section.source] ?? [];
-    const product  = firstWithImage(products);
+    // Fallback chain: configured source -> best-sellers -> new-arrivals
+    // Guarantees the editorial section never renders empty.
+    // best-sellers is always pre-fetched (registered by the ranked grid section),
+    // so the fallback costs zero extra API calls.
+    const primary   = data.productsMap[section.source] ?? [];
+    const fallback1 = data.productsMap['best-sellers'] ?? [];
+    const fallback2 = data.productsMap['new-arrivals'] ?? [];
+    const resolved  = primary.length > 0 ? primary : fallback1.length > 0 ? fallback1 : fallback2;
+    const product   = firstWithImage(resolved);
     if (!product) return null;
+    if (process.env.NODE_ENV === 'development' && primary.length === 0) {
+      console.info('[SectionRenderer] featured-product: source empty — using fallback');
+    }
 
     const nameFr = (product.name.fr || '').slice(0, 60);
     const nameAr = (product.name.ar || '').slice(0, 60);
@@ -157,12 +183,12 @@ export default function SectionRenderer({
         locale={locale}
         titleFr={section.titleFr ?? 'Notre selection du moment'}
         titleAr={section.titleAr ?? 'اختيارنا للحظة الراهنة'}
-        subFr={`${nameFr}${nameFr.length === 60 ? '...' : ''} - Le meilleur rapport qualite-prix.`}
-        subAr={`${nameAr}${nameAr.length === 60 ? '...' : ''} - افضل قيمة في السوق المغربي.`}
+        subFr={nameFr + (nameFr.length === 60 ? '...' : '') + ' - Le meilleur rapport qualite-prix.'}
+        subAr={nameAr + (nameAr.length === 60 ? '...' : '') + ' - افضل قيمة في السوق المغربي.'}
         tagFr={section.tagFr ?? 'Coup de coeur Remo'}
         tagAr={section.tagAr ?? 'اختيار ريمو'}
         product={product}
-        accentColor={section.accentColor ?? '#E63946'}
+        accentColor={section.accentColor ?? 'var(--color-primary)'}
       />
     );
   }
@@ -172,7 +198,7 @@ export default function SectionRenderer({
       .filter((p: Product) => !!p.images[0]?.url)
       .slice(0, 3);
     if (products.length < 3) return null;
-    const href = `/${locale}${section.href ?? defaultHref(section.source)}`;
+    const href = '/' + locale + (section.href ?? defaultHref(section.source));
     return (
       <CuratedCollection
         locale={locale}
@@ -200,13 +226,17 @@ export default function SectionRenderer({
   }
 
   if (section.type === 'reviews') {
-    return <ReviewsSection locale={locale} />;
+    return (
+      <ViewportReveal placeholderHeight="480px" rootMargin="400px">
+        <ReviewsSection locale={locale} />
+      </ViewportReveal>
+    );
   }
 
   if (section.type === 'ecosystem') {
     const products = withImages(data.productsMap[section.source] ?? [], 4);
     if (products.length < 2) return null;
-    const href = `/${locale}${section.href ?? defaultHref(section.source)}`;
+    const href = '/' + locale + (section.href ?? defaultHref(section.source));
     return (
       <EcosystemBanner
         locale={locale}
@@ -218,7 +248,7 @@ export default function SectionRenderer({
         tagAr={section.tagAr ?? ''}
         href={href}
         products={products}
-        accentColor={section.accentColor ?? '#E63946'}
+        accentColor={section.accentColor ?? 'var(--color-primary)'}
       />
     );
   }
@@ -267,6 +297,34 @@ export default function SectionRenderer({
         subFr={section.subFr}
         subAr={section.subAr}
         panels={section.panels}
+      />
+    );
+  }
+
+  if (section.type === 'subcategory-cards') {
+    return (
+      <SubcategoryColorCards
+        locale={locale}
+        titleFr={section.titleFr}
+        titleAr={section.titleAr}
+        subFr={section.subFr}
+        subAr={section.subAr}
+        cards={section.cards}
+      />
+    );
+  }
+
+  if (section.type === 'subcategories-strip') {
+    const subcategories = data.subcategoriesMap?.[section.categorySlug] ?? [];
+    if (!subcategories.length) return null;
+    return (
+      <SubcategoriesStrip
+        locale={locale}
+        titleFr={section.titleFr}
+        titleAr={section.titleAr}
+        subFr={section.subFr}
+        subAr={section.subAr}
+        subcategories={subcategories}
       />
     );
   }

@@ -15,6 +15,7 @@ import {
   getHomepageFAQ,
   SITE_URL,
 } from '@/lib/seo/schemas';
+import { deliverySentence, paymentSentence } from '@/lib/geo/facts';
 
 interface HomepageSchemasProps {
   locale: string;
@@ -24,7 +25,7 @@ export default function HomepageSchemas({ locale }: HomepageSchemasProps) {
   const isAr       = locale === 'ar';
   const faqEntries = getHomepageFAQ(locale);
   const webpage    = buildWebPageSchema(locale);
-  const faq        = buildFAQSchema(faqEntries);
+  const faq        = buildFAQSchema(faqEntries, locale);
 
   const graph = {
     '@context': 'https://schema.org',
@@ -43,14 +44,14 @@ export default function HomepageSchemas({ locale }: HomepageSchemasProps) {
           ? [
               { '@type': 'HowToStep', position: 1, name: 'اختر منتجاتك',    text: 'تصفح الكتالوج وأضف المنتجات إلى سلة الشراء' },
               { '@type': 'HowToStep', position: 2, name: 'أدخل بياناتك',    text: 'أدخل اسمك، عنوانك ورقم هاتفك' },
-              { '@type': 'HowToStep', position: 3, name: 'اختر طريقة الدفع', text: 'ادفع عند الاستلام أو بالبطاقة البنكية' },
-              { '@type': 'HowToStep', position: 4, name: 'استقبل طلبك',     text: 'يصلك طلبك خلال 24 إلى 72 ساعة في جميع أنحاء المغرب' },
+              { '@type': 'HowToStep', position: 3, name: 'اختر طريقة الدفع', text: paymentSentence('ar') },
+              { '@type': 'HowToStep', position: 4, name: 'استقبل طلبك',     text: deliverySentence('ar') },
             ]
           : [
               { '@type': 'HowToStep', position: 1, name: 'Choisissez vos produits',   text: 'Parcourez le catalogue et ajoutez des articles au panier' },
               { '@type': 'HowToStep', position: 2, name: 'Renseignez vos coordonnées', text: 'Entrez votre nom, adresse de livraison et téléphone' },
-              { '@type': 'HowToStep', position: 3, name: 'Choisissez le paiement',     text: 'Paiement à la livraison ou par carte bancaire' },
-              { '@type': 'HowToStep', position: 4, name: 'Recevez votre commande',     text: 'Livraison en 24 à 72h partout au Maroc' },
+              { '@type': 'HowToStep', position: 3, name: 'Choisissez le paiement',     text: paymentSentence('fr') },
+              { '@type': 'HowToStep', position: 4, name: 'Recevez votre commande',     text: deliverySentence('fr') },
             ],
       },
     ],

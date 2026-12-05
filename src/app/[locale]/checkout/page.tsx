@@ -1,17 +1,10 @@
 'use client';
 
 /**
- * Checkout Page — /[locale]/checkout
+ * Checkout Page — Remo.ma Premium
  *
- * UX principles:
- *  - Single-page form (no multi-step wizard) → less friction on mobile
- *  - COD (cash on delivery) as primary payment — default selected
- *  - Sticky order summary on desktop, collapsed below form on mobile
- *  - Real-time form validation with inline error messages
- *  - Moroccan phone number validation (06/07 format)
- *  - Moroccan city/region selector (pre-populated)
- *  - Free shipping incentive carried from cart
- *  - After submit → redirect to /order-confirmation?id=ORDER_ID
+ * Design aligned with Remo.ma design system.
+ * Shipping cost is dynamic per city zone (not flat).
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
@@ -19,283 +12,307 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  ArrowLeft,
-  Truck,
-  ShieldCheck,
-  CreditCard,
-  Banknote,
-  ChevronDown,
-  ChevronUp,
-  Package,
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  MapPin,
-  Phone,
-  User,
-  Mail,
-  FileText,
+  ArrowLeft, Truck, ShieldCheck, CreditCard, Banknote,
+  ChevronDown, Package, AlertCircle, Loader2,
+  Phone, User, Mail, FileText, Tag, X,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 import type { CartItem } from '@/types';
 import type { CheckoutPayload } from '@/app/api/orders/route';
+import { SHIPPING_FEE_BY_CITY } from '@/lib/geo/facts';
 
-// ─── Moroccan Regions + Cities ────────────────────────────────────────────────
+// ─── Shipping Zones — Prix exacts depuis WooCommerce ─────────────────────────
+//
+// Zone 10 DH : Salé, Rabat, Skhirat-Témara
+// Zone 15 DH : Kénitra, Khemisset
+// Zone 25 DH : Fès, Meknès, Marrakech, Agadir, Tanger, Tétouan, Essaouira...
+// Zone 29 DH : Casablanca, Settat, Mohammedia, Berrechid, Médiouna, Nouaceur...
+// Zone 30 DH : Toutes les autres villes (défaut)
+
+// Single source of truth: lib/geo/facts.ts (also feeds JSON-LD, llms.txt and
+// the delivery FAQ, so AI answers always quote the fee checkout charges).
+const SHIPPING_ZONES: Readonly<Record<string, number>> = SHIPPING_FEE_BY_CITY;
+
+// Pas de livraison gratuite — chaque ville paie selon sa zone
+function getShippingCost(city: string): number {
+  return SHIPPING_ZONES[city] ?? 30; // 30 DH par défaut pour toute ville non listée
+}
+
+function getZoneLabel(city: string): string {
+  const cost = getShippingCost(city);
+  if (cost <= 10) return 'Livraison express';
+  if (cost <= 15) return 'Livraison rapide';
+  if (cost <= 25) return 'Livraison standard';
+  if (cost <= 29) return 'Livraison Casablanca';
+  return 'Livraison nationale';
+}
+
+// ─── Regions + Cities ─────────────────────────────────────────────────────────
 
 const MOROCCAN_REGIONS: Record<string, string[]> = {
-  'Casablanca-Settat': ['Casablanca', 'Mohammedia', 'Settat', 'Berrechid', 'Benslimane', 'Médiouna', 'Nouaceur'],
-  'Rabat-Salé-Kénitra': ['Rabat', 'Salé', 'Kénitra', 'Skhirate', 'Témara', 'Sidi Kacem'],
-  'Marrakech-Safi': ['Marrakech', 'Safi', 'El Kelaa des Sraghna', 'Essaouira', 'Chichaoua'],
-  'Fès-Meknès': ['Fès', 'Meknès', 'Taza', 'Ifrane', 'Sefrou', 'Moulay Yacoub'],
-  'Tanger-Tétouan-Al Hoceïma': ['Tanger', 'Tétouan', 'Al Hoceïma', 'Chefchaouen', 'Larache', 'Assilah'],
-  'Souss-Massa': ['Agadir', 'Tiznit', 'Taroudant', 'Inezgane-Aït Melloul', 'Chtouka-Aït Baha'],
-  'Oriental': ['Oujda', 'Nador', 'Berkane', 'Taourirt', 'Driouch'],
-  'Béni Mellal-Khénifra': ['Béni Mellal', 'Khénifra', 'Azilal', 'Fquih Ben Salah'],
-  'Drâa-Tafilalet': ['Errachidia', 'Ouarzazate', 'Zagora', 'Tinghir'],
-  'Guelmim-Oued Noun': ['Guelmim', 'Sidi Ifni', 'Tan-Tan'],
-  'Laâyoune-Sakia El Hamra': ['Laâyoune', 'Boujdour', 'Es-Semara'],
-  'Dakhla-Oued Ed-Dahab': ['Dakhla', 'Aousserd'],
+  'Casablanca-Settat':           ['Casablanca', 'Mohammedia', 'Settat', 'Berrechid', 'Benslimane', 'Médiouna', 'Nouaceur', 'El Jadida', 'Sidi Bennour', 'Rehamna', 'Ben Guerir', 'Youssoufia'],
+  'Rabat-Salé-Kénitra':          ['Rabat', 'Salé', 'Témara', 'Skhirate', 'Kénitra', 'Khemisset', 'Sidi Kacem', 'Sidi Slimane'],
+  'Marrakech-Safi':              ['Marrakech', 'Safi', 'El Kelaa des Sraghna', 'Essaouira', 'Chichaoua'],
+  'Fès-Meknès':                  ['Fès', 'Meknès', 'Taza', 'Taounate', 'Ifrane', 'Sefrou', 'Moulay Yacoub', 'Midelt'],
+  'Tanger-Tétouan-Al Hoceïma':  ['Tanger', 'Tétouan', 'Al Hoceïma', 'Chefchaouen', 'Larache', 'Assilah', 'Fahs-Beni Makada', 'Fnideq', "M'diq"],
+  'Souss-Massa':                 ['Agadir', 'Tiznit', 'Taroudant', 'Inezgane-Aït Melloul', 'Chtouka-Aït Baha', 'Sidi Ifni'],
+  'Oriental':                    ['Oujda', 'Nador', 'Berkane', 'Taourirt', 'Driouch'],
+  'Béni Mellal-Khénifra':        ['Béni Mellal', 'Khénifra', 'Azilal', 'Fquih Ben Salah'],
+  'Drâa-Tafilalet':              ['Errachidia', 'Ouarzazate', 'Zagora', 'Tinghir'],
+  'Guelmim-Oued Noun':           ['Guelmim', 'Sidi Ifni', 'Tan-Tan', 'Assa-Zag', 'Tarfaya'],
+  'Laâyoune-Sakia El Hamra':     ['Laâyoune', 'Boujdour', 'Es-Semara'],
+  'Dakhla-Oued Ed-Dahab':        ['Dakhla', 'Aousserd'],
 };
 
-const ALL_REGIONS = Object.keys(MOROCCAN_REGIONS);
-
-// ─── Form types ───────────────────────────────────────────────────────────────
+// ─── Form ─────────────────────────────────────────────────────────────────────
 
 interface FormValues {
-  fullName: string;
-  phone: string;
-  email: string;
-  addressLine1: string;
-  addressLine2: string;
-  city: string;
-  region: string;
-  postalCode: string;
-  paymentMethod: 'cod' | 'card';
-  notes: string;
+  fullName: string; phone: string; email: string;
+  addressLine1: string; addressLine2: string;
+  city: string; region: string; postalCode: string;
+  paymentMethod: 'cod' | 'card'; notes: string;
 }
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
 
 const INITIAL_FORM: FormValues = {
-  fullName:     '',
-  phone:        '',
-  email:        '',
-  addressLine1: '',
-  addressLine2: '',
-  city:         '',
-  region:       '',
-  postalCode:   '',
-  paymentMethod: 'cod',
-  notes:        '',
+  fullName: '', phone: '', email: '',
+  addressLine1: '', addressLine2: '',
+  city: '', region: '', postalCode: '',
+  paymentMethod: 'cod', notes: '',
 };
 
-const SHIPPING_THRESHOLD = 500;
-const SHIPPING_COST      = 39;
-
-// ─── Validation ───────────────────────────────────────────────────────────────
-
-function validateForm(values: FormValues): FormErrors {
-  const errors: FormErrors = {};
-
-  if (!values.fullName.trim()) {
-    errors.fullName = 'Veuillez saisir votre nom complet';
-  } else if (values.fullName.trim().split(/\s+/).length < 2) {
-    errors.fullName = 'Veuillez saisir votre prénom et nom';
-  }
-
-  const phone = values.phone.replace(/[\s\-\.]/g, '');
-  if (!phone) {
-    errors.phone = 'Veuillez saisir votre numéro de téléphone';
-  } else if (!/^(\+212|00212|0)[67]\d{8}$/.test(phone)) {
-    errors.phone = 'Numéro invalide (ex: 06 XX XX XX XX)';
-  }
-
-  if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) {
-    errors.email = 'Adresse email invalide';
-  }
-
-  if (!values.addressLine1.trim()) {
-    errors.addressLine1 = 'Veuillez saisir votre adresse';
-  }
-
-  if (!values.city) {
-    errors.city = 'Veuillez sélectionner votre ville';
-  }
-
-  if (!values.region) {
-    errors.region = 'Veuillez sélectionner votre région';
-  }
-
-  return errors;
+function validateForm(v: FormValues): FormErrors {
+  const e: FormErrors = {};
+  if (!v.fullName.trim()) e.fullName = 'Nom complet requis';
+  else if (v.fullName.trim().split(/\s+/).length < 2) e.fullName = 'Prénom et nom requis';
+  const phone = v.phone.replace(/[\s\-\.]/g, '');
+  if (!phone) e.phone = 'Numéro requis';
+  else if (!/^(\+212|00212|0)[67]\d{8}$/.test(phone)) e.phone = 'Format invalide (ex: 06 XX XX XX XX)';
+  if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Email invalide';
+  if (!v.addressLine1.trim()) e.addressLine1 = 'Adresse requise';
+  if (!v.city) e.city = 'Ville requise';
+  if (!v.region) e.region = 'Région requise';
+  return e;
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+// ─── UI primitives ────────────────────────────────────────────────────────────
 
-function FieldLabel({ htmlFor, children, required }: { htmlFor: string; children: React.ReactNode; required?: boolean }) {
-  return (
-    <label htmlFor={htmlFor} className="block text-sm font-medium text-gray-700 mb-1.5">
-      {children}
-      {required && <span className="text-red-500 ml-1">*</span>}
-    </label>
-  );
-}
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <p className="mt-1.5 flex items-center gap-1 text-xs text-red-600">
-      <AlertCircle className="w-3.5 h-3.5 flex-none" />
-      {message}
-    </p>
-  );
-}
-
-function InputBase({
-  className,
-  hasError,
-  ...props
-}: React.InputHTMLAttributes<HTMLInputElement> & { hasError?: boolean }) {
-  return (
-    <input
-      className={cn(
-        'w-full px-4 py-3 rounded-xl border text-sm bg-white',
-        'placeholder:text-gray-400 outline-none transition-all duration-150',
-        'focus:ring-2 focus:ring-offset-0',
-        hasError
-          ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
-          : 'border-gray-200 focus:border-blue-500 focus:ring-blue-100',
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-function SelectBase({
-  className,
-  hasError,
-  children,
-  ...props
-}: React.SelectHTMLAttributes<HTMLSelectElement> & { hasError?: boolean }) {
-  return (
-    <select
-      className={cn(
-        'w-full px-4 py-3 rounded-xl border text-sm bg-white appearance-none',
-        'outline-none transition-all duration-150 cursor-pointer',
-        'focus:ring-2 focus:ring-offset-0',
-        hasError
-          ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
-          : 'border-gray-200 focus:border-blue-500 focus:ring-blue-100',
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </select>
-  );
-}
-
-// ─── Order Summary (sidebar / mobile collapse) ────────────────────────────────
-
-function OrderSummary({
-  items,
-  subtotal,
-  shippingCost,
-  discount,
-  total,
-  couponCode,
+function InputField({
+  id, label, required, hint, icon: Icon, error, touched, children,
+  ...inputProps
 }: {
-  items: CartItem[];
-  subtotal: number;
-  shippingCost: number;
-  discount: number;
-  total: number;
-  couponCode?: string;
+  id: string; label: string; required?: boolean; hint?: string;
+  icon?: React.ElementType; error?: string; touched?: boolean;
+  children?: React.ReactNode;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div>
+      <label htmlFor={id} className="flex items-baseline gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)] mb-2">
+        {label}
+        {required && <span className="text-[var(--color-primary)] text-[10px]">*</span>}
+        {hint && <span className="text-[10.5px] font-normal normal-case tracking-normal text-[var(--color-text-subtle)] ml-1">{hint}</span>}
+      </label>
+      <div className="relative">
+        {Icon && (
+          <Icon size={15} strokeWidth={1.75} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-subtle)] pointer-events-none z-10" />
+        )}
+        {children ?? (
+          <input
+            id={id}
+            className={cn(
+              'w-full h-[46px] rounded-[var(--radius-md)] border bg-white text-[13.5px]',
+              'text-[var(--color-text-primary)] placeholder:text-[var(--color-text-subtle)]',
+              'outline-none transition-all duration-150',
+              'focus:ring-2 focus:ring-offset-0',
+              Icon ? 'pl-10 pr-4' : 'px-4',
+              touched && error
+                ? 'border-[var(--color-primary)/60 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)/10'
+                : 'border-[var(--color-surface-border)] focus:border-[var(--color-text-primary)] focus:ring-black/5',
+            )}
+            {...inputProps}
+          />
+        )}
+      </div>
+      {touched && error && (
+        <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-[var(--color-primary)]">
+          <AlertCircle size={12} strokeWidth={2} className="flex-none" />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SelectField({
+  id, label, required, error, touched, value, onChange, onBlur, disabled, placeholder, options,
+}: {
+  id: string; label: string; required?: boolean; error?: string; touched?: boolean;
+  value: string; onChange: (v: string) => void; onBlur?: () => void;
+  disabled?: boolean; placeholder: string; options: string[];
 }) {
   return (
+    <div>
+      <label htmlFor={id} className="flex items-baseline gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)] mb-2">
+        {label}
+        {required && <span className="text-[var(--color-primary)] text-[10px]">*</span>}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={onBlur}
+          disabled={disabled}
+          className={cn(
+            'w-full h-[46px] rounded-[var(--radius-md)] border bg-white text-[13.5px] appearance-none',
+            'text-[var(--color-text-primary)] outline-none transition-all duration-150 cursor-pointer',
+            'focus:ring-2 focus:ring-offset-0 pl-4 pr-10',
+            disabled && 'opacity-40 cursor-not-allowed',
+            touched && error
+              ? 'border-[var(--color-primary)/60 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)/10'
+              : 'border-[var(--color-surface-border)] focus:border-[var(--color-text-primary)] focus:ring-black/5',
+          )}
+        >
+          <option value="">{placeholder}</option>
+          {options.map((o) => <option key={o} value={o}>{o}</option>)}
+        </select>
+        <ChevronDown size={15} strokeWidth={1.75} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-subtle)] pointer-events-none" />
+      </div>
+      {touched && error && (
+        <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-[var(--color-primary)]">
+          <AlertCircle size={12} strokeWidth={2} className="flex-none" />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ─── Section wrapper ──────────────────────────────────────────────────────────
+
+function Section({ number, title, icon: Icon, children }: {
+  number?: number; title: string; icon?: React.ElementType; children: React.ReactNode;
+}) {
+  return (
+    <div className="bg-white rounded-[var(--radius-lg)] border border-[var(--color-surface-border)] overflow-hidden">
+      <div className="flex items-center gap-3 px-6 py-4 border-b border-[var(--color-surface-border)]">
+        {number ? (
+          <span className="w-6 h-6 rounded-full bg-[var(--color-text-primary)] text-white text-[11px] font-black flex items-center justify-center flex-none">
+            {number}
+          </span>
+        ) : Icon ? (
+          <Icon size={16} strokeWidth={1.75} className="text-[var(--color-text-muted)] flex-none" />
+        ) : null}
+        <h2 className="text-[14px] font-bold text-[var(--color-text-primary)]">{title}</h2>
+      </div>
+      <div className="p-6">{children}</div>
+    </div>
+  );
+}
+
+// ─── Order Summary ────────────────────────────────────────────────────────────
+
+function OrderSummary({
+  items, subtotal, shippingCost, discount, total, couponCode, city, onRemoveItem,
+}: {
+  items: CartItem[]; subtotal: number; shippingCost: number;
+  discount: number; total: number; couponCode?: string; city: string;
+  onRemoveItem?: (itemId: string) => void;
+}) {
+  const zoneLabel = getZoneLabel(city);
+
+  return (
     <div className="space-y-4">
-      {/* Items */}
-      <div className="divide-y divide-gray-100">
-        {items.map(item => (
-          <div key={item.id} className="flex items-center gap-3 py-3">
-            {/* Product image */}
-            <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-gray-50 flex-none border border-gray-100">
+      {/* Items list */}
+      <div className="space-y-3">
+        {items.map((item) => (
+          <div key={item.id} className="flex items-center gap-3">
+            <div className="relative w-12 h-12 rounded-[var(--radius-md)] overflow-hidden bg-[var(--color-surface-secondary)] flex-none border border-[var(--color-surface-border)]">
               {item.product.images[0] ? (
                 <Image
-                  src={item.product.images[0].url}
-                  alt={item.product.images[0].alt ?? item.product.name.fr}
-                  fill
-                  className="object-cover"
-                  sizes="56px"
-                />
+              unoptimized src={item.product.images[0].url} alt={item.product.name.fr} fill quality={60} className="object-contain p-1" sizes="48px" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <Package className="w-5 h-5 text-gray-300" />
-                </div>
+                <div className="w-full h-full flex items-center justify-center text-lg">🛍️</div>
               )}
-              {/* Quantity badge */}
-              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-gray-700 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--color-text-primary)] text-white text-[8px] font-black rounded-full flex items-center justify-center">
                 {item.quantity}
               </span>
             </div>
-
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-800 line-clamp-1">
-                {item.product.name.fr}
-              </p>
+              <p className="text-[12.5px] font-medium text-[var(--color-text-primary)] line-clamp-1">{item.product.name.fr}</p>
               {item.selectedVariants && Object.keys(item.selectedVariants).length > 0 && (
-                <p className="text-xs text-gray-400 mt-0.5">
-                  {Object.values(item.selectedVariants).join(', ')}
-                </p>
+                <p className="text-[11px] text-[var(--color-text-muted)] mt-0.5">{Object.values(item.selectedVariants).join(', ')}</p>
               )}
             </div>
-
-            <span className="text-sm font-semibold text-gray-900 flex-none">
-              {formatPrice(item.totalPrice)}
-            </span>
+            <span className="text-[13px] font-semibold text-[var(--color-text-primary)] flex-none">{formatPrice(item.totalPrice)}</span>
+            {onRemoveItem && (
+              <button
+                type="button"
+                onClick={() => onRemoveItem(item.id)}
+                className="w-7 h-7 flex items-center justify-center rounded-full flex-none text-[var(--color-text-subtle)] hover:bg-red-50 hover:text-[var(--color-primary)] transition-all duration-150"
+                title="Supprimer"
+              >
+                <X size={13} strokeWidth={2.5} />
+              </button>
+            )}
           </div>
         ))}
       </div>
 
-      {/* Totals */}
-      <div className="space-y-2.5 pt-3 border-t border-gray-100">
-        <div className="flex justify-between text-sm text-gray-600">
+      {/* Divider */}
+      <div className="border-t border-[var(--color-surface-border)] pt-4 space-y-2">
+        <div className="flex justify-between text-[12.5px] text-[var(--color-text-muted)]">
           <span>Sous-total</span>
           <span>{formatPrice(subtotal)}</span>
         </div>
 
         {discount > 0 && (
-          <div className="flex justify-between text-sm text-green-600">
-            <span>Réduction {couponCode && <span className="font-mono text-xs bg-green-50 px-1.5 py-0.5 rounded">{couponCode}</span>}</span>
-            <span>-{formatPrice(discount)}</span>
+          <div className="flex justify-between text-[12.5px] text-[var(--color-success)]">
+            <span className="flex items-center gap-1.5">
+              <Tag size={11} strokeWidth={2} />
+              Remise {couponCode && <span className="font-mono bg-[var(--color-success)/10 px-1 py-0.5 rounded text-[10px]">{couponCode}</span>}
+            </span>
+            <span>−{formatPrice(discount)}</span>
           </div>
         )}
 
-        <div className="flex justify-between text-sm text-gray-600">
-          <span>Livraison</span>
-          {shippingCost === 0 ? (
-            <span className="text-green-600 font-medium">Gratuite</span>
-          ) : (
-            <span>{formatPrice(shippingCost)}</span>
-          )}
+        <div className="flex justify-between text-[12.5px] text-[var(--color-text-muted)]">
+          <span className="flex items-center gap-1.5">
+            <Truck size={11} strokeWidth={1.75} />
+            Livraison {zoneLabel && <span className="text-[10.5px] text-[var(--color-text-subtle)]">({zoneLabel})</span>}
+          </span>
+          <span className="font-semibold">
+            {city ? formatPrice(shippingCost) : '—'}
+          </span>
         </div>
 
-        <div className="flex justify-between text-base font-bold text-gray-900 pt-2.5 border-t border-gray-200">
+        <div className="flex justify-between text-[15px] font-black text-[var(--color-text-primary)] pt-2 border-t border-[var(--color-surface-border)]">
           <span>Total</span>
-          <span className="text-blue-600">{formatPrice(total)}</span>
+          <span>{formatPrice(total)}</span>
         </div>
       </div>
 
-      {/* Trust badges */}
-      <div className="grid grid-cols-2 gap-2 pt-3 border-t border-gray-100">
+      {/* Zone info */}
+      {city && shippingCost > 0 && (
+        <div className="bg-[var(--color-info-bg)] border border-[var(--color-info-border)] rounded-[var(--radius-md)] p-3">
+          <p className="text-[11.5px] text-[var(--color-info-text)] flex items-center gap-1.5">
+            <Truck size={12} strokeWidth={1.75} className="flex-none" />
+            {zoneLabel} — <strong>{formatPrice(shippingCost)}</strong> vers {city}
+          </p>
+        </div>
+      )}
+
+      {/* Trust */}
+      <div className="flex items-center justify-center gap-4 pt-1">
         {[
-          { icon: ShieldCheck, label: 'Paiement sécurisé', color: 'text-green-600' },
-          { icon: Truck,       label: 'Livraison rapide',  color: 'text-blue-600'  },
+          { icon: ShieldCheck, label: 'Paiement sécurisé', color: 'var(--color-success)' },
+          { icon: Truck,       label: 'Livraison rapide',  color: 'var(--color-secondary-light)' },
         ].map(({ icon: Icon, label, color }) => (
-          <div key={label} className="flex items-center gap-2 bg-gray-50 rounded-lg px-2.5 py-2">
-            <Icon className={cn('w-4 h-4 flex-none', color)} />
-            <span className="text-xs text-gray-600 font-medium">{label}</span>
+          <div key={label} className="flex items-center gap-1.5">
+            <Icon size={12} strokeWidth={2} style={{ color }} />
+            <span className="text-[11px] text-[var(--color-text-muted)]">{label}</span>
           </div>
         ))}
       </div>
@@ -303,73 +320,38 @@ function OrderSummary({
   );
 }
 
-// ─── Payment Method Selector ──────────────────────────────────────────────────
+// ─── Payment Selector ─────────────────────────────────────────────────────────
 
-function PaymentSelector({
-  value,
-  onChange,
-}: {
-  value: 'cod' | 'card';
-  onChange: (method: 'cod' | 'card') => void;
-}) {
-  const options = [
-    {
-      id: 'cod' as const,
-      icon: Banknote,
-      title: 'Paiement à la livraison',
-      subtitle: 'Payez en espèces à la réception de votre commande',
-      badge: 'Recommandé',
-      badgeColor: 'bg-green-100 text-green-700',
-    },
-    {
-      id: 'card' as const,
-      icon: CreditCard,
-      title: 'Carte bancaire',
-      subtitle: 'Paiement sécurisé par carte (Visa, Mastercard, CMI)',
-      badge: null,
-      badgeColor: '',
-    },
+function PaymentSelector({ value, onChange }: { value: 'cod' | 'card'; onChange: (v: 'cod' | 'card') => void }) {
+  const opts = [
+    { id: 'cod' as const, Icon: Banknote, title: 'Paiement à la livraison', sub: 'Payez en espèces à la réception', badge: 'Recommandé' },
+    { id: 'card' as const, Icon: CreditCard, title: 'Carte bancaire', sub: 'Visa, Mastercard, CMI', badge: null },
   ];
-
   return (
-    <div className="space-y-3">
-      {options.map(opt => {
-        const Icon = opt.icon;
-        const selected = value === opt.id;
+    <div className="space-y-2.5">
+      {opts.map(({ id, Icon, title, sub, badge }) => {
+        const sel = value === id;
         return (
           <button
-            key={opt.id}
+            key={id}
             type="button"
-            onClick={() => onChange(opt.id)}
+            onClick={() => onChange(id)}
             className={cn(
-              'w-full flex items-start gap-4 p-4 rounded-xl border-2 text-left transition-all duration-150',
-              selected
-                ? 'border-blue-500 bg-blue-50/50'
-                : 'border-gray-200 bg-white hover:border-gray-300'
+              'w-full flex items-center gap-4 p-4 rounded-[var(--radius-card)] border-2 text-left transition-all duration-150 cursor-pointer',
+              sel ? 'border-[var(--color-text-primary)] bg-[var(--color-surface-muted)]' : 'border-[var(--color-surface-border)] bg-white hover:border-[var(--color-text-muted)]',
             )}
           >
-            {/* Radio dot */}
-            <div className={cn(
-              'w-5 h-5 rounded-full border-2 flex-none mt-0.5 transition-colors flex items-center justify-center',
-              selected ? 'border-blue-500' : 'border-gray-300'
-            )}>
-              {selected && <div className="w-2.5 h-2.5 rounded-full bg-blue-500" />}
+            {/* Radio */}
+            <div className={cn('w-5 h-5 rounded-full border-2 flex-none flex items-center justify-center transition-colors', sel ? 'border-[var(--color-text-primary)]' : 'border-[var(--color-surface-border)]')}>
+              {sel && <div className="w-2.5 h-2.5 rounded-full bg-[var(--color-text-primary)]" />}
             </div>
-
-            <Icon className={cn('w-5 h-5 flex-none mt-0.5', selected ? 'text-blue-600' : 'text-gray-400')} />
-
+            <Icon size={18} strokeWidth={1.75} className={sel ? 'text-[var(--color-text-primary)] flex-none' : 'text-[var(--color-text-muted)] flex-none'} />
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={cn('text-sm font-semibold', selected ? 'text-gray-900' : 'text-gray-700')}>
-                  {opt.title}
-                </span>
-                {opt.badge && (
-                  <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', opt.badgeColor)}>
-                    {opt.badge}
-                  </span>
-                )}
+              <div className="flex items-center gap-2">
+                <span className="text-[13.5px] font-semibold text-[var(--color-text-primary)]">{title}</span>
+                {badge && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--color-success)/10 text-[var(--color-success)]">{badge}</span>}
               </div>
-              <p className="text-xs text-gray-500 mt-0.5">{opt.subtitle}</p>
+              <p className="text-[11.5px] text-[var(--color-text-muted)] mt-0.5">{sub}</p>
             </div>
           </button>
         );
@@ -378,7 +360,7 @@ function PaymentSelector({
   );
 }
 
-// ─── Main Checkout Page ───────────────────────────────────────────────────────
+// ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function CheckoutPage() {
   const params = useParams<{ locale: string }>();
@@ -386,529 +368,306 @@ export default function CheckoutPage() {
   const isRTL  = locale === 'ar';
   const router = useRouter();
 
-  const { items, subtotal, shippingCost, discount, total, couponCode, clearCart } = useCartStore();
+  const { items, couponCode, clearCart, removeItem } = useCartStore();
 
-  const [form, setForm]           = useState<FormValues>(INITIAL_FORM);
-  const [errors, setErrors]       = useState<FormErrors>({});
-  const [touched, setTouched]     = useState<Partial<Record<keyof FormValues, boolean>>>({});
-  const [submitting, setSubmitting] = useState(false);
+  const [form, setForm]             = useState<FormValues>(INITIAL_FORM);
+  const [errors, setErrors]         = useState<FormErrors>({});
+  const [touched, setTouched]       = useState<Partial<Record<keyof FormValues, boolean>>>({});
+  const [submitting, setSubmitting]   = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [summaryOpen, setSummaryOpen] = useState(false); // mobile order summary toggle
+  const [mounted, setMounted]         = useState(false);
+  const [orderPlaced, setOrderPlaced] = useState(false); // prevents cart-empty redirect after order
   const firstErrorRef = useRef<HTMLDivElement>(null);
 
-  // Redirect to cart if cart is empty
-  useEffect(() => {
-    if (items.length === 0) {
-      router.replace(`/${locale}/cart`);
-    }
-  }, [items.length, locale, router]);
+  // Wait for Zustand hydration before computing totals
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setMounted(true); }, []);
 
-  // Update city options when region changes
+  // Compute subtotal directly from items — bypass Zustand partialize hydration issue
+  // (store's subtotal stays 0 after page reload since it's not in partialize)
+  const computedSubtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
+  const computedDiscount = couponCode === 'REMO10' ? Math.round(computedSubtotal * 0.1) : 0;
+
+  // Only show totals after Zustand hydration (prevents SSR mismatch)
+  // shippingCost is 0 until user selects a city — avoids showing default 30 DH prematurely
+  const shippingCost = (mounted && form.city) ? getShippingCost(form.city) : 0;
+  const realSubtotal = mounted ? computedSubtotal : 0;
+  const realDiscount = mounted ? computedDiscount : 0;
+  const total        = realSubtotal + shippingCost - realDiscount;
+
+  // Redirect to cart if empty — but NOT after a successful order (orderPlaced flag)
+  useEffect(() => {
+    if (mounted && items.length === 0 && !orderPlaced) router.replace(`/${locale}/cart`);
+  }, [mounted, items.length, locale, router, orderPlaced]);
+
   const citiesForRegion = form.region ? (MOROCCAN_REGIONS[form.region] ?? []) : [];
 
-  // ── Field change handler ─────────────────────────────────────────────────
   const handleChange = useCallback((field: keyof FormValues, value: string) => {
-    setForm(prev => {
+    setForm((prev) => {
       const next = { ...prev, [field]: value };
-      // Reset city when region changes
       if (field === 'region') next.city = '';
       return next;
     });
-    // Clear error on change if field was touched
-    if (touched[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
+    if (touched[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
   }, [touched]);
 
   const handleBlur = useCallback((field: keyof FormValues) => {
-    setTouched(prev => ({ ...prev, [field]: true }));
-    const fieldErrors = validateForm(form);
-    setErrors(prev => ({ ...prev, [field]: fieldErrors[field] }));
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    const fe = validateForm(form);
+    setErrors((prev) => ({ ...prev, [field]: fe[field] }));
   }, [form]);
 
-  // ── Submit ───────────────────────────────────────────────────────────────
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Mark all fields as touched
-    const allTouched = Object.keys(form).reduce(
-      (acc, k) => ({ ...acc, [k]: true }),
-      {} as Record<keyof FormValues, boolean>
-    );
+    const allTouched = Object.keys(form).reduce((a, k) => ({ ...a, [k]: true }), {} as Record<keyof FormValues, boolean>);
     setTouched(allTouched);
-
-    const validationErrors = validateForm(form);
-    setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) {
-      // Scroll to first error
-      setTimeout(() => {
-        firstErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 100);
+    const ve = validateForm(form);
+    setErrors(ve);
+    if (Object.keys(ve).length > 0) {
+      setTimeout(() => firstErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
       return;
     }
-
     setSubmitting(true);
     setSubmitError(null);
-
     try {
       const payload: CheckoutPayload = {
         formData: {
-          fullName:      form.fullName.trim(),
-          phone:         form.phone.replace(/[\s\-\.]/g, ''),
-          email:         form.email.trim() || undefined,
-          addressLine1:  form.addressLine1.trim(),
-          addressLine2:  form.addressLine2.trim() || undefined,
-          city:          form.city,
-          region:        form.region,
-          postalCode:    form.postalCode.trim() || undefined,
-          paymentMethod: form.paymentMethod,
-          notes:         form.notes.trim() || undefined,
-          couponCode:    couponCode,
+          fullName: form.fullName.trim(), phone: form.phone.replace(/[\s\-\.]/g, ''),
+          email: form.email.trim() || undefined, addressLine1: form.addressLine1.trim(),
+          addressLine2: form.addressLine2.trim() || undefined, city: form.city,
+          region: form.region, postalCode: form.postalCode.trim() || undefined,
+          paymentMethod: form.paymentMethod, notes: form.notes.trim() || undefined,
+          couponCode,
         },
-        items: items.map(item => ({
-          productId:   item.productId,
-          sku:         item.product.sku,
-          productName: item.product.name.fr,
-          quantity:    item.quantity,
-          unitPrice:   item.unitPrice,
-        })),
-        subtotal,
-        shippingCost,
-        discount,
-        total,
+        items: items.map((i) => ({ productId: i.productId, sku: i.product.sku, productName: i.product.name.fr, quantity: i.quantity, unitPrice: i.unitPrice })),
+        subtotal: realSubtotal, shippingCost, discount: realDiscount, total,
       };
-
-      const res = await fetch('/api/orders', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
-      });
-
+      const res  = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json();
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.error ?? 'Une erreur est survenue.');
-      }
-
-      // Success — clear cart and redirect to confirmation
+      if (!res.ok || !data.success) throw new Error(data.error ?? 'Erreur inattendue');
+      setOrderPlaced(true); // block the cart-empty redirect BEFORE clearing cart
       clearCart();
       router.push(`/${locale}/order-confirmation?id=${data.orderId}&number=${data.orderNumber}&total=${data.total}`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Une erreur est survenue.';
-      setSubmitError(message);
+      setSubmitError(err instanceof Error ? err.message : 'Erreur inattendue');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmitting(false);
     }
-  }, [form, items, subtotal, shippingCost, discount, total, couponCode, clearCart, router, locale]);
+  }, [form, items, realSubtotal, shippingCost, realDiscount, total, couponCode, clearCart, router, locale, setOrderPlaced]);
 
-  // Guard render while redirecting
-  if (items.length === 0) {
-    return null;
-  }
+  if (items.length === 0) return null;
 
-  // ── Render ───────────────────────────────────────────────────────────────
   return (
-    <div dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-gray-50">
+    <div dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-[var(--color-surface-secondary)]">
 
       {/* ── Top bar ── */}
-      <header className="sticky top-0 z-30 bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <Link
-            href={`/${locale}/cart`}
-            className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Retour au panier</span>
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-[12px] border-b border-[var(--color-surface-border)]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[60px] relative flex items-center justify-between gap-4">
+          <Link href={`/${locale}/cart`} className={cn('flex items-center gap-2 text-[12.5px] font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors z-10', isRTL && 'flex-row-reverse')}>
+            <ArrowLeft size={16} strokeWidth={1.75} className={isRTL ? 'rotate-180' : ''} />
+            {isRTL ? 'العودة للسلة' : 'Retour au panier'}
           </Link>
 
-          <span className="text-lg font-bold text-gray-900">Finaliser la commande</span>
+          {/* Title absolutely centered — unaffected by left/right elements */}
+          <span className="absolute left-1/2 -translate-x-1/2 text-[15px] font-black text-[var(--color-text-primary)] tracking-tight pointer-events-none whitespace-nowrap">
+            {isRTL ? 'إتمام الطلب' : 'Finaliser la commande'}
+          </span>
 
-          {/* Mobile: collapsible order summary toggle */}
-          <button
-            type="button"
-            onClick={() => setSummaryOpen(v => !v)}
-            className="flex items-center gap-1.5 text-sm font-medium text-blue-600 lg:hidden"
-          >
-            <span>{formatPrice(total)}</span>
-            {summaryOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-          </button>
-
-          {/* Desktop spacer */}
-          <div className="hidden lg:block w-32" />
-        </div>
-
-        {/* Mobile order summary collapse */}
-        {summaryOpen && (
-          <div className="lg:hidden border-t border-gray-200 bg-white px-4 py-4 shadow-md">
-            <OrderSummary
-              items={items}
-              subtotal={subtotal}
-              shippingCost={shippingCost}
-              discount={discount}
-              total={total}
-              couponCode={couponCode}
-            />
+          <div className="text-[13px] font-bold text-[var(--color-text-primary)] z-10">
+            {formatPrice(total)}
           </div>
-        )}
+        </div>
       </header>
 
-      {/* ── Main content ── */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
-        <div className="flex flex-col lg:flex-row gap-8 items-start">
+      {/* ── Main ── */}
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
 
-          {/* ── Left: Form ── */}
+          {/* ── Form ── */}
           <div className="flex-1 min-w-0">
 
-            {/* Global error */}
             {submitError && (
-              <div className="mb-6 flex items-start gap-3 bg-red-50 border border-red-200 rounded-xl p-4">
-                <AlertCircle className="w-5 h-5 text-red-500 flex-none mt-0.5" />
+              <div className="mb-5 flex items-start gap-3 bg-[var(--color-error-bg)] border border-[var(--color-primary)/30 rounded-[var(--radius-card)] p-4">
+                <AlertCircle size={16} strokeWidth={2} className="text-[var(--color-primary)] flex-none mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-red-800">Une erreur est survenue</p>
-                  <p className="text-sm text-red-700 mt-0.5">{submitError}</p>
+                  <p className="text-[13px] font-semibold text-[var(--color-primary-dark)]">Une erreur est survenue</p>
+                  <p className="text-[12px] text-[var(--color-primary-dark)/80 mt-0.5">{submitError}</p>
                 </div>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} noValidate className="space-y-6">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
 
-              {/* ── Section: Contact ── */}
-              <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-                  <div className="w-7 h-7 bg-blue-600 rounded-full flex items-center justify-center flex-none">
-                    <span className="text-xs font-bold text-white">1</span>
-                  </div>
-                  <h2 className="text-base font-bold text-gray-900">Informations de contact</h2>
-                </div>
-
-                <div className="p-6 space-y-5">
-                  {/* Full name */}
+              {/* ── Contact ── */}
+              <Section number={1} title={isRTL ? 'معلومات الاتصال' : 'Informations de contact'}>
+                <div className="space-y-4">
                   <div ref={errors.fullName && touched.fullName ? firstErrorRef : undefined}>
-                    <FieldLabel htmlFor="fullName" required>Nom complet</FieldLabel>
-                    <div className="relative">
-                      <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                      <InputBase
-                        id="fullName"
-                        type="text"
-                        placeholder="Prénom Nom"
-                        value={form.fullName}
-                        onChange={e => handleChange('fullName', e.target.value)}
-                        onBlur={() => handleBlur('fullName')}
-                        hasError={!!(errors.fullName && touched.fullName)}
-                        autoComplete="name"
-                        className="pl-10"
-                      />
-                    </div>
-                    {touched.fullName && <FieldError message={errors.fullName} />}
-                  </div>
-
-                  {/* Phone */}
-                  <div>
-                    <FieldLabel htmlFor="phone" required>Numéro de téléphone</FieldLabel>
-                    <div className="relative">
-                      <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">
-                        <span className="text-sm">🇲🇦</span>
-                        <Phone className="w-4 h-4 text-gray-400" />
-                      </div>
-                      <InputBase
-                        id="phone"
-                        type="tel"
-                        placeholder="06 XX XX XX XX"
-                        value={form.phone}
-                        onChange={e => handleChange('phone', e.target.value)}
-                        onBlur={() => handleBlur('phone')}
-                        hasError={!!(errors.phone && touched.phone)}
-                        autoComplete="tel"
-                        inputMode="tel"
-                        className="pl-16"
-                      />
-                    </div>
-                    {touched.phone && <FieldError message={errors.phone} />}
-                  </div>
-
-                  {/* Email (optional) */}
-                  <div>
-                    <FieldLabel htmlFor="email">
-                      Email <span className="text-gray-400 text-xs font-normal">(facultatif — pour le suivi de commande)</span>
-                    </FieldLabel>
-                    <div className="relative">
-                      <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                      <InputBase
-                        id="email"
-                        type="email"
-                        placeholder="votre@email.com"
-                        value={form.email}
-                        onChange={e => handleChange('email', e.target.value)}
-                        onBlur={() => handleBlur('email')}
-                        hasError={!!(errors.email && touched.email)}
-                        autoComplete="email"
-                        inputMode="email"
-                        className="pl-10"
-                      />
-                    </div>
-                    {touched.email && <FieldError message={errors.email} />}
-                  </div>
-                </div>
-              </section>
-
-              {/* ── Section: Delivery Address ── */}
-              <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-                  <div className="w-7 h-7 bg-blue-600 rounded-full flex items-center justify-center flex-none">
-                    <span className="text-xs font-bold text-white">2</span>
-                  </div>
-                  <h2 className="text-base font-bold text-gray-900">Adresse de livraison</h2>
-                </div>
-
-                <div className="p-6 space-y-5">
-                  {/* Region */}
-                  <div>
-                    <FieldLabel htmlFor="region" required>Région</FieldLabel>
-                    <div className="relative">
-                      <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                      <SelectBase
-                        id="region"
-                        value={form.region}
-                        onChange={e => handleChange('region', e.target.value)}
-                        onBlur={() => handleBlur('region')}
-                        hasError={!!(errors.region && touched.region)}
-                        className="pl-10 pr-10"
-                      >
-                        <option value="">Sélectionner votre région</option>
-                        {ALL_REGIONS.map(r => (
-                          <option key={r} value={r}>{r}</option>
-                        ))}
-                      </SelectBase>
-                      <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                    </div>
-                    {touched.region && <FieldError message={errors.region} />}
-                  </div>
-
-                  {/* City */}
-                  <div>
-                    <FieldLabel htmlFor="city" required>Ville</FieldLabel>
-                    <div className="relative">
-                      {citiesForRegion.length > 0 ? (
-                        <>
-                          <SelectBase
-                            id="city"
-                            value={form.city}
-                            onChange={e => handleChange('city', e.target.value)}
-                            onBlur={() => handleBlur('city')}
-                            hasError={!!(errors.city && touched.city)}
-                            className="pr-10"
-                            disabled={!form.region}
-                          >
-                            <option value="">Sélectionner votre ville</option>
-                            {citiesForRegion.map(c => (
-                              <option key={c} value={c}>{c}</option>
-                            ))}
-                          </SelectBase>
-                          <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                        </>
-                      ) : (
-                        <InputBase
-                          id="city"
-                          type="text"
-                          placeholder={form.region ? 'Saisir votre ville' : 'Sélectionnez d\'abord votre région'}
-                          value={form.city}
-                          onChange={e => handleChange('city', e.target.value)}
-                          onBlur={() => handleBlur('city')}
-                          hasError={!!(errors.city && touched.city)}
-                          disabled={!form.region}
-                          autoComplete="address-level2"
-                        />
-                      )}
-                    </div>
-                    {touched.city && <FieldError message={errors.city} />}
-                  </div>
-
-                  {/* Address line 1 */}
-                  <div>
-                    <FieldLabel htmlFor="addressLine1" required>Adresse</FieldLabel>
-                    <InputBase
-                      id="addressLine1"
-                      type="text"
-                      placeholder="N° et nom de la rue, quartier"
-                      value={form.addressLine1}
-                      onChange={e => handleChange('addressLine1', e.target.value)}
-                      onBlur={() => handleBlur('addressLine1')}
-                      hasError={!!(errors.addressLine1 && touched.addressLine1)}
-                      autoComplete="street-address"
+                    <InputField id="fullName" label={isRTL ? 'الاسم الكامل' : 'Nom complet'} required icon={User}
+                      placeholder={isRTL ? 'الاسم الأول والأخير' : 'Prénom Nom'}
+                      value={form.fullName} onChange={(e) => handleChange('fullName', e.target.value)}
+                      onBlur={() => handleBlur('fullName')} error={errors.fullName} touched={touched.fullName}
+                      autoComplete="name"
                     />
-                    {touched.addressLine1 && <FieldError message={errors.addressLine1} />}
+                  </div>
+                  <InputField id="phone" label={isRTL ? 'رقم الهاتف' : 'Téléphone'} required
+                    icon={Phone} placeholder="06 XX XX XX XX"
+                    value={form.phone} onChange={(e) => handleChange('phone', e.target.value)}
+                    onBlur={() => handleBlur('phone')} error={errors.phone} touched={touched.phone}
+                    type="tel" inputMode="tel" autoComplete="tel"
+                  />
+                  <InputField id="email" label={isRTL ? 'البريد الإلكتروني' : 'Email'} hint={isRTL ? '(اختياري — للمتابعة)' : '(facultatif — pour le suivi)'}
+                    icon={Mail} placeholder={isRTL ? 'بريدك@example.com' : 'votre@email.com'}
+                    value={form.email} onChange={(e) => handleChange('email', e.target.value)}
+                    onBlur={() => handleBlur('email')} error={errors.email} touched={touched.email}
+                    type="email" inputMode="email" autoComplete="email"
+                  />
+                </div>
+              </Section>
+
+              {/* ── Delivery ── */}
+              <Section number={2} title={isRTL ? 'عنوان التوصيل' : 'Adresse de livraison'}>
+                <div className="space-y-4">
+                  <SelectField id="region" label={isRTL ? 'الجهة' : 'Région'} required
+                    placeholder={isRTL ? 'اختر جهتك' : 'Sélectionner votre région'}
+                    value={form.region} onChange={(v) => handleChange('region', v)}
+                    onBlur={() => handleBlur('region')} error={errors.region} touched={touched.region}
+                    options={Object.keys(MOROCCAN_REGIONS)}
+                  />
+
+                  <div>
+                    <label className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)] mb-2">
+                      {isRTL ? 'المدينة' : 'Ville'} <span className="text-[var(--color-primary)] text-[10px]">*</span>
+                    </label>
+                    {citiesForRegion.length > 0 ? (
+                      <SelectField id="city" label="" required={false}
+                        placeholder={isRTL ? 'اختر مدينتك' : 'Sélectionner votre ville'}
+                        value={form.city} onChange={(v) => handleChange('city', v)}
+                        onBlur={() => handleBlur('city')} error={errors.city} touched={touched.city}
+                        options={citiesForRegion} disabled={!form.region}
+                      />
+                    ) : (
+                      <InputField id="city" label="" required={false}
+                        placeholder={form.region ? (isRTL ? 'أدخل مدينتك' : 'Saisir votre ville') : (isRTL ? 'اختر الجهة أولاً' : 'Sélectionnez d\'abord votre région')}
+                        value={form.city} onChange={(e) => handleChange('city', e.target.value)}
+                        onBlur={() => handleBlur('city')} error={errors.city} touched={touched.city}
+                        disabled={!form.region} autoComplete="address-level2"
+                      />
+                    )}
+                    {/* Shipping cost indicator */}
+                    {form.city && (
+                      <div className="mt-2 flex items-center gap-1.5">
+                        <Truck size={11} strokeWidth={1.75} className="text-[var(--color-success)] flex-none" />
+                        <span className="text-[11.5px] text-[var(--color-success)] font-medium">
+                          {shippingCost === 0
+                            ? (isRTL ? 'توصيل مجاني!' : 'Livraison gratuite !')
+                            : (isRTL ? `تكلفة التوصيل: ${formatPrice(shippingCost)}` : `Frais de livraison : ${formatPrice(shippingCost)}`)}
+                        </span>
+                        {getZoneLabel(form.city) && (
+                          <span className="text-[10.5px] text-[var(--color-text-subtle)]">({getZoneLabel(form.city)})</span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
-                  {/* Address line 2 (optional) */}
-                  <div>
-                    <FieldLabel htmlFor="addressLine2">
-                      Complément d&apos;adresse <span className="text-gray-400 text-xs font-normal">(facultatif)</span>
-                    </FieldLabel>
-                    <InputBase
-                      id="addressLine2"
-                      type="text"
-                      placeholder="Appartement, étage, bâtiment..."
-                      value={form.addressLine2}
-                      onChange={e => handleChange('addressLine2', e.target.value)}
+                  <InputField id="addressLine1" label={isRTL ? 'العنوان' : 'Adresse'} required
+                    placeholder={isRTL ? 'رقم الشارع، الحي' : 'N° et nom de la rue, quartier'}
+                    value={form.addressLine1} onChange={(e) => handleChange('addressLine1', e.target.value)}
+                    onBlur={() => handleBlur('addressLine1')} error={errors.addressLine1} touched={touched.addressLine1}
+                    autoComplete="street-address"
+                  />
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <InputField id="addressLine2" label={isRTL ? 'تفاصيل إضافية' : 'Complément'} hint={isRTL ? '(اختياري)' : '(facultatif)'}
+                      placeholder={isRTL ? 'شقة، طابق...' : 'Appt., étage...'}
+                      value={form.addressLine2} onChange={(e) => handleChange('addressLine2', e.target.value)}
                       autoComplete="address-line2"
                     />
-                  </div>
-
-                  {/* Postal code (optional) */}
-                  <div>
-                    <FieldLabel htmlFor="postalCode">
-                      Code postal <span className="text-gray-400 text-xs font-normal">(facultatif)</span>
-                    </FieldLabel>
-                    <InputBase
-                      id="postalCode"
-                      type="text"
-                      placeholder="Ex: 20000"
-                      value={form.postalCode}
-                      onChange={e => handleChange('postalCode', e.target.value)}
-                      autoComplete="postal-code"
-                      inputMode="numeric"
-                      maxLength={5}
+                    <InputField id="postalCode" label={isRTL ? 'الرمز البريدي' : 'Code postal'} hint={isRTL ? '(اختياري)' : '(facultatif)'}
+                      placeholder="20000" value={form.postalCode}
+                      onChange={(e) => handleChange('postalCode', e.target.value)}
+                      autoComplete="postal-code" inputMode="numeric" maxLength={5}
                     />
                   </div>
                 </div>
-              </section>
+              </Section>
 
-              {/* ── Section: Payment ── */}
-              <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-                  <div className="w-7 h-7 bg-blue-600 rounded-full flex items-center justify-center flex-none">
-                    <span className="text-xs font-bold text-white">3</span>
-                  </div>
-                  <h2 className="text-base font-bold text-gray-900">Mode de paiement</h2>
-                </div>
-                <div className="p-6">
-                  <PaymentSelector
-                    value={form.paymentMethod}
-                    onChange={v => handleChange('paymentMethod', v)}
-                  />
-                </div>
-              </section>
+              {/* ── Payment ── */}
+              <Section number={3} title={isRTL ? 'طريقة الدفع' : 'Mode de paiement'}>
+                <PaymentSelector value={form.paymentMethod} onChange={(v) => handleChange('paymentMethod', v)} />
+              </Section>
 
-              {/* ── Section: Order notes (optional) ── */}
-              <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-                  <div className="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center flex-none">
-                    <FileText className="w-4 h-4 text-gray-500" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-gray-900">
-                      Notes de commande <span className="text-gray-400 text-xs font-normal">(facultatif)</span>
-                    </h2>
-                  </div>
-                </div>
-                <div className="p-6">
-                  <textarea
-                    id="notes"
-                    rows={3}
-                    placeholder="Instructions de livraison, informations supplémentaires..."
-                    value={form.notes}
-                    onChange={e => handleChange('notes', e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm bg-white placeholder:text-gray-400 outline-none transition-all focus:border-blue-500 focus:ring-2 focus:ring-blue-100 resize-none"
-                  />
-                </div>
-              </section>
+              {/* ── Notes ── */}
+              <Section icon={FileText} title={isRTL ? 'ملاحظات (اختياري)' : 'Notes de commande (facultatif)'}>
+                <textarea
+                  rows={3}
+                  placeholder={isRTL ? 'تعليمات التوصيل، معلومات إضافية...' : 'Instructions de livraison, informations supplémentaires...'}
+                  value={form.notes}
+                  onChange={(e) => handleChange('notes', e.target.value)}
+                  className="w-full px-4 py-3 rounded-[var(--radius-md)] border border-[var(--color-surface-border)] bg-white text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-subtle)] outline-none transition-all focus:border-[var(--color-text-primary)] focus:ring-2 focus:ring-black/5 resize-none"
+                />
+              </Section>
 
-              {/* ── Mobile-only order summary ── */}
-              <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden lg:hidden">
-                <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-                  <Package className="w-5 h-5 text-gray-500" />
-                  <h2 className="text-base font-bold text-gray-900">Récapitulatif de commande</h2>
+              {/* ── Mobile summary ── */}
+              <Section icon={Package} title={isRTL ? 'ملخص الطلب' : 'Récapitulatif'}>
+                <div className="lg:hidden">
+                  <OrderSummary items={items} subtotal={realSubtotal} shippingCost={shippingCost} discount={realDiscount} total={total} couponCode={couponCode} city={form.city} onRemoveItem={removeItem} />
                 </div>
-                <div className="p-6">
-                  <OrderSummary
-                    items={items}
-                    subtotal={subtotal}
-                    shippingCost={shippingCost}
-                    discount={discount}
-                    total={total}
-                    couponCode={couponCode}
-                  />
+                <div className="hidden lg:block text-[12.5px] text-[var(--color-text-muted)]">
+                  Visible dans le panneau de droite →
                 </div>
-              </section>
+              </Section>
 
-              {/* ── Submit button ── */}
-              <div className="sticky bottom-0 bg-white/95 backdrop-blur-sm border-t border-gray-200 -mx-4 sm:-mx-6 px-4 sm:px-6 py-4 lg:static lg:bg-transparent lg:border-0 lg:mx-0 lg:px-0 lg:py-0">
+              {/* ── Submit ── */}
+              <div className="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 py-4 bg-white/96 backdrop-blur-sm border-t border-[var(--color-surface-border)] lg:static lg:bg-transparent lg:border-0 lg:mx-0 lg:px-0 lg:py-0">
                 <button
                   type="submit"
                   disabled={submitting}
                   className={cn(
-                    'w-full flex items-center justify-center gap-3 py-4 px-6 rounded-2xl text-base font-bold',
-                    'bg-blue-600 text-white shadow-lg shadow-blue-200',
+                    'w-full flex items-center justify-center gap-3 h-[54px] rounded-[var(--radius-lg)]',
+                    'text-[14.5px] font-black tracking-[-0.01em] text-white',
+                    'bg-[var(--color-text-primary)]',
+                    'shadow-[0_4px_24px_rgba(0,0,0,0.18)]',
                     'transition-all duration-200',
-                    submitting
-                      ? 'opacity-70 cursor-not-allowed'
-                      : 'hover:bg-blue-700 active:scale-[0.98]'
+                    submitting ? 'opacity-60 cursor-not-allowed' : 'hover:opacity-90 active:scale-[0.99]',
                   )}
                 >
                   {submitting ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>Traitement en cours...</span>
-                    </>
+                    <><Loader2 size={18} className="animate-spin" /> {isRTL ? 'جارٍ المعالجة...' : 'Traitement...'}</>
                   ) : (
-                    <>
-                      <ShieldCheck className="w-5 h-5" />
-                      <span>
-                        Commander — {formatPrice(total)}
-                        {form.paymentMethod === 'cod' && (
-                          <span className="font-normal text-blue-200 text-sm ml-1">(à la livraison)</span>
-                        )}
-                      </span>
+                    <><ShieldCheck size={18} strokeWidth={2} />
+                      {isRTL
+                        ? `تأكيد الطلب — ${formatPrice(total)}`
+                        : `Commander — ${formatPrice(total)}`}
+                      {form.paymentMethod === 'cod' && (
+                        <span className="text-white/60 text-[12px] font-normal">{isRTL ? '(عند التسليم)' : '(à la livraison)'}</span>
+                      )}
                     </>
                   )}
                 </button>
-
-                <p className="text-center text-xs text-gray-400 mt-3">
-                  En commandant, vous acceptez nos{' '}
-                  <Link href={`/${locale}`} className="underline hover:text-gray-600">conditions d&apos;utilisation</Link>
+                <p className="text-center text-[11px] text-[var(--color-text-subtle)] mt-3">
+                  {isRTL ? 'بالطلب، أنت توافق على ' : 'En commandant, vous acceptez nos '}
+                  <Link href={`/${locale}`} className="underline hover:text-[var(--color-text-primary)]">
+                    {isRTL ? 'شروط الاستخدام' : 'conditions d\'utilisation'}
+                  </Link>
                 </p>
               </div>
             </form>
           </div>
 
-          {/* ── Right: Order Summary (desktop) ── */}
-          <aside className="hidden lg:block w-80 flex-none">
-            <div className="sticky top-24 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-              <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-                <Package className="w-5 h-5 text-gray-500" />
-                <h2 className="text-base font-bold text-gray-900">Votre commande</h2>
+          {/* ── Sidebar ── */}
+          <aside className="hidden lg:block w-[340px] flex-none">
+            <div className="sticky top-[76px] bg-white rounded-[var(--radius-lg)] border border-[var(--color-surface-border)] overflow-hidden">
+              <div className="flex items-center gap-3 px-5 py-4 border-b border-[var(--color-surface-border)]">
+                <Package size={16} strokeWidth={1.75} className="text-[var(--color-text-muted)]" />
+                <span className="text-[14px] font-bold text-[var(--color-text-primary)]">
+                  {isRTL ? 'ملخص طلبك' : 'Votre commande'}
+                </span>
               </div>
-              <div className="p-6">
-                <OrderSummary
-                  items={items}
-                  subtotal={subtotal}
-                  shippingCost={shippingCost}
-                  discount={discount}
-                  total={total}
-                  couponCode={couponCode}
-                />
+              <div className="p-5">
+                <OrderSummary items={items} subtotal={realSubtotal} shippingCost={shippingCost} discount={realDiscount} total={total} couponCode={couponCode} city={form.city} onRemoveItem={removeItem} />
               </div>
             </div>
-
-            {/* Free shipping progress (if not already free) */}
-            {shippingCost > 0 && (
-              <div className="mt-4 bg-amber-50 border border-amber-200 rounded-2xl p-4">
-                <div className="flex items-start gap-2.5">
-                  <Truck className="w-4 h-4 text-amber-600 flex-none mt-0.5" />
-                  <p className="text-xs text-amber-800">
-                    Ajoutez <span className="font-bold">{formatPrice(SHIPPING_THRESHOLD - subtotal)}</span> pour bénéficier de la livraison gratuite !
-                  </p>
-                </div>
-                <div className="mt-2.5 h-1.5 bg-amber-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-amber-500 rounded-full transition-all"
-                    style={{ width: `${Math.min(100, (subtotal / SHIPPING_THRESHOLD) * 100)}%` }}
-                  />
-                </div>
-              </div>
-            )}
           </aside>
 
         </div>

@@ -33,7 +33,7 @@ export default function EditorialBreak({
   ctaFr,
   ctaAr,
   href,
-  accentColor = '#E63946',
+  accentColor = 'var(--color-primary)',
   align       = 'center',
   className,
 }: EditorialBreakProps) {
@@ -49,7 +49,7 @@ export default function EditorialBreak({
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn('relative overflow-hidden', className)}
       style={{
-        background: 'linear-gradient(135deg, #0a0c14 0%, #0f1320 50%, #080a12 100%)',
+        background: 'linear-gradient(135deg, var(--color-surface-dark) 0%, #0f1320 50%, #080a12 100%)',
         minHeight: 'clamp(300px, 45vh, 520px)',
         display: 'flex',
         alignItems: 'center',
@@ -119,8 +119,7 @@ export default function EditorialBreak({
           {/* Headline */}
           <h2
             data-speakable="true"
-            className="font-black text-white tracking-[-0.03em] leading-[1.05] mb-5"
-            style={{ fontSize: 'clamp(1.6rem, 4vw, 2.8rem)' }}
+            className="text-[var(--text-section-xl)] font-black text-white tracking-[-0.03em] leading-[1.05] mb-5"
           >
             {title}
           </h2>

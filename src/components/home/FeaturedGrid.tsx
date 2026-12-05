@@ -24,11 +24,11 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { motion } from 'framer-motion';
 import { Plus } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import type { Product } from '@/types';
-import { getAddToCartUrl } from '@/lib/woocommerce.client';
+import { useCartStore }  from '@/store/cartStore';
+import { useToastStore } from '@/store/toastStore';
 
 interface FeaturedGridProps {
   products: Product[];
@@ -40,10 +40,10 @@ interface FeaturedGridProps {
 function FeaturedGridSkeleton() {
   return (
     <div className="grid grid-cols-1 md:grid-cols-[1fr_1fr] gap-3 md:gap-4">
-      <div className="aspect-[3/4] w-full rounded-[18px] skeleton" />
+      <div className="aspect-[3/4] w-full rounded-[var(--radius-lg)] skeleton" />
       <div className="flex flex-row md:flex-col gap-3 md:gap-4">
-        <div className="aspect-[4/3] md:aspect-[4/3] w-full flex-1 rounded-[14px] skeleton" />
-        <div className="aspect-[4/3] md:aspect-[4/3] w-full flex-1 rounded-[14px] skeleton" />
+        <div className="aspect-[4/3] md:aspect-[4/3] w-full flex-1 rounded-[var(--radius-card)] skeleton" />
+        <div className="aspect-[4/3] md:aspect-[4/3] w-full flex-1 rounded-[var(--radius-card)] skeleton" />
       </div>
     </div>
   );
@@ -58,31 +58,43 @@ interface HeroTileProps {
 }
 
 function HeroTile({ product, locale, isRTL }: HeroTileProps) {
-  const name     = isRTL ? product.name.ar : product.name.fr;
-  const pdpHref  = `/${locale}/product/${product.slug}`;
-  const cartHref = getAddToCartUrl(product.id);
-  const image    = product.images[0];
-  const isOnSale = !!product.originalPrice && product.originalPrice > product.price;
-  const discount = isOnSale ? getDiscountPercent(product.originalPrice!, product.price) : 0;
+  const name      = isRTL ? product.name.ar : product.name.fr;
+  const pdpHref   = `/${locale}/product/${product.slug}`;
+  const image     = product.images[0];
+  const isOnSale  = !!product.originalPrice && product.originalPrice > product.price;
+  const discount  = isOnSale ? getDiscountPercent(product.originalPrice!, product.price) : 0;
+  const addItem   = useCartStore((s) => s.addItem);
+  const pushToast = useToastStore((s) => s.push);
+
+  const handleATC = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    addItem(product, 1);
+    pushToast({
+      type: 'cart',
+      titleFr: 'Ajouté au panier !',
+      titleAr: 'تمت الإضافة للسلة!',
+      descFr: isRTL ? product.name.ar : product.name.fr,
+      descAr: product.name.ar,
+      action: { labelFr: 'Voir le panier', labelAr: 'عرض السلة', href: `/${locale}/cart` },
+      duration: 4000,
+    });
+  };
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.6, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className="group relative"
-    >
+    <article className="group relative animate-fade-up" style={{ animationDelay: '0.05s', animationFillMode: 'both' }}>
       {/* Image wrapper */}
-      <Link href={pdpHref} className="block relative overflow-hidden rounded-[18px] bg-[var(--color-surface-muted)]">
+      <Link href={pdpHref} className="block relative overflow-hidden rounded-[var(--radius-lg)] bg-[var(--color-surface-muted)]">
         <div className="aspect-[3/4] w-full relative">
           {image?.url ? (
             <Image
+              unoptimized
               src={image.url}
               alt={image.alt || name}
               fill
               priority
-              sizes="(max-width: 767px) 100vw, 50vw"
+              sizes="(max-width: 767px) 100vw, (max-width: 1280px) 50vw, 640px"
+              quality={72}
               className="object-cover transition-transform duration-[1100ms] ease-out group-hover:scale-[1.03]"
             />
           ) : (
@@ -112,7 +124,7 @@ function HeroTile({ product, locale, isRTL }: HeroTileProps) {
           >
             {/* Name */}
             <p className={cn(
-              'text-white font-semibold text-[16px] sm:text-[18px] leading-tight tracking-[-0.01em] line-clamp-2 mb-1.5',
+              'text-white font-semibold text-[16px] sm:text-[var(--text-section-md)] leading-tight tracking-[-0.01em] line-clamp-2 mb-1.5',
               isRTL && 'text-right',
             )}>
               {name}
@@ -120,7 +132,7 @@ function HeroTile({ product, locale, isRTL }: HeroTileProps) {
 
             {/* Price row */}
             <div className={cn('flex items-baseline gap-2 mb-4', isRTL && 'flex-row-reverse')}>
-              <span className="text-white font-bold text-[17px] tracking-[-0.02em]">
+              <span className="text-white font-bold text-[var(--text-section-md)] tracking-[-0.02em]">
                 {formatPrice(product.price)}
               </span>
               {isOnSale && (
@@ -132,27 +144,27 @@ function HeroTile({ product, locale, isRTL }: HeroTileProps) {
 
             {/* CTA */}
             {product.status !== 'out_of_stock' && (
-              <a
-                href={cartHref}
-                onClick={e => e.stopPropagation()}
+              <button
+                type="button"
+                onClick={handleATC}
                 className={cn(
                   'flex items-center justify-center gap-2',
-                  'h-[42px] w-full rounded-[12px]',
+                  'h-[42px] w-full rounded-[var(--radius-md)]',
                   'bg-white/95 backdrop-blur-sm',
                   'text-[12.5px] font-semibold text-[var(--color-text-primary)]',
                   'hover:bg-white transition-colors duration-200',
                   'translate-y-1 group-hover:translate-y-0',
-                  'transition-transform duration-300 ease-out',
+                  'transition-transform duration-300 ease-out cursor-pointer',
                 )}
               >
                 <Plus size={12} strokeWidth={2.5} aria-hidden="true" />
                 {isRTL ? 'إضافة للسلة' : 'Ajouter au panier'}
-              </a>
+              </button>
             )}
           </div>
         </div>
       </Link>
-    </motion.article>
+    </article>
   );
 }
 
@@ -166,45 +178,64 @@ interface SupportingTileProps {
 }
 
 function SupportingTile({ product, index, locale, isRTL }: SupportingTileProps) {
-  const name     = isRTL ? product.name.ar : product.name.fr;
-  const pdpHref  = `/${locale}/product/${product.slug}`;
-  const cartHref = getAddToCartUrl(product.id);
-  const image    = product.images[0];
-  const isOnSale = !!product.originalPrice && product.originalPrice > product.price;
+  const name      = isRTL ? product.name.ar : product.name.fr;
+  const pdpHref   = `/${locale}/product/${product.slug}`;
+  const image     = product.images[0];
+  const isOnSale  = !!product.originalPrice && product.originalPrice > product.price;
+  const addItem   = useCartStore((s) => s.addItem);
+  const pushToast = useToastStore((s) => s.push);
+
+  const handleATC = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    addItem(product, 1);
+    pushToast({
+      type: 'cart',
+      titleFr: 'Ajouté au panier !',
+      titleAr: 'تمت الإضافة للسلة!',
+      descFr: isRTL ? product.name.ar : product.name.fr,
+      descAr: product.name.ar,
+      action: { labelFr: 'Voir le panier', labelAr: 'عرض السلة', href: `/${locale}/cart` },
+      duration: 4000,
+    });
+  };
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 16 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.6, delay: index * 0.12, ease: [0.21, 0.47, 0.32, 0.98] }}
-      className="group flex flex-col sm:flex-row md:flex-row gap-3.5"
+    <article
+      className="group flex flex-col sm:flex-row md:flex-row gap-3.5 animate-fade-up"
+      style={{ animationDelay: `${index * 0.12}s`, animationFillMode: 'both' }}
     >
-      {/* Thumbnail */}
-      <Link
-        href={pdpHref}
-        className="block flex-none relative overflow-hidden rounded-[14px] bg-[var(--color-surface-muted)]"
+      {/* Thumbnail — FIX: aspect-ratio on div, not <a> (collapses on mobile Safari) */}
+      <div
+        className="flex-none relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--color-surface-muted)]"
         style={{ width: 'clamp(100px, 35%, 140px)', aspectRatio: '3/4' }}
-        tabIndex={-1}
-        aria-hidden="true"
       >
-        {image?.url ? (
-          <Image
-            src={image.url}
-            alt={image.alt || name}
-            fill
-            sizes="140px"
-            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-          />
-        ) : (
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(145deg, hsl(${(product.id.charCodeAt(0) * 41 + index * 60) % 360} 12% 88%) 0%, hsl(${(product.id.charCodeAt(0) * 41 + index * 60 + 40) % 360} 18% 78%) 100%)`,
-            }}
-          />
-        )}
-      </Link>
+        <Link
+          href={pdpHref}
+          className="absolute inset-0"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {image?.url ? (
+            <Image
+                unoptimized
+              src={image.url}
+              alt={image.alt || name}
+              fill
+              sizes="140px"
+              quality={65}
+              className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+            />
+          ) : (
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `linear-gradient(145deg, hsl(${(product.id.charCodeAt(0) * 41 + index * 60) % 360} 12% 88%) 0%, hsl(${(product.id.charCodeAt(0) * 41 + index * 60 + 40) % 360} 18% 78%) 100%)`,
+              }}
+            />
+          )}
+        </Link>
+      </div>
 
       {/* Info */}
       <div className={cn('flex flex-col justify-center gap-2 min-w-0 py-1', isRTL && 'text-right items-end')}>
@@ -233,25 +264,25 @@ function SupportingTile({ product, index, locale, isRTL }: SupportingTileProps) 
         </div>
 
         {product.status !== 'out_of_stock' && (
-          <a
-            href={cartHref}
-            onClick={e => e.stopPropagation()}
+          <button
+            type="button"
+            onClick={handleATC}
             className={cn(
               'inline-flex items-center gap-1.5 mt-1',
               'h-[34px] px-4 rounded-[9px]',
               'bg-[var(--color-text-primary)] text-white',
               'text-[11px] font-semibold tracking-[0.01em]',
               'hover:bg-[var(--color-text-secondary)] transition-colors duration-200',
-              'self-start',
+              'self-start cursor-pointer',
               isRTL && 'self-end',
             )}
           >
             <Plus size={10} strokeWidth={2.5} aria-hidden="true" />
             {isRTL ? 'إضافة' : 'Ajouter'}
-          </a>
+          </button>
         )}
       </div>
-    </motion.article>
+    </article>
   );
 }
 

@@ -8,20 +8,22 @@ const inter = Inter({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-inter',
   display: 'swap',
-  // Preload only the weights actually used in the design system
-  weight: ['400', '500', '600', '700', '800', '900'],
+  // Only load weights actually used in the design system.
+  // 400=body, 600=semibold labels, 700=bold headings, 900=hero/section titles.
+  // Removed 500+800 — saves ~40KB font payload.
+  weight: ['400', '600', '700', '900'],
   preload: true,
   fallback: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
 });
 
 export const metadata: Metadata = {
   title: {
-    default: 'Remo.ma — Votre boutique en ligne marocaine',
+    default: 'Remo.ma — Smartphones, coques & accessoires tech au Maroc',
     template: '%s | Remo.ma',
   },
   description:
-    'Remo.ma, votre boutique en ligne de confiance au Maroc. Électronique, mode, maison, beauté et plus — livraison rapide partout au Maroc.',
-  keywords: ['e-commerce maroc', 'boutique en ligne maroc', 'livraison maroc', 'remo.ma'],
+    'Remo.ma — Coques, chargeurs, écouteurs, smartphones Samsung, Apple, Xiaomi. Paiement à la livraison dans tout le Maroc.',
+  keywords: ['coque telephone maroc', 'accessoires telephone maroc', 'smartphone maroc', 'chargeur maroc', 'remo.ma'],
   metadataBase: new URL('https://remo.ma'),
   openGraph: {
     type: 'website',
@@ -29,13 +31,13 @@ export const metadata: Metadata = {
     alternateLocale: 'ar_MA',
     siteName: 'Remo.ma',
     url: 'https://remo.ma',
-    title: 'Remo.ma — Votre boutique en ligne marocaine',
-    description: 'Des milliers de produits, livrés rapidement partout au Maroc.',
+    title: 'Remo.ma — Smartphones & Accessoires Tech Maroc',
+    description: 'Smartphones, coques, chargeurs, écouteurs — tech & mobile au Maroc.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Remo.ma',
-    description: 'Votre boutique en ligne marocaine',
+    description: 'Coques, chargeurs, écouteurs, smartphones — livraison Maroc',
   },
   robots: {
     index: true,
@@ -55,8 +57,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // lang is set dynamically in [locale]/layout.tsx — not hardcoded here
+  // This prevents Arabic pages from being announced as French by screen readers
   return (
-    <html lang="fr" className={`${inter.variable} h-full`}>
+    <html className={`${inter.variable} h-full`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col bg-[var(--color-surface-muted)]">
         {children}
       </body>

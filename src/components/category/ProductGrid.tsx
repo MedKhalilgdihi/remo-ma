@@ -9,29 +9,36 @@
  *    Those 3 products are consumed — they don't repeat in the grid.
  *  • After chunk B: EditorialPause — typographic breathing moment.
  *  • Each chunk animates with stagger on mount.
- *  • "Voir plus" button at the end instead of numbered pagination.
+ *  • "Voir plus" button at the end (client-side load-more via onLoadMore callback).
  *
  * If there aren't enough products, inserts are skipped gracefully.
  */
 
 import { motion } from 'framer-motion';
-import { SearchX, ArrowRight } from 'lucide-react';
+import { SearchX, ArrowRight, X } from 'lucide-react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import ProductCard from '@/components/product/ProductCard';
 import { CollectionStrip, EditorialPause } from './MerchandisingInsert';
+import {
+  buildFilterParams,
+  countActiveFilters,
+} from '@/lib/filters';
+import type { FilterParams } from '@/lib/filters';
 import type { Product } from '@/types';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
 interface ProductGridProps {
-  products:   Product[];
-  isLoading?: boolean;
-  isRTL:      boolean;
-  locale:     string;
-  total:      number;
-  page:       number;
-  perPage:    number;
+  products:       Product[];   // visible (paginated) slice
+  allProducts?:   Product[];   // full filtered set (currently unused, reserved)
+  isLoading?:     boolean;
+  isRTL:          boolean;
+  locale:         string;
+  total:          number;
+  hasMore?:       boolean;
+  onLoadMore?:    () => void;
+  activeFilters?: FilterParams;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -58,8 +65,14 @@ const COPY = {
     pauseSubline:  'Qualité vérifiée · Livraison rapide · Satisfaction garantie',
     viewMore:      'Voir plus de produits',
     empty:         'Aucun produit trouvé',
-    emptySub:      'Essayez de modifier vos filtres ou de rechercher autre chose.',
-    emptyReset:    'Effacer les filtres',
+    emptySub:      'Votre combinaison de filtres ne correspond à aucun produit.',
+    emptyReset:    'Effacer tous les filtres',
+    emptyResetBrand: 'Retirer la marque',
+    emptyResetTags:  'Retirer les tags',
+    emptyResetPrice: 'Retirer le prix',
+    emptyResetSale:  'Retirer les promotions',
+    emptyActiveLabel: 'Filtres actifs :',
+    emptyOr:          'ou',
   },
   ar: {
     stripLabel:    'اختيارات اللحظة',
@@ -70,8 +83,14 @@ const COPY = {
     pauseSubline:  'جودة مضمونة · توصيل سريع · رضا مضمون',
     viewMore:      'عرض المزيد من المنتجات',
     empty:         'لا توجد منتجات',
-    emptySub:      'جرب تغيير الفلاتر أو البحث عن شيء آخر',
-    emptyReset:    'مسح الفلاتر',
+    emptySub:      'لا تتطابق أي منتجات مع مجموعة الفلاتر المختارة.',
+    emptyReset:    'مسح جميع الفلاتر',
+    emptyResetBrand: 'إزالة العلامة التجارية',
+    emptyResetTags:  'إزالة التصنيفات',
+    emptyResetPrice: 'إزالة السعر',
+    emptyResetSale:  'إزالة العروض',
+    emptyActiveLabel: 'الفلاتر النشطة:',
+    emptyOr:          'أو',
   },
 } as const;
 
@@ -82,7 +101,7 @@ export function GridSkeleton() {
     <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-5 sm:gap-y-12 md:gap-x-6">
       {Array.from({ length: 9 }).map((_, i) => (
         <div key={i}>
-          <div className="aspect-[3/4] w-full rounded-[14px] skeleton" />
+          <div className="aspect-[3/4] w-full rounded-[var(--radius-card)] skeleton" />
           <div className="pt-3 flex flex-col gap-2">
             <div className="h-[8px]  w-[35%] rounded-full skeleton" />
             <div className="h-[11px] w-[88%] rounded-full skeleton" />
@@ -95,23 +114,84 @@ export function GridSkeleton() {
   );
 }
 
+// ─── Active filter chip ───────────────────────────────────────────────────────
+
+function FilterChip({
+  label,
+  onRemove,
+  className,
+}: {
+  label:    string;
+  onRemove: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      onClick={onRemove}
+      className={cn(
+        'inline-flex items-center gap-1.5',
+        'h-8 px-3 rounded-full',
+        'border border-[var(--color-surface-border)]',
+        'bg-[var(--color-surface-muted)]',
+        'text-[11.5px] font-semibold text-[var(--color-text-secondary)]',
+        'hover:border-[var(--color-text-muted)] hover:bg-[var(--color-surface-elevated)]',
+        'transition-colors duration-150',
+        className,
+      )}
+    >
+      {label}
+      <X size={10} strokeWidth={2.5} className="opacity-50" />
+    </button>
+  );
+}
+
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyState({
   isRTL,
   copy,
+  filters,
   onReset,
+  onResetBrand,
+  onResetTags,
+  onResetPrice,
+  onResetSale,
 }: {
-  isRTL:   boolean;
-  copy:    { empty: string; emptySub: string; emptyReset: string };
-  onReset: () => void;
+  isRTL:        boolean;
+  copy:         (typeof COPY)[keyof typeof COPY];
+  filters:      FilterParams;
+  onReset:      () => void;
+  onResetBrand: () => void;
+  onResetTags:  () => void;
+  onResetPrice: () => void;
+  onResetSale:  () => void;
 }) {
+  const activeCount = countActiveFilters(filters);
+  const hasBrand    = Boolean(filters.brand);
+  const hasTags     = filters.tags.length > 0;
+  const hasPrice    = filters.minPrice != null || filters.maxPrice != null;
+  const hasSale     = filters.onSale;
+
+  // Only show targeted resets if there are 2+ active filter types
+  // (otherwise the "remove X" chip is redundant with reset-all)
+  const activeTypes = [hasBrand, hasTags, hasPrice, hasSale].filter(Boolean).length;
+  const showTargeted = activeTypes >= 2;
+
   return (
-    <div className={cn('flex flex-col items-center py-28 gap-5 text-center', isRTL && 'items-end text-right')}>
+    <div
+      className={cn(
+        'flex flex-col items-center py-20 gap-5 text-center',
+        isRTL && 'items-end text-right',
+      )}
+      dir={isRTL ? 'rtl' : 'ltr'}
+    >
+      {/* Icon */}
       <div className="w-14 h-14 rounded-full bg-[var(--color-surface-muted)] flex items-center justify-center">
         <SearchX size={24} className="text-[var(--color-text-subtle)]" strokeWidth={1.5} />
       </div>
-      <div className="flex flex-col gap-1.5 max-w-[280px]">
+
+      {/* Headline + sub */}
+      <div className="flex flex-col gap-1.5 max-w-[300px]">
         <p className="text-[15px] font-semibold text-[var(--color-text-primary)] tracking-[-0.01em]">
           {copy.empty}
         </p>
@@ -119,17 +199,43 @@ function EmptyState({
           {copy.emptySub}
         </p>
       </div>
-      <button
-        onClick={onReset}
-        className={cn(
-          'mt-1 h-10 px-5 rounded-[10px]',
-          'border border-[var(--color-surface-border)]',
-          'text-[12.5px] font-semibold text-[var(--color-text-primary)]',
-          'hover:bg-[var(--color-surface-muted)] transition-colors duration-150',
-        )}
-      >
-        {copy.emptyReset}
-      </button>
+
+      {/* Targeted reset chips — only when multiple filter types active */}
+      {showTargeted && (
+        <div className={cn('flex flex-wrap gap-2 justify-center', isRTL && 'justify-end')}>
+          {hasBrand && (
+            <FilterChip label={`${copy.emptyResetBrand}: ${filters.brand}`} onRemove={onResetBrand} />
+          )}
+          {hasTags && (
+            <FilterChip label={copy.emptyResetTags} onRemove={onResetTags} />
+          )}
+          {hasPrice && (
+            <FilterChip
+              label={`${copy.emptyResetPrice}: ${filters.minPrice ?? 0}–${filters.maxPrice ?? '∞'} DH`}
+              onRemove={onResetPrice}
+            />
+          )}
+          {hasSale && (
+            <FilterChip label={copy.emptyResetSale} onRemove={onResetSale} />
+          )}
+        </div>
+      )}
+
+      {/* Primary CTA — reset all */}
+      {activeCount > 0 && (
+        <button
+          onClick={onReset}
+          className={cn(
+            'mt-1 h-10 px-6 rounded-[var(--radius-md)]',
+            'bg-[var(--color-primary)] text-white',
+            'text-[12.5px] font-semibold',
+            'hover:opacity-90 active:scale-[0.97]',
+            'transition-all duration-150',
+          )}
+        >
+          {copy.emptyReset}
+        </button>
+      )}
     </div>
   );
 }
@@ -185,47 +291,50 @@ export default function ProductGrid({
   isRTL,
   locale,
   total,
-  page,
-  perPage,
+  hasMore = false,
+  onLoadMore = () => {},
+  activeFilters = { sort: 'default' as const, onSale: false, tags: [], page: 1 },
 }: ProductGridProps) {
   const router       = useRouter();
   const pathname     = usePathname();
   const searchParams = useSearchParams();
   const copy         = isRTL ? COPY.ar : COPY.fr;
-  const cacheKey     = `${page}-${searchParams.toString()}`;
-  const hasMore      = total > page * perPage;
+  const cacheKey     = `${total}-${searchParams.toString()}`;
 
-  const goNextPage = () => {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set('page', String(page + 1));
-    router.push(`${pathname}?${params.toString()}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  // ── Targeted filter reset helpers ────────────────────────────────────────
+  const pushParams = (partial: Partial<FilterParams>) => {
+    const p = buildFilterParams(partial, new URLSearchParams(searchParams.toString()));
+    router.push(`${pathname}?${p.toString()}`);
   };
 
   if (isLoading) return <GridSkeleton />;
+
   if (products.length === 0) {
     return (
-      <EmptyState isRTL={isRTL} copy={copy} onReset={() => router.push(pathname)} />
+      <EmptyState
+        isRTL={isRTL}
+        copy={copy}
+        filters={activeFilters}
+        onReset={() => router.push(pathname)}
+        onResetBrand={() => pushParams({ brand: '' })}
+        onResetTags={()  => pushParams({ tags: [] })}
+        onResetPrice={() => pushParams({ minPrice: 0, maxPrice: 0 })}
+        onResetSale={()  => pushParams({ onSale: false })}
+      />
     );
   }
 
   // ── Slice products into merchandised segments ────────────────────────────
-  // Chunk A: first 8 — plain grid
   const chunkA = products.slice(0, CHUNK_A);
 
-  // Strip products: next 3 — shown in CollectionStrip, NOT in grid
-  const showStrip   = products.length >= STRIP_MIN;
-  const stripProds  = showStrip ? products.slice(CHUNK_A, CHUNK_A + STRIP_N) : [];
+  const showStrip  = products.length >= STRIP_MIN;
+  const stripProds = showStrip ? products.slice(CHUNK_A, CHUNK_A + STRIP_N) : [];
 
-  // Chunk B: next 8 after the strip
   const chunkBStart = CHUNK_A + (showStrip ? STRIP_N : 0);
   const chunkB      = products.slice(chunkBStart, chunkBStart + CHUNK_B);
 
-  // Editorial pause: shown only if there's a meaningful chunk C
   const showPause = products.length >= EDITORIAL_MIN;
-
-  // Chunk C: everything remaining
-  const chunkC = products.slice(chunkBStart + CHUNK_B);
+  const chunkC    = products.slice(chunkBStart + CHUNK_B);
 
   return (
     <div className="flex flex-col gap-10">
@@ -265,11 +374,11 @@ export default function ProductGrid({
         <GridChunk products={chunkC} animKey={`c-${cacheKey}`} />
       )}
 
-      {/* ── Voir plus ── */}
+      {/* ── Voir plus (client-side load more) ── */}
       {hasMore && (
         <div className="flex justify-center pt-2 pb-6">
           <button
-            onClick={goNextPage}
+            onClick={onLoadMore}
             className={cn(
               'inline-flex items-center gap-2.5',
               'h-12 px-8 rounded-full',

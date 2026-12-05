@@ -1,20 +1,6 @@
 /**
  * CommerceUniverses v3 -- Immersive category universe cards.
- *
- * Design philosophy: every category is a world, not just a link.
- * Each card has a unique color identity, vivid ambient lighting,
- * an emotional tagline, and a clear CTA that rewards the tap.
- *
- * Changes from v2:
- *  - Taller portrait cards (260px), wider (172px)
- *  - Much more vivid accent orbs (visible without hover)
- *  - Dual-orb lighting for cinematic depth
- *  - Emotional category taglines (unique per universe)
- *  - Subtle noise texture overlay for premium feel
- *  - Hover: border glow intensifies, arrow appears, image reveals
- *  - Category image at 35% opacity (up from 25%)
  */
-
 
 import Link from 'next/link';
 import Image from 'next/image';
@@ -22,13 +8,50 @@ import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
 
+// ── Emoji mapping — shown when WooCommerce has no category image ──────────────
+const CATEGORY_EMOJI: Record<string, string> = {
+  electron:  '⚡',
+  telephon:  '📱',
+  mobile:    '📱',
+  informati: '💻',
+  reseaux:   '🌐',
+  tablette:  '📲',
+  accessoir: '🎒',
+  mode:      '👗',
+  vetement:  '👕',
+  beaute:    '💄',
+  cosmetiq:  '✨',
+  maison:    '🏠',
+  deco:      '🛋️',
+  sport:     '⚽',
+  fitness:   '🏋️',
+  enfant:    '🧸',
+  jeux:      '🎮',
+  gaming:    '🎮',
+  cuisine:   '🍳',
+  jardin:    '🌿',
+  protect:   '🛡️',
+  audio:     '🎧',
+  son:       '🔊',
+  tv:        '📺',
+  photo:     '📷',
+  marque:    '🏷️',
+};
+
+function getCategoryEmoji(slug: string): string {
+  const s = slug.toLowerCase();
+  for (const [key, emoji] of Object.entries(CATEGORY_EMOJI)) {
+    if (s.includes(key)) return emoji;
+  }
+  return '🛍️';
+}
+
 interface CommerceUniversesProps {
   locale:      string;
   categories: Category[];
   className?: string;
 }
 
-// Category visual identity + emotional taglines
 const THEMES: Record<string, {
   from:    string;
   to:      string;
@@ -56,6 +79,7 @@ const THEMES: Record<string, {
   gaming:    { from: '#1a0028', to: '#2e0048', accent: '#a855f7', tagFr: 'Level up ton setup',    tagAr: 'ارتقِ بإعدادك' },
   cuisine:   { from: '#2a1900', to: '#442c00', accent: '#fca5a5', tagFr: 'Saveurs & creat.',      tagAr: 'نكهة وإبداع' },
   jardin:    { from: '#002e14', to: '#00461e', accent: '#86efac', tagFr: 'Nature & harmonie',     tagAr: 'طبيعة وانسجام' },
+  protect:   { from: '#0a1628', to: '#142540', accent: '#34d399', tagFr: 'Protect & style',       tagAr: 'حماية بأناقة' },
 };
 
 function getTheme(slug: string) {
@@ -66,7 +90,7 @@ function getTheme(slug: string) {
   return {
     from:   '#101828',
     to:     '#1e2d45',
-    accent: '#E63946',
+    accent: 'var(--color-primary)',
     tagFr:  'Decouvrir',
     tagAr:  'اكتشف',
   };
@@ -77,11 +101,11 @@ export default function CommerceUniverses({ locale, categories, className }: Com
 
   if (!categories || categories.length === 0) {
     return (
-      <section className={cn('bg-[#f5f4f2]', className)} style={{ padding: '32px 0' }}>
+      <section className={cn('bg-[var(--color-surface-alt)]', className)} style={{ padding: '32px 0' }}>
         <div className="container-remo">
           <div className="flex gap-3 overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="flex-none rounded-[20px] skeleton"
+              <div key={i} className="flex-none rounded-[var(--radius-xl)] skeleton"
                 style={{ width: '172px', height: '260px' }} />
             ))}
           </div>
@@ -93,7 +117,7 @@ export default function CommerceUniverses({ locale, categories, className }: Com
   return (
     <section
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn('bg-[#f5f4f2]', className)}
+      className={cn('bg-[var(--color-surface-alt)]', className)}
       style={{ paddingTop: '28px', paddingBottom: '28px' }}
       aria-label={isRTL ? 'اكتشف عوالمنا' : 'Nos univers'}
     >
@@ -102,10 +126,10 @@ export default function CommerceUniverses({ locale, categories, className }: Com
         'container-remo flex items-baseline gap-3 mb-5',
         isRTL && 'flex-row-reverse',
       )}>
-        <h2 className="text-[12px] font-black uppercase tracking-[0.14em] text-[#0F0F0F]">
+        <h2 className="text-[var(--text-section-sm)] font-black uppercase tracking-[0.14em] text-[var(--color-text-primary)]">
           {isRTL ? 'اكتشف عوالمنا' : 'Nos univers'}
         </h2>
-        <span className="text-[11px] text-[#8C8680] font-medium">
+        <span className="text-[11px] text-[var(--color-text-muted)] font-medium">
           {isRTL ? 'تصفح حسب الفئة' : 'Explorer par catégorie'}
         </span>
       </div>
@@ -125,7 +149,8 @@ export default function CommerceUniverses({ locale, categories, className }: Com
               key={cat.id}
               name={isRTL ? cat.name.ar : cat.name.fr}
               href={`/${locale}/category/${cat.slug}`}
-              imageUrl={cat.imageUrl}
+              imageUrl={cat.imageUrl || ''}
+              emoji={getCategoryEmoji(cat.slug)}
               theme={getTheme(cat.slug)}
               count={cat.productCount}
               isRTL={isRTL}
@@ -143,12 +168,13 @@ interface CardProps {
   name:     string;
   href:     string;
   imageUrl: string;
+  emoji:    string;
   theme:    ReturnType<typeof getTheme>;
   count?:   number;
   isRTL:    boolean;
 }
 
-function UniverseCard({ name, href, imageUrl, theme, count, isRTL }: CardProps) {
+function UniverseCard({ name, href, imageUrl, emoji, theme, count, isRTL }: CardProps) {
   return (
     <Link
       href={href}
@@ -156,41 +182,59 @@ function UniverseCard({ name, href, imageUrl, theme, count, isRTL }: CardProps) 
       style={{
         width:        '172px',
         height:       '260px',
-        borderRadius: '20px',
+        borderRadius: 'var(--radius-xl)',
         background:   `linear-gradient(155deg, ${theme.from} 0%, ${theme.to} 100%)`,
       }}
     >
-      {/* Category image atmosphere */}
-      {imageUrl && (
+      {/* Category image — WooCommerce (if available) */}
+      {imageUrl ? (
         <div className="absolute inset-0 transition-opacity duration-500"
           style={{ opacity: 0.35 }}>
           <Image
+              unoptimized
             src={imageUrl}
             alt={name}
             fill
             sizes="172px"
+            quality={70}
             className="object-cover group-hover:scale-[1.08] transition-transform duration-700 ease-out"
           />
         </div>
+      ) : (
+        /* Emoji fallback — shown when no WooCommerce image */
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <span
+            className="text-[64px] leading-none select-none"
+            style={{
+              filter: 'drop-shadow(0 4px 20px rgba(0,0,0,0.5))',
+              opacity: 0.82,
+              transform: 'translateY(-12px)',
+              transition: 'transform 0.5s ease',
+            }}
+            aria-hidden="true"
+          >
+            {emoji}
+          </span>
+        </div>
       )}
 
-      {/* Primary accent orb -- top-right, always visible */}
+      {/* Primary accent orb */}
       <div
         className="absolute -top-8 -right-8 w-44 h-44 rounded-full pointer-events-none
                    group-hover:scale-110 transition-transform duration-500"
         style={{ background: `radial-gradient(circle, ${theme.accent}70 0%, ${theme.accent}00 65%)` }}
       />
 
-      {/* Secondary orb -- bottom-left, depth layer */}
+      {/* Secondary orb */}
       <div
         className="absolute -bottom-12 -left-12 w-40 h-40 rounded-full pointer-events-none"
         style={{ background: `radial-gradient(circle, ${theme.accent}35 0%, ${theme.accent}00 60%)` }}
       />
 
-      {/* Center ambient glow -- on hover intensifies */}
+      {/* Center ambient glow on hover */}
       <div
         className="absolute inset-0 flex items-center justify-center pointer-events-none
-                   opacity-0 group-hover:opacity-100 transition-opacity duration-400"
+                   opacity-0 group-hover:opacity-100 transition-opacity duration-[var(--duration-panel)]"
       >
         <div
           className="w-28 h-28 rounded-full"
@@ -198,7 +242,7 @@ function UniverseCard({ name, href, imageUrl, theme, count, isRTL }: CardProps) 
         />
       </div>
 
-      {/* Bottom scrim for text legibility */}
+      {/* Bottom scrim */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -212,7 +256,7 @@ function UniverseCard({ name, href, imageUrl, theme, count, isRTL }: CardProps) 
         style={{ background: theme.accent }}
       />
 
-      {/* Arrow button -- appears on hover */}
+      {/* Arrow button on hover */}
       <div
         className={cn(
           'absolute top-3 z-10 w-7 h-7 rounded-full flex items-center justify-center',
@@ -231,9 +275,8 @@ function UniverseCard({ name, href, imageUrl, theme, count, isRTL }: CardProps) 
         />
       </div>
 
-      {/* Text -- bottom */}
-      <div className={cn('absolute bottom-0 left-0 right-0 p-3.5', isRTL && 'text-right')}>
-        {/* Emotional tagline */}
+      {/* Text — bottom */}
+      <div className="absolute bottom-0 left-0 right-0 p-3.5 text-center">
         <p
           className="text-[9.5px] font-semibold uppercase tracking-[0.1em] mb-[5px] leading-none"
           style={{ color: theme.accent }}
@@ -241,12 +284,10 @@ function UniverseCard({ name, href, imageUrl, theme, count, isRTL }: CardProps) 
           {isRTL ? theme.tagAr : theme.tagFr}
         </p>
 
-        {/* Category name */}
         <h3 className="text-[14px] font-black text-white leading-[1.2] tracking-[-0.01em] line-clamp-2 mb-2">
           {name}
         </h3>
 
-        {/* Product count chip */}
         {count !== undefined && count > 0 && (
           <span
             className="inline-flex items-center h-[18px] px-[7px] rounded-full
@@ -264,7 +305,7 @@ function UniverseCard({ name, href, imageUrl, theme, count, isRTL }: CardProps) 
 
       {/* Border glow on hover */}
       <div
-        className="absolute inset-0 rounded-[20px] pointer-events-none
+        className="absolute inset-0 rounded-[var(--radius-xl)] pointer-events-none
                    opacity-0 group-hover:opacity-100 transition-opacity duration-300"
         style={{ boxShadow: `inset 0 0 0 1.5px ${theme.accent}60` }}
       />

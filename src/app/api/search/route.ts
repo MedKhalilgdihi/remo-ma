@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { searchProducts, getTopLevelCategories } from '@/lib/woocommerce.server';
 import type { SearchResults } from '@/lib/search/useSearchState';
+import { resolveCompatibilitySearch } from '@/lib/compatibility';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,5 +52,8 @@ export async function GET(req: NextRequest) {
     count:  c.productCount ?? 0,
   }));
 
-  return Response.json({ products, categories } satisfies SearchResults);
+  // Phase 5: compatibility context from EntityGraph
+  const compatibilityContext = resolveCompatibilitySearch(q, locale) ?? undefined;
+
+  return Response.json({ products, categories, compatibilityContext } satisfies SearchResults);
 }

@@ -10,10 +10,10 @@
  *  4. Trust / guarantee strip at bottom
  *
  * Design philosophy: Apple × Stripe dark — no gimmicks, just conviction.
+ * Performance: Zero Framer Motion — all transitions via CSS (deferred component).
  */
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence, useInView } from 'framer-motion';
+import { useState, useEffect, useCallback } from 'react';
 import { Star, ShieldCheck, RotateCcw, Truck, MessageSquare, ChevronLeft, ChevronRight, Quote } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
@@ -126,9 +126,6 @@ const GUARANTEES = [
   { Icon: MessageSquare,frText: 'Support 7j/7',        arText: 'دعم 7/7',         frSub: 'WhatsApp & téléphone', arSub: 'واتساب وهاتف'       },
 ];
 
-// ─── Easing ───────────────────────────────────────────────────────────────────
-const EASE: [number, number, number, number] = [0.21, 0.47, 0.32, 0.98];
-
 // ─── Star row ─────────────────────────────────────────────────────────────────
 function Stars({ count = 5 }: { count?: number }) {
   return (
@@ -155,17 +152,16 @@ function TestimonialCard({
   active: boolean;
 }) {
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.96, y: 12 }}
-      animate={{ opacity: active ? 1 : 0, scale: active ? 1 : 0.96, y: active ? 0 : 8 }}
-      exit={{ opacity: 0, scale: 0.96, y: -8 }}
-      transition={{ duration: 0.5, ease: EASE }}
+    <div
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
         'absolute inset-0 flex flex-col justify-between',
-        'rounded-[20px] p-5 sm:p-6',
+        'rounded-[var(--radius-xl)] p-5 sm:p-6',
         'border border-white/[0.07]',
+        'transition-all duration-500',
+        active
+          ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+          : 'opacity-0 translate-y-2 scale-[0.96] pointer-events-none',
       )}
       style={{
         background: 'linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(255,255,255,0.015) 100%)',
@@ -230,7 +226,7 @@ function TestimonialCard({
           <Stars count={t.rating} />
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -244,44 +240,38 @@ function LiveFeedItem({
   isRTL: boolean;
   visible: boolean;
 }) {
+  if (!visible) return null;
   return (
-    <AnimatePresence>
-      {visible && (
-        <motion.div
-          initial={{ opacity: 0, x: isRTL ? 20 : -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: isRTL ? -20 : 20 }}
-          transition={{ duration: 0.4, ease: EASE }}
-          dir={isRTL ? 'rtl' : 'ltr'}
-          className={cn(
-            'flex items-center gap-3 p-3 rounded-[12px]',
-            'border border-white/[0.06] bg-white/[0.03]',
-          )}
-        >
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-none"
-            style={{ backgroundColor: item.color }}
-          >
-            {(isRTL ? item.nameAr : item.nameFr).charAt(0)}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-[11.5px] text-white/60 leading-[1.4]">
-              <span className="text-white/80 font-semibold">
-                {isRTL ? item.nameAr : item.nameFr}
-              </span>
-              {' '}
-              <span className="text-white/35">{isRTL ? 'من' : 'de'}</span>
-              {' '}
-              {isRTL ? item.cityAr : item.cityFr}
-            </p>
-            <p className="text-[10.5px] text-white/35 truncate mt-0.5">
-              {isRTL ? `اشترى ${item.productAr}` : `a acheté ${item.productFr}`}
-            </p>
-          </div>
-          <span className="flex-none w-[5px] h-[5px] rounded-full bg-emerald-400 animate-pulse" />
-        </motion.div>
+    <div
+      dir={isRTL ? 'rtl' : 'ltr'}
+      className={cn(
+        'flex items-center gap-3 p-3 rounded-[var(--radius-md)]',
+        'border border-white/[0.06] bg-white/[0.03]',
+        'animate-feed-item-in',
       )}
-    </AnimatePresence>
+    >
+      <div
+        className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-none"
+        style={{ backgroundColor: item.color }}
+      >
+        {(isRTL ? item.nameAr : item.nameFr).charAt(0)}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="text-[11.5px] text-white/60 leading-[1.4]">
+          <span className="text-white/80 font-semibold">
+            {isRTL ? item.nameAr : item.nameFr}
+          </span>
+          {' '}
+          <span className="text-white/35">{isRTL ? 'من' : 'de'}</span>
+          {' '}
+          {isRTL ? item.cityAr : item.cityFr}
+        </p>
+        <p className="text-[10.5px] text-white/35 truncate mt-0.5">
+          {isRTL ? `اشترى ${item.productAr}` : `a acheté ${item.productFr}`}
+        </p>
+      </div>
+      <span className="flex-none w-[5px] h-[5px] rounded-full bg-emerald-400 animate-pulse" />
+    </div>
   );
 }
 
@@ -290,8 +280,8 @@ function LiveFeedItem({
 export default function SocialProofSection() {
   const locale  = useLocale();
   const isRTL   = locale === 'ar';
-  const sectionRef = useRef<HTMLElement>(null);
-  const isInView   = useInView(sectionRef, { once: true, margin: '-80px' });
+  // Note: no useInView needed — component is deferred via ViewportReveal+ssr:false,
+  // so it only mounts when already in the viewport.
 
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused]   = useState(false);
@@ -308,9 +298,8 @@ export default function SocialProofSection() {
     return () => clearInterval(id);
   }, [isPaused, total]);
 
-  // Live feed cycling — stagger items in/out
+  // Live feed cycling — stagger items in/out (starts immediately on mount)
   useEffect(() => {
-    if (!isInView) return;
     LIVE_FEED.forEach((item, i) => {
       setTimeout(() => {
         setVisibleFeed(prev => [...prev, i]);
@@ -329,14 +318,13 @@ export default function SocialProofSection() {
         }, 4000);
       }, item.delay + 800);
     });
-  }, [isInView]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const prev = useCallback(() => setActiveIdx(i => (i - 1 + total) % total), [total]);
   const next = useCallback(() => setActiveIdx(i => (i + 1) % total), [total]);
 
   return (
     <section
-      ref={sectionRef}
       dir={isRTL ? 'rtl' : 'ltr'}
       aria-label={isRTL ? 'آراء العملاء' : 'Avis clients'}
       className="relative overflow-hidden cv-auto"
@@ -362,15 +350,10 @@ export default function SocialProofSection() {
         />
       </div>
 
-      <div className="relative container-remo py-12 sm:py-16 lg:py-20">
+      <div className="relative container-remo py-[var(--section-py-md)] sm:py-[var(--section-py-lg)] lg:py-[var(--section-py-xl)]">
 
         {/* ── Section header ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, ease: EASE }}
-          className={cn('mb-14 max-w-[520px]', isRTL && 'mr-auto text-right')}
-        >
+        <div className={cn('mb-14 max-w-[520px] animate-fade-up', isRTL && 'mr-auto text-right')}>
           <span className={cn(
             'inline-flex items-center gap-2 px-3 py-[5px] rounded-full mb-4',
             'text-[11px] font-semibold tracking-[0.08em] uppercase',
@@ -379,7 +362,7 @@ export default function SocialProofSection() {
             <span className="w-[5px] h-[5px] rounded-full bg-emerald-400 animate-pulse flex-none" />
             {isRTL ? 'آراء حقيقية' : 'Avis vérifiés'}
           </span>
-          <h2 className="text-[2rem] sm:text-[2.4rem] font-black text-white leading-[1.08] tracking-[-0.03em] mb-4">
+          <h2 className="text-[var(--text-section-xl)] font-black text-white leading-[1.08] tracking-[-0.03em] mb-4">
             {isRTL
               ? <>50,000+ عميل<br /><span className="text-white/40">يثقون في رمو</span></>
               : <>50 000+ clients<br /><span className="text-white/40">nous font confiance</span></>
@@ -391,21 +374,19 @@ export default function SocialProofSection() {
               : 'Des avis authentiques de vrais clients partout au Maroc.'
             }
           </p>
-        </motion.div>
+        </div>
 
         {/* ── Stats row ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.1, ease: EASE }}
-          className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/[0.05] rounded-[16px] overflow-hidden mb-14"
+        <div
+          className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-white/[0.05] rounded-[var(--radius-lg)] overflow-hidden mb-14 animate-fade-up"
+          style={{ animationDelay: '0.1s' }}
         >
-          {STATS.map((s, i) => (
+          {STATS.map((s) => (
             <div
               key={s.frLabel}
-              className="flex flex-col items-center justify-center py-7 px-4 bg-[#060d18] gap-1"
+              className="flex flex-col items-center justify-center py-7 px-4 bg-[var(--color-surface-ink)] gap-1"
             >
-              <p className="text-[28px] sm:text-[32px] font-black text-white tracking-[-0.03em] tabular-nums leading-none">
+              <p className="text-[var(--text-section-xl)] font-black text-white tracking-[-0.03em] tabular-nums leading-none">
                 {s.static
                   ? s.prefix
                   : <AnimatedCounter to={s.to} suffix={s.suffix} duration={2000} format={s.to >= 1000} />
@@ -425,16 +406,15 @@ export default function SocialProofSection() {
               )}
             </div>
           ))}
-        </motion.div>
+        </div>
 
         {/* ── Main content: carousel + live feed ── */}
         <div className="grid lg:grid-cols-[1fr_300px] gap-8 xl:gap-12">
 
           {/* Testimonial carousel */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={isInView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.65, delay: 0.18, ease: EASE }}
+          <div
+            className="animate-fade-up"
+            style={{ animationDelay: '0.18s' }}
           >
             {/* Card area */}
             <div
@@ -443,18 +423,14 @@ export default function SocialProofSection() {
               onMouseEnter={() => setIsPaused(true)}
               onMouseLeave={() => setIsPaused(false)}
             >
-              <AnimatePresence mode="wait">
-                {TESTIMONIALS.map((t, i) =>
-                  i === activeIdx ? (
-                    <TestimonialCard
-                      key={t.id}
-                      t={t}
-                      isRTL={isRTL}
-                      active
-                    />
-                  ) : null
-                )}
-              </AnimatePresence>
+              {TESTIMONIALS.map((t, i) => (
+                <TestimonialCard
+                  key={t.id}
+                  t={t}
+                  isRTL={isRTL}
+                  active={i === activeIdx}
+                />
+              ))}
             </div>
 
             {/* Controls row */}
@@ -521,14 +497,12 @@ export default function SocialProofSection() {
                   : 'Note 4,8/5 sur plus de 3 200 avis'}
               </p>
             </div>
-          </motion.div>
+          </div>
 
           {/* Live activity feed — desktop only */}
-          <motion.div
-            initial={{ opacity: 0, x: isRTL ? -24 : 24 }}
-            animate={isInView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.65, delay: 0.28, ease: EASE }}
-            className="hidden lg:flex flex-col gap-3"
+          <div
+            className="hidden lg:flex flex-col gap-3 animate-fade-up"
+            style={{ animationDelay: '0.28s' }}
           >
             {/* Header */}
             <div className={cn('flex items-center gap-2 mb-2', isRTL && 'flex-row-reverse')}>
@@ -563,15 +537,13 @@ export default function SocialProofSection() {
                   : 'Toutes les transactions sont protégées'}
               </p>
             </div>
-          </motion.div>
+          </div>
         </div>
 
         {/* ── Guarantee strip ── */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6, delay: 0.35, ease: EASE }}
-          className="mt-16 pt-10 border-t border-white/[0.05]"
+        <div
+          className="mt-16 pt-10 border-t border-white/[0.05] animate-fade-up"
+          style={{ animationDelay: '0.35s' }}
         >
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {GUARANTEES.map(({ Icon, frText, arText, frSub, arSub }) => (
@@ -579,7 +551,7 @@ export default function SocialProofSection() {
                 key={frText}
                 dir={isRTL ? 'rtl' : 'ltr'}
                 className={cn(
-                  'flex items-start gap-3 p-4 rounded-[14px]',
+                  'flex items-start gap-3 p-4 rounded-[var(--radius-card)]',
                   'border border-white/[0.05] bg-white/[0.02]',
                   'hover:bg-white/[0.04] hover:border-white/[0.09]',
                   'transition-all duration-200',
@@ -600,7 +572,7 @@ export default function SocialProofSection() {
               </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

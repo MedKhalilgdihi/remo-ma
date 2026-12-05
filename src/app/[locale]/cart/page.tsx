@@ -17,7 +17,7 @@
  *  • "Commander maintenant" CTA is the primary action
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
@@ -34,12 +34,12 @@ import {
   Package,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
-import { useCartStore } from '@/store/cartStore';
+import { useCartStore }        from '@/store/cartStore';
+import CartRecommendations     from '@/components/cart/CartRecommendations';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const SHIPPING_THRESHOLD = 500; // MAD — free shipping above this
-const SHIPPING_COST      = 39;  // MAD — standard delivery
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
@@ -52,7 +52,7 @@ function EmptyCart({ locale, isRTL }: { locale: string; isRTL: boolean }) {
       <div className="w-20 h-20 rounded-full bg-[var(--color-surface-muted)] flex items-center justify-center mb-6">
         <ShoppingBag size={32} strokeWidth={1.5} className="text-[var(--color-text-muted)]" />
       </div>
-      <h1 className="text-[20px] font-bold text-[var(--color-text-primary)] mb-2">
+      <h1 className="text-[var(--text-section-sm)] font-bold text-[var(--color-text-primary)] mb-2">
         {isRTL ? 'سلة التسوق فارغة' : 'Votre panier est vide'}
       </h1>
       <p className="text-[14px] text-[var(--color-text-muted)] mb-8 max-w-[280px]">
@@ -85,7 +85,7 @@ function FreeShippingBar({ subtotal, isRTL }: { subtotal: number; isRTL: boolean
   const isFree    = subtotal >= SHIPPING_THRESHOLD;
 
   return (
-    <div className={cn('px-4 py-3 bg-[var(--color-surface-warm)] rounded-[12px]', isRTL && 'text-right')}>
+    <div className={cn('px-4 py-3 bg-[var(--color-surface-warm)] rounded-[var(--radius-md)]', isRTL && 'text-right')}>
       <p className="text-[12.5px] text-[var(--color-text-secondary)] mb-2">
         {isFree ? (
           <span className="font-semibold text-[var(--color-success)]">
@@ -133,13 +133,15 @@ function CartItemRow({ item, isRTL, locale, onRemove, onUpdateQty }: CartItemRow
     >
       {/* Product image */}
       <Link href={`/${locale}/product/${item.product.slug}`} className="flex-none">
-        <div className="w-[80px] h-[80px] sm:w-[100px] sm:h-[100px] rounded-[10px] bg-[var(--color-surface-muted)] overflow-hidden">
+        <div className="w-[80px] h-[80px] sm:w-[100px] sm:h-[100px] rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] overflow-hidden">
           {image ? (
             <Image
+              unoptimized
               src={image.url}
               alt={image.alt || name}
               width={100}
               height={100}
+              quality={65}
               className="w-full h-full object-cover"
             />
           ) : (
@@ -223,7 +225,7 @@ interface OrderSummaryProps {
 }
 
 function OrderSummary({
-  subtotal, shippingCost, discount, total, couponCode, isRTL, locale, onCheckout,
+  subtotal, discount, couponCode, isRTL, onCheckout,
 }: OrderSummaryProps) {
   const [couponInput, setCouponInput] = useState(couponCode ?? '');
   const [couponOpen,  setCouponOpen]  = useState(false);
@@ -237,7 +239,7 @@ function OrderSummary({
     <div
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
-        'rounded-[16px] border border-[var(--color-surface-border)]',
+        'rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]',
         'bg-white p-5 space-y-4',
         'shadow-[var(--shadow-card)]',
       )}
@@ -256,9 +258,9 @@ function OrderSummary({
         <div className={cn('flex justify-between text-[var(--color-text-secondary)]', isRTL && 'flex-row-reverse')}>
           <span>{isRTL ? 'التوصيل' : 'Livraison'}</span>
           <span className="tabular-nums">
-            {shippingCost === 0
+            {subtotal >= 500
               ? <span className="text-[var(--color-success)] font-semibold">{isRTL ? 'مجاني' : 'Gratuit'}</span>
-              : formatPrice(shippingCost)
+              : <span className="text-[var(--color-text-muted)] text-[12px]">{isRTL ? 'حسب منطقتك' : 'Selon votre région'}</span>
             }
           </span>
         </div>
@@ -276,12 +278,12 @@ function OrderSummary({
           <span className="text-[15px] font-bold text-[var(--color-text-primary)]">
             {isRTL ? 'المجموع' : 'Total'}
           </span>
-          <span className="text-[20px] font-black tabular-nums text-[var(--color-text-primary)]">
-            {formatPrice(total)}
+          <span className="text-[var(--text-price-lg)] font-black tabular-nums text-[var(--color-text-primary)]">
+            {formatPrice(subtotal - discount)}
           </span>
         </div>
         <p className="text-[11px] text-[var(--color-text-muted)] mt-1 text-center">
-          {isRTL ? 'جميع الأسعار شاملة الضرائب' : 'TVA incluse'}
+          {isRTL ? 'التوصيل يُحسب عند الطلب' : 'Livraison calculée lors du paiement'}
         </p>
       </div>
 
@@ -363,14 +365,22 @@ export default function CartPage() {
   const locale = (params?.locale as string) || 'fr';
   const isRTL  = locale === 'ar';
 
-  const items       = useCartStore(s => s.items);
-  const subtotal    = useCartStore(s => s.subtotal);
-  const shippingCost = useCartStore(s => s.shippingCost);
-  const discount    = useCartStore(s => s.discount);
-  const total       = useCartStore(s => s.total);
-  const couponCode  = useCartStore(s => s.couponCode);
-  const removeItem  = useCartStore(s => s.removeItem);
+  const items          = useCartStore(s => s.items);
+  const couponCode     = useCartStore(s => s.couponCode);
+  const removeItem     = useCartStore(s => s.removeItem);
   const updateQuantity = useCartStore(s => s.updateQuantity);
+
+  // Compute from items directly — bypass Zustand partialize hydration issue
+  const [mounted, setMounted] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setMounted(true); }, []);
+
+  const computedSubtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
+  const computedDiscount = couponCode === 'REMO10' ? Math.round(computedSubtotal * 0.1) : 0;
+  const subtotal    = mounted ? computedSubtotal : 0;
+  const discount    = mounted ? computedDiscount : 0;
+  const shippingCost = 0; // shown as "Selon votre région" in cart — calculated at checkout
+  const total       = subtotal - discount;
 
   const handleCheckout = useCallback(() => {
     router.push(`/${locale}/checkout`);
@@ -396,7 +406,7 @@ export default function CartPage() {
           >
             {isRTL ? <ChevronRight size={20} /> : <ArrowLeft size={20} />}
           </Link>
-          <h1 className="text-[22px] sm:text-[26px] font-black text-[var(--color-text-primary)]">
+          <h1 className="text-[var(--text-section-lg)] sm:text-[var(--text-section-xl)] font-black text-[var(--color-text-primary)]">
             {isRTL ? 'سلة التسوق' : 'Mon panier'}
           </h1>
           <span className="text-[13px] text-[var(--color-text-muted)] font-medium">
@@ -414,7 +424,7 @@ export default function CartPage() {
 
           {/* Item list */}
           <div className={cn(
-            'bg-white rounded-[16px] border border-[var(--color-surface-border)]',
+            'bg-white rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]',
             'shadow-[var(--shadow-card)] px-5',
           )}>
             {items.map(item => (
@@ -443,6 +453,9 @@ export default function CartPage() {
             />
           </div>
         </div>
+
+        {/* Cross-sell recommendations */}
+        <CartRecommendations locale={locale} isRTL={isRTL} className="mt-6" />
 
         {/* Continue shopping link */}
         <div className={cn('mt-8 text-center', isRTL && 'text-right')}>

@@ -4,67 +4,91 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
-  // Skip ESLint errors during production build (warnings don't block deployment)
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
 
-  // Image optimization
+  // ── Build ──────────────────────────────────────────────────────────────────
+  eslint:     { ignoreDuringBuilds: false },
+  typescript: { ignoreBuildErrors: false },
+
+  // ── Image optimisation ────────────────────────────────────────────────────
   images: {
+    // AVIF served first (30-50% smaller than WebP), WebP fallback.
+    // Next.js negotiates via Accept header — zero JS, pure HTTP.
     formats: ['image/avif', 'image/webp'],
-    deviceSizes: [375, 480, 640, 750, 828, 1080, 1200, 1920],
-    imageSizes:  [64, 96, 128, 180, 256, 384, 512],
-    minimumCacheTTL: 60 * 60 * 24 * 30,
+
+    // Exact spec: 5 device breakpoints × 4 fixed sizes = 20 slots per image.
+    // Combined with 2 formats (AVIF + WebP): 40 max cache entries per image URL.
+    // Previous config (8×8) generated 128 — 3× more.
+    deviceSizes: [640, 768, 1024, 1280, 1536],
+    imageSizes:  [64, 128, 256, 384],
+
+    // 90 days (7,776,000 s). Product images rarely change after publication.
+    // Longer TTL = fewer re-transformation events on Vercel quota.
+    minimumCacheTTL: 7776000,
+
+    dangerouslyAllowSVG: false,
     remotePatterns: [
       { protocol: 'https', hostname: 'remo.ma' },
       { protocol: 'https', hostname: '*.remo.ma' },
       { protocol: 'https', hostname: 'cdn.remo.ma' },
+      { protocol: 'https', hostname: 'api.remo.ma' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
       { protocol: 'http',  hostname: 'localhost' },
     ],
   },
 
-  // Bundle optimization
+  // ── Bundle optimisation ───────────────────────────────────────────────────
   experimental: {
-    // NOTE: framer-motion removed — optimizePackageImports breaks it in Next.js 15
-    // causing all components that import it to resolve as undefined at runtime.
     optimizePackageImports: [
       'lucide-react',
+      'next-intl',
     ],
   },
 
-  // Gzip / Brotli compression
-  compress: true,
+  compress:       true,
+  poweredByHeader: false,
 
-  // Cache and security headers
+  // ── Redirects — old WordPress URLs ────────────────────────────────────────
+  async redirects() {
+    return [
+      { source: '/produit/:slug',                        destination: '/product/:slug',    permanent: true },
+      { source: '/blog/produit/:slug',                   destination: '/product/:slug',    permanent: true },
+      { source: '/fr/produit/:slug',                     destination: '/fr/product/:slug', permanent: true },
+      { source: '/ar/produit/:slug',                     destination: '/ar/product/:slug', permanent: true },
+      { source: '/categorie-produit/:slug',              destination: '/category/:slug',    permanent: true },
+      { source: '/categorie-produit/:slug/page/:page',   destination: '/category/:slug',    permanent: true },
+      { source: '/fr/categorie-produit/:slug',           destination: '/fr/category/:slug', permanent: true },
+      { source: '/ar/categorie-produit/:slug',           destination: '/ar/category/:slug', permanent: true },
+      { source: '/blog',        destination: '/', permanent: true },
+      { source: '/blog/:path*', destination: '/', permanent: true },
+      { source: '/boutique',    destination: '/deals', permanent: true },
+      { source: '/shop',        destination: '/deals', permanent: true },
+    ];
+  },
+
+  // ── Cache headers ──────────────────────────────────────────────────────────
+  // Security headers are in middleware.ts (edge — runs before RSC render).
+  // Only cache-related headers remain here since middleware matcher excludes static assets.
   async headers() {
     return [
       {
-        source: '/(.*)',
-        headers: [
-          { key: 'X-Content-Type-Options',  value: 'nosniff' },
-          { key: 'X-Frame-Options',          value: 'DENY' },
-          { key: 'X-XSS-Protection',         value: '1; mode=block' },
-          { key: 'Referrer-Policy',           value: 'strict-origin-when-cross-origin' },
-        ],
+        source: '/_next/static/(.*)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
       {
         source: '/fonts/(.*)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
-        ],
-      },
-      {
-        source: '/_next/static/(.*)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
       },
       {
         source: '/_next/image(.*)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
-        ],
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+      {
+        source: '/(.*)\\.(ico|png|jpg|jpeg|gif|svg|webp|avif|woff|woff2)',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=604800, stale-while-revalidate=2592000' }],
+      },
+      {
+        source: '/api/(.*)',
+        headers: [{ key: 'Cache-Control', value: 'no-store, no-cache, must-revalidate' }],
       },
     ];
   },

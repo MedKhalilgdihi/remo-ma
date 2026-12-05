@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * CategoryIconsRail — marjanemall-style horizontal category discovery.
  *
@@ -10,11 +8,11 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
 
 interface CategoryIconsRailProps {
+  locale:     string;
   categories: Category[];
   className?: string;
 }
@@ -31,14 +29,13 @@ const GRADIENTS = [
   'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)',
 ];
 
-export default function CategoryIconsRail({ categories, className }: CategoryIconsRailProps) {
-  const locale = useLocale();
+export default function CategoryIconsRail({ locale, categories, className }: CategoryIconsRailProps) {
   const isRTL  = locale === 'ar';
 
   if (!categories || categories.length === 0) {
     // Skeleton
     return (
-      <section className={cn('section-pad py-6 sm:py-8 bg-white', className)}>
+      <section className={cn('section-pad py-6 sm:py-[var(--section-py-md)] bg-white', className)}>
         <div
           className="flex gap-5 sm:gap-7 overflow-x-auto scroll-hide px-[var(--container-pad,1.25rem)]"
           style={{ scrollbarWidth: 'none' }}
@@ -56,7 +53,7 @@ export default function CategoryIconsRail({ categories, className }: CategoryIco
 
   return (
     <section
-      className={cn('py-6 sm:py-8 bg-white border-b border-[var(--color-surface-border)]', className)}
+      className={cn('py-6 sm:py-[var(--section-py-md)] bg-white border-b border-[var(--color-surface-border)]', className)}
       aria-label={isRTL ? 'تصفح الأقسام' : 'Explorer les catégories'}
     >
       {/* Outer: centers items when they fit, scrolls when they overflow */}
@@ -99,11 +96,13 @@ export default function CategoryIconsRail({ categories, className }: CategoryIco
                 <div className="relative w-full h-full rounded-full overflow-hidden">
                   {category.imageUrl ? (
                     <Image
+              unoptimized
                       src={category.imageUrl}
                       alt={name}
                       fill
                       sizes="88px"
-                      className="object-cover group-hover:scale-110 transition-transform duration-400"
+                      quality={65}
+                      className="object-cover group-hover:scale-110 transition-transform duration-[var(--duration-panel)]"
                     />
                   ) : (
                     <div

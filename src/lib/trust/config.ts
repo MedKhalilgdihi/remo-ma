@@ -115,8 +115,8 @@ export const WHATSAPP_AGENT = {
   nameAr:       'فريق ريمو',
   roleFr:       'Support client',
   roleAr:       'خدمة العملاء',
-  responseFr:   'Répond en moins de 5 min',
-  responseAr:   'يجيب خلال أقل من 5 دقائق',
+  responseFr:   'Support disponible 7j/7',
+  responseAr:   'دعم متاح 7 أيام في الأسبوع',
   number:       '212600000000',
 } as const;
 
@@ -126,5 +126,5 @@ export const TRUST_STATS = [
   { valueFr: '50 000+', valueAr: '+50,000', labelFr: 'Clients satisfaits', labelAr: 'عميل راضٍ' },
   { valueFr: '4.9 / 5', valueAr: '4.9 / 5', labelFr: 'Note moyenne',       labelAr: 'متوسط التقييم' },
   { valueFr: '98 %',    valueAr: '98 %',    labelFr: 'Livraisons réussies', labelAr: 'توصيل ناجح' },
-  { valueFr: '< 5 min', valueAr: '< 5 دق', labelFr: 'Réponse WhatsApp',   labelAr: 'رد واتساب' },
+  { valueFr: '7j/7',    valueAr: '7 أيام',  labelFr: 'Support WhatsApp',    labelAr: 'دعم واتساب' },
 ] as const;

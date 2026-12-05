@@ -32,7 +32,7 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
   const {
     query, setQuery,
     results, loading,
-    activeIndex, setActiveIndex,
+
     recentSearches, addRecent, removeRecent, clearRecent,
     reset,
   } = useSearchState(locale);
@@ -71,14 +71,14 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
       <div
         className={cn(
           'flex items-center gap-3 px-4 h-[60px] flex-none',
-          'border-b border-[#ECEAE7]',
+          'border-b border-[var(--color-surface-border)]',
           isRTL && 'flex-row-reverse',
         )}
       >
         {/* Input */}
-        <div className="flex-1 relative flex items-center h-[40px] rounded-[10px] bg-[#F5F3F0]">
+        <div className="flex-1 relative flex items-center h-[40px] rounded-[var(--radius-md)] bg-[var(--color-surface-warm)]">
           <div className={cn(
-            'absolute flex items-center justify-center pointer-events-none text-[#A9A4A0]',
+            'absolute flex items-center justify-center pointer-events-none text-[var(--color-text-muted)]',
             isRTL ? 'right-3' : 'left-3',
           )}>
             {loading
@@ -96,7 +96,7 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
             dir={isRTL ? 'rtl' : 'ltr'}
             className={cn(
               'w-full h-full bg-transparent outline-none border-none',
-              'text-[15px] text-[#0F0F0F] placeholder:text-[#A9A4A0]',
+              'text-[15px] text-[var(--color-cta)] placeholder:text-[var(--color-text-muted)]',
               isRTL ? 'pr-10 pl-9 text-right' : 'pl-10 pr-9',
             )}
             onChange={e => setQuery(e.target.value)}
@@ -107,7 +107,7 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
               onClick={() => { setQuery(''); inputRef.current?.focus(); }}
               className={cn(
                 'absolute flex items-center justify-center w-7 h-7 rounded-full',
-                'text-[#A9A4A0] hover:text-[#0F0F0F] hover:bg-[#ECEAE7] transition-all',
+                'text-[var(--color-text-muted)] hover:text-[var(--color-cta)] hover:bg-[var(--color-surface-border)] transition-all',
                 isRTL ? 'left-2' : 'right-2',
               )}
             >
@@ -119,7 +119,7 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
         {/* Cancel */}
         <button
           onClick={onClose}
-          className="flex-none text-[14px] font-medium text-[#555] hover:text-[#0F0F0F] transition-colors whitespace-nowrap py-2"
+          className="flex-none text-[14px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-cta)] transition-colors whitespace-nowrap py-2"
         >
           {isRTL ? 'إلغاء' : 'Annuler'}
         </button>
@@ -134,28 +134,28 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
             {recentSearches.length > 0 && (
               <section>
                 <div className="flex items-center justify-between px-4 pt-5 pb-2">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#C4BFBB]">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-subtle)]">
                     {isRTL ? 'عمليات البحث الأخيرة' : 'Récentes'}
                   </span>
-                  <button onClick={clearRecent} className="text-[12px] text-[#B8B3AC] hover:text-[#0F0F0F] transition-colors">
+                  <button onClick={clearRecent} className="text-[12px] text-[var(--color-text-subtle)] hover:text-[var(--color-cta)] transition-colors">
                     {isRTL ? 'مسح' : 'Effacer'}
                   </button>
                 </div>
                 {recentSearches.map(term => (
                   <div
                     key={term}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-[#F9F8F6] active:bg-[#F5F3F0] transition-colors"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-surface-warm)] active:bg-[var(--color-surface-warm)] transition-colors"
                   >
-                    <Clock size={15} strokeWidth={1.8} className="flex-none text-[#C4BFBB]" />
+                    <Clock size={15} strokeWidth={1.8} className="flex-none text-[var(--color-text-subtle)]" />
                     <button
-                      className="flex-1 text-[14px] text-[#2A2A2A] text-start"
+                      className="flex-1 text-[14px] text-[var(--color-text-secondary)] text-start"
                       onClick={() => submit(term)}
                     >
                       {term}
                     </button>
                     <button
                       onClick={() => removeRecent(term)}
-                      className="w-7 h-7 flex items-center justify-center rounded-full text-[#C4BFBB] hover:bg-[#ECEAE7] transition-colors"
+                      className="w-7 h-7 flex items-center justify-center rounded-full text-[var(--color-text-subtle)] hover:bg-[var(--color-surface-border)] transition-colors"
                     >
                       <X size={12} strokeWidth={2.5} />
                     </button>
@@ -164,8 +164,8 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
               </section>
             )}
 
-            <section className={cn('px-4', recentSearches.length > 0 ? 'pt-4 border-t border-[#F2F1EF] mt-2' : 'pt-5')}>
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#C4BFBB] mb-3">
+            <section className={cn('px-4', recentSearches.length > 0 ? 'pt-4 border-t border-[var(--color-surface-muted)] mt-2' : 'pt-5')}>
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-subtle)] mb-3">
                 {isRTL ? 'رائج الآن' : 'Tendances'}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -175,9 +175,9 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
                     <button
                       key={label}
                       onClick={() => submit(label)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E8E5E1] text-[13px] text-[#555] font-medium hover:border-[#C4BFBB] active:bg-[#F5F3F0] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--color-surface-border)] text-[13px] text-[var(--color-text-secondary)] font-medium hover:border-[var(--color-text-subtle)] active:bg-[var(--color-surface-warm)] transition-colors"
                     >
-                      <TrendingUp size={12} strokeWidth={2} className="text-[#C4BFBB]" />
+                      <TrendingUp size={12} strokeWidth={2} className="text-[var(--color-text-subtle)]" />
                       {label}
                     </button>
                   );
@@ -185,8 +185,8 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
               </div>
             </section>
 
-            <section className="px-4 pt-5 pb-8 border-t border-[#F2F1EF] mt-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#C4BFBB] mb-3">
+            <section className="px-4 pt-5 pb-8 border-t border-[var(--color-surface-muted)] mt-4">
+              <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-subtle)] mb-3">
                 {isRTL ? 'الأقسام' : 'Catégories'}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -195,10 +195,10 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
                     key={cat.slug}
                     href={`/${locale}/category/${cat.slug}`}
                     onClick={onClose}
-                    className="flex items-center gap-2 px-3 py-3 rounded-[12px] bg-[#F5F3F0] hover:bg-[#ECEAE7] active:bg-[#E8E5E1] transition-colors"
+                    className="flex items-center gap-2 px-3 py-3 rounded-[var(--radius-md)] bg-[var(--color-surface-warm)] hover:bg-[var(--color-surface-border)] active:bg-[var(--color-surface-border)] transition-colors"
                   >
-                    <Tag size={13} strokeWidth={1.8} className="text-[#8C8680] flex-none" />
-                    <span className="text-[13px] font-medium text-[#2A2A2A]">
+                    <Tag size={13} strokeWidth={1.8} className="text-[var(--color-text-muted)] flex-none" />
+                    <span className="text-[13px] font-medium text-[var(--color-text-secondary)]">
                       {isRTL ? cat.ar : cat.fr}
                     </span>
                   </Link>
@@ -212,18 +212,18 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
         {hasQuery && (
           <>
             {loading && !hasResults && (
-              <div className="flex items-center justify-center py-16 gap-2 text-[#A9A4A0]">
+              <div className="flex items-center justify-center py-16 gap-2 text-[var(--color-text-muted)]">
                 <Loader2 size={18} className="animate-spin" />
                 <span className="text-[14px]">{isRTL ? 'جاري البحث…' : 'Recherche…'}</span>
               </div>
             )}
             {!loading && !hasResults && (
               <div className="flex flex-col items-center py-16 px-6 text-center">
-                <Search size={32} strokeWidth={1.25} className="text-[#DEDAD4] mb-4" />
-                <p className="text-[15px] font-semibold text-[#2A2A2A] mb-1">
+                <Search size={32} strokeWidth={1.25} className="text-[var(--color-surface-border)] mb-4" />
+                <p className="text-[15px] font-semibold text-[var(--color-text-secondary)] mb-1">
                   {isRTL ? 'لا توجد نتائج' : 'Aucun résultat'}
                 </p>
-                <p className="text-[13px] text-[#A9A4A0]">
+                <p className="text-[13px] text-[var(--color-text-muted)]">
                   {isRTL ? `لـ "${query}"` : `pour « ${query} »`}
                 </p>
               </div>
@@ -232,7 +232,7 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
             {/* Products */}
             {results.products.length > 0 && (
               <section>
-                <p className="px-4 pt-4 pb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#C4BFBB]">
+                <p className="px-4 pt-4 pb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-subtle)]">
                   {isRTL ? 'المنتجات' : 'Produits'}
                 </p>
                 {results.products.map(p => {
@@ -242,22 +242,23 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
                       key={p.id}
                       href={`/${locale}/product/${p.slug}`}
                       onClick={() => { addRecent(query); reset(); onClose(); }}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-[#F9F8F6] active:bg-[#F5F3F0] transition-colors"
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-surface-warm)] active:bg-[var(--color-surface-warm)] transition-colors"
                     >
-                      <div className="w-12 h-12 flex-none rounded-[10px] bg-[#F2F1EF] overflow-hidden border border-[#ECEAE7]">
+                      <div className="w-12 h-12 flex-none rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] overflow-hidden border border-[var(--color-surface-border)]">
                         {p.imageUrl ? (
-                          <Image src={p.imageUrl} alt={name} width={48} height={48} className="object-contain w-full h-full p-1" />
+                          <Image
+              unoptimized src={p.imageUrl} alt={name} width={48} height={48} quality={60} className="object-contain w-full h-full p-1" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-xl">🛍️</div>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[14px] font-medium text-[#2A2A2A] line-clamp-2 leading-snug">{name}</p>
+                        <p className="text-[14px] font-medium text-[var(--color-text-secondary)] line-clamp-2 leading-snug">{name}</p>
                         {p.categoryName && (
-                          <p className="text-[12px] text-[#B8B3AC] mt-0.5">{p.categoryName}</p>
+                          <p className="text-[12px] text-[var(--color-text-subtle)] mt-0.5">{p.categoryName}</p>
                         )}
                       </div>
-                      <span className="flex-none text-[14px] font-bold text-[#0F0F0F] tabular-nums">
+                      <span className="flex-none text-[14px] font-bold text-[var(--color-cta)] tabular-nums">
                         {formatPrice(p.price)}
                       </span>
                     </Link>
@@ -268,8 +269,8 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
 
             {/* Categories */}
             {results.categories.length > 0 && (
-              <section className={results.products.length > 0 ? 'border-t border-[#F2F1EF] mt-1' : ''}>
-                <p className="px-4 pt-4 pb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#C4BFBB]">
+              <section className={results.products.length > 0 ? 'border-t border-[var(--color-surface-muted)] mt-1' : ''}>
+                <p className="px-4 pt-4 pb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-subtle)]">
                   {isRTL ? 'الأقسام' : 'Catégories'}
                 </p>
                 {results.categories.map(c => (
@@ -277,15 +278,15 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
                     key={c.id}
                     href={`/${locale}/category/${c.slug}`}
                     onClick={() => { reset(); onClose(); }}
-                    className="flex items-center gap-3 px-4 py-3 hover:bg-[#F9F8F6] active:bg-[#F5F3F0] transition-colors"
+                    className="flex items-center gap-3 px-4 py-3 hover:bg-[var(--color-surface-warm)] active:bg-[var(--color-surface-warm)] transition-colors"
                   >
-                    <div className="w-9 h-9 flex-none rounded-[8px] bg-[#F2F1EF] flex items-center justify-center">
-                      <Tag size={14} strokeWidth={1.8} className="text-[#8C8680]" />
+                    <div className="w-9 h-9 flex-none rounded-[var(--radius-sm)] bg-[var(--color-surface-muted)] flex items-center justify-center">
+                      <Tag size={14} strokeWidth={1.8} className="text-[var(--color-text-muted)]" />
                     </div>
-                    <span className="flex-1 text-[14px] font-medium text-[#2A2A2A]">
+                    <span className="flex-1 text-[14px] font-medium text-[var(--color-text-secondary)]">
                       {isRTL ? c.nameAr : c.nameFr}
                     </span>
-                    <ArrowRight size={14} className={cn('text-[#C4BFBB]', isRTL && 'rotate-180')} />
+                    <ArrowRight size={14} className={cn('text-[var(--color-text-subtle)]', isRTL && 'rotate-180')} />
                   </Link>
                 ))}
               </section>
@@ -293,10 +294,10 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
 
             {/* See all */}
             {hasResults && (
-              <div className="px-4 py-4 border-t border-[#F2F1EF] mt-1">
+              <div className="px-4 py-4 border-t border-[var(--color-surface-muted)] mt-1">
                 <button
                   onClick={() => submit(query)}
-                  className="flex items-center justify-center gap-2 w-full h-[48px] rounded-[12px] border border-[#ECEAE7] text-[14px] font-semibold text-[#0F0F0F] hover:bg-[#F5F3F0] active:bg-[#ECEAE7] transition-colors"
+                  className="flex items-center justify-center gap-2 w-full h-[48px] rounded-[var(--radius-md)] border border-[var(--color-surface-border)] text-[14px] font-semibold text-[var(--color-cta)] hover:bg-[var(--color-surface-warm)] active:bg-[var(--color-surface-border)] transition-colors"
                 >
                   {isRTL
                     ? `عرض كل نتائج "${query}"`

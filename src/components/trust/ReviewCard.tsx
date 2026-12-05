@@ -70,7 +70,7 @@ export default function ReviewCard({
       dir={isRTL ? 'rtl' : 'ltr'}
       className={cn(
         'flex flex-col gap-3',
-        'bg-white rounded-[16px]',
+        'bg-white rounded-[var(--radius-lg)]',
         'border border-[var(--color-surface-border)]',
         'shadow-[var(--shadow-card)]',
         'p-4 sm:p-5',

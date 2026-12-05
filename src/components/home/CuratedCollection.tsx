@@ -13,6 +13,7 @@ import Image from 'next/image';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import type { Product } from '@/types';
+import { SectionShell } from '@/components/ui/commerce';
 
 interface CuratedCollectionProps {
   locale:      string;
@@ -42,12 +43,13 @@ export default function CuratedCollection({
   const [hero, ...rest] = products.slice(0, 3);
 
   return (
-    <section
+    <SectionShell
+      tier="base"
+      bg="warm"
       dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn('section-remo bg-[var(--color-surface-warm,#f9f8f6)] cv-auto', className)}
-      aria-label={title}
+      label={title}
+      className={className}
     >
-      <div className="container-remo">
         {/* Header */}
         <div
           className={cn(
@@ -56,12 +58,12 @@ export default function CuratedCollection({
           )}
         >
           <div className={cn('flex items-center gap-3', isRTL && 'flex-row-reverse')}>
-            <Sparkles size={16} className="text-[var(--color-accent,#E63946)]" />
+            <Sparkles size={16} className="text-[var(--color-accent)]" />
             <div className={cn('flex flex-col', isRTL && 'items-end')}>
               <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)] mb-0.5">
                 {tag}
               </span>
-              <h2 className="text-[20px] sm:text-[24px] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
+              <h2 className="text-[var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
                 {title}
               </h2>
             </div>
@@ -100,8 +102,7 @@ export default function CuratedCollection({
             ))}
           </div>
         </div>
-      </div>
-    </section>
+    </SectionShell>
   );
 }
 
@@ -128,8 +129,8 @@ function ProductTile({
     <Link
       href={href}
       className={cn(
-        'group relative overflow-hidden rounded-[18px]',
-        'bg-white border border-[var(--color-surface-border,#ece9e4)]',
+        'group relative overflow-hidden rounded-[var(--radius-lg)]',
+        'bg-white border border-[var(--color-surface-border)]',
         'flex transition-all duration-300',
         'hover:shadow-[0_8px_32px_rgba(0,0,0,0.10)] hover:border-[var(--color-surface-border)]',
         size === 'large' ? 'flex-col' : 'flex-row items-center',
@@ -143,7 +144,7 @@ function ProductTile({
             isRTL ? 'right-3' : 'left-3',
           )}
         >
-          <span className="text-[10px] font-black text-white bg-[#E63946] px-2.5 py-[4px] rounded-full shadow-sm">
+          <span className="text-[10px] font-black text-white bg-[var(--color-primary)] px-2.5 py-[4px] rounded-full shadow-sm">
             -{discount}%
           </span>
         </div>
@@ -153,7 +154,7 @@ function ProductTile({
       <div
         className={cn(
           'relative overflow-hidden bg-white flex-shrink-0',
-          'rounded-[14px]',
+          'rounded-[var(--radius-card)]',
           size === 'large'
             ? 'w-full'
             : 'w-[120px] sm:w-[140px] h-full',
@@ -165,14 +166,16 @@ function ProductTile({
       >
         {image?.url ? (
           <Image
+              unoptimized
             src={image.url}
             alt={image.alt || name}
             fill
             sizes={size === 'large' ? '600px' : '160px'}
+            quality={size === 'large' ? 75 : 65}
             className="object-contain p-3 sm:p-4 transition-transform duration-500 group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="absolute inset-0 bg-[#f5f4f2]" />
+          <div className="absolute inset-0 bg-[var(--color-surface-alt)]" />
         )}
       </div>
 
@@ -198,7 +201,7 @@ function ProductTile({
           {name}
         </h3>
         <div className={cn('flex items-baseline gap-2', isRTL && 'flex-row-reverse')}>
-          <span className={cn('font-bold text-[var(--color-text-primary)]', size === 'large' ? 'text-[17px]' : 'text-[14px]')}>
+          <span className={cn('font-bold text-[var(--color-text-primary)]', size === 'large' ? 'text-[var(--text-section-md)]' : 'text-[14px]')}>
             {formatPrice(product.price)}
           </span>
           {isOnSale && (

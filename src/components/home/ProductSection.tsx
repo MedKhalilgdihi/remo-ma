@@ -7,6 +7,8 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SectionShell } from '@/components/ui/commerce';
+import { DS } from '@/lib/ds';
 import ProductRail from './ProductRail';
 import type { Product } from '@/types';
 
@@ -47,17 +49,19 @@ export default function ProductSection({
   if (products.length === 0) return null;
 
   return (
-    <section
-      className={cn('section-remo bg-white cv-auto', className)}
-      aria-label={title}
+    <SectionShell
+      tier="base"
+      bg="white"
+      label={title}
+      className={className}
+      fullBleed
     >
       {/* Section header */}
       <div
         className={cn(
-          'container-remo flex items-center justify-between',
+          'container-remo flex items-center justify-between mb-5',
           isRTL && 'flex-row-reverse',
         )}
-        style={{ marginBottom: '20px' }}
       >
         <div className={cn('flex items-center gap-2.5', isRTL && 'flex-row-reverse')}>
           {accentColor && (
@@ -67,20 +71,14 @@ export default function ProductSection({
               aria-hidden="true"
             />
           )}
-          <h2 className="text-[18px] sm:text-[22px] font-black tracking-[-0.02em] text-[var(--color-text-primary)]">
+          <h2 className="text-[var(--text-section-sm)] sm:text-[var(--text-section-lg)] font-black tracking-[-0.02em] text-[var(--color-text-primary)]">
             {title}
           </h2>
         </div>
 
         <Link
           href={href}
-          className={cn(
-            'inline-flex items-center gap-1.5 shrink-0',
-            'text-[11px] font-semibold uppercase tracking-[0.07em]',
-            'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]',
-            'transition-colors duration-200',
-            isRTL && 'flex-row-reverse',
-          )}
+          className={cn(DS.type.viewAll, isRTL && 'flex-row-reverse')}
         >
           {isRTL ? viewAllAr : viewAllFr}
           <ArrowRight size={11} strokeWidth={2.5} className={cn(isRTL && 'rotate-180')} />
@@ -97,23 +95,15 @@ export default function ProductSection({
       />
 
       {/* CTA button */}
-      <div className="container-remo flex justify-center" style={{ marginTop: '24px' }}>
+      <div className="container-remo flex justify-center mt-6">
         <Link
           href={href}
-          className={cn(
-            'inline-flex items-center gap-2 px-7 py-2.5 rounded-full',
-            'text-[12px] font-bold uppercase tracking-[0.08em]',
-            'border-2 border-[var(--color-surface-border)] text-[var(--color-text-secondary)]',
-            'hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]',
-            'transition-all duration-200',
-            isRTL && 'flex-row-reverse',
-       
-          )}
+          className={cn(DS.cta.pill, isRTL && 'flex-row-reverse')}
         >
           {isRTL ? viewAllAr : viewAllFr}
           <ArrowRight size={13} strokeWidth={2.5} className={cn(isRTL && 'rotate-180')} />
         </Link>
       </div>
-    </section>
+    </SectionShell>
   );
 }

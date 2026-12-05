@@ -1,72 +1,179 @@
 import type { MetadataRoute } from 'next';
 import { getCategories, getProducts } from '@/lib/woocommerce.server';
+import { toNextSitemapEntries } from '@/lib/taxonomy';
+import { CITY_SLUGS } from '@/lib/lso/cities';
+import { getAllGuides } from '@/lib/eeat/guides';
+import { getAllComparisons } from '@/lib/eeat/comparisons';
+import { getAllCampaigns } from '@/lib/smo/campaigns';
+import { DEVICE_ENTITIES } from '@/lib/knowledge/EntityGraph';
 
-const BASE   = 'https://remo.ma';
+const BASE    = 'https://remo.ma';
 const LOCALES = ['fr', 'ar'] as const;
 
-// Locale URL helper — 'fr' is the default locale (no prefix needed)
+type Entry = MetadataRoute.Sitemap[number];
+
+/**
+ * next-intl runs with localePrefix: 'always' (src/middleware.ts), so EVERY
+ * public URL carries its locale. The previous version emitted "/product/x"
+ * (no prefix) for French, i.e. URLs that redirect — wasted crawl budget for
+ * Googlebot and Bingbot (whose index grounds Copilot answers) and
+ * non-canonical URLs for AI crawlers.
+ */
 function url(locale: string, path: string): string {
-  const prefix = locale === 'fr' ? '' : `/${locale}`;
-  return `${BASE}${prefix}${path}`;
+  return `${BASE}/${locale}${path}`;
 }
 
-// Alternate languages block for each locale
-function alternates(path: string) {
-  return Object.fromEntries(
-    LOCALES.map(l => [l, url(l, path)])
-  ) as Record<string, string>;
+function alternates(path: string): Record<string, string> {
+  return {
+    ...Object.fromEntries(LOCALES.map(l => [l, url(l, path)])),
+    'x-default': url('fr', path),
+  };
+}
+
+/**
+ * One entry per locale (FR + AR), each carrying the full hreflang set, so
+ * Arabic pages are discovered directly — Arabic AI answers need them indexed.
+ */
+function localized(path: string, base: Omit<Entry, 'url' | 'alternates'> = {}): Entry[] {
+  const languages = alternates(path);
+  return LOCALES.map(locale => ({
+    ...base,
+    url: url(locale, path),
+    alternates: { languages },
+  }));
+}
+
+/** Absolute image URLs that are safe to place in XML without escaping. */
+function sitemapImages(urls: string[]): string[] {
+  return urls
+    .filter(u => /^https?:\/\//.test(u) && !/[&<>"']/.test(u))
+    .slice(0, 3);
+}
+
+function latestDate(dates: string[]): Date | undefined {
+  const times = dates.map(d => new Date(d).getTime()).filter(t => !Number.isNaN(t));
+  return times.length ? new Date(Math.max(...times)) : undefined;
+}
+
+// Fetch all products via pagination
+// PER_PAGE = 50 (not 100) to stay well under Next.js ISR 2 MB cache limit per fetch
+async function fetchAllProducts() {
+  const PER_PAGE = 50;
+  const all: Awaited<ReturnType<typeof getProducts>> = [];
+  let page = 1;
+
+  while (page <= 20) {
+    const batch = await getProducts(
+      { per_page: PER_PAGE, page, status: 'publish', orderby: 'date', order: 'desc' },
+      { revalidate: 3600 }
+    );
+    if (!batch.length) break;
+    all.push(...batch);
+    if (batch.length < PER_PAGE) break;
+    page++;
+  }
+
+  return all;
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];
+  const now     = new Date();
+
+  const guides      = getAllGuides();
+  const comparisons = getAllComparisons();
 
   // ── Static pages ──────────────────────────────────────────────────────────
-  const staticPaths = ['', '/search'];
-  for (const path of staticPaths) {
-    entries.push({
-      url: url('fr', path) || BASE,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: path === '' ? 1.0 : 0.5,
-      alternates: { languages: alternates(path) },
-    });
-  }
+  // lastModified only where it is true: product-driven pages change with the
+  // catalogue (≈ now); editorial hubs use their latest article date; purely
+  // static pages omit it rather than claiming a fake "today".
+  entries.push(...localized('',             { lastModified: now, changeFrequency: 'daily',   priority: 1.0 }));
+  entries.push(...localized('/deals',       { lastModified: now, changeFrequency: 'daily',   priority: 0.9 }));
+  entries.push(...localized('/guide',       { lastModified: latestDate(guides.map(g => g.updatedAt)), changeFrequency: 'weekly', priority: 0.85 }));
+  entries.push(...localized('/comparer',    { lastModified: latestDate(comparisons.map(c => c.updatedAt)), changeFrequency: 'weekly', priority: 0.85 }));
+  entries.push(...localized('/compatibilite', { changeFrequency: 'weekly',  priority: 0.8 }));
+  entries.push(...localized('/a-propos',    { changeFrequency: 'monthly', priority: 0.7 }));
+  entries.push(...localized('/livraison',   { changeFrequency: 'monthly', priority: 0.75 }));
+  entries.push(...localized('/track-order', { changeFrequency: 'yearly',  priority: 0.3 }));
+  // /search and /wishlist are intentionally excluded: internal search results
+  // and per-user lists are not indexable content.
 
   // ── Categories ────────────────────────────────────────────────────────────
   try {
     const categories = await getCategories({ per_page: 100 }, { revalidate: 3600 });
     for (const cat of categories) {
-      const path = `/category/${cat.slug}`;
-      entries.push({
-        url: url('fr', path),
-        lastModified: new Date(),
+      if (cat.slug === 'uncategorized') continue;
+      entries.push(...localized(`/category/${cat.slug}`, {
         changeFrequency: 'weekly',
-        priority: cat.parentId ? 0.7 : 0.8,
-        alternates: { languages: alternates(path) },
-      });
+        priority:        cat.parentId ? 0.7 : 0.8,
+      }));
     }
   } catch {
-    // WooCommerce unreachable at build time — skip gracefully
+    // WooCommerce unreachable at build time - skip gracefully
   }
 
-  // ── Products (first 500 for performance) ─────────────────────────────────
+  // ── Products (all, paginated) — real modification date + images ──────────
   try {
-    const products = await getProducts(
-      { per_page: 100, page: 1, status: 'publish', orderby: 'date', order: 'desc' },
-      { revalidate: 3600 }
-    );
+    const products = await fetchAllProducts();
     for (const product of products) {
-      const path = `/product/${product.slug}`;
-      entries.push({
-        url: url('fr', path),
-        lastModified: product.updatedAt ? new Date(product.updatedAt) : new Date(),
+      if (!product.slug) continue;
+      const modified = product.updatedAt ? new Date(product.updatedAt) : undefined;
+      entries.push(...localized(`/product/${product.slug}`, {
+        lastModified:    modified && !Number.isNaN(modified.getTime()) ? modified : undefined,
         changeFrequency: 'weekly',
-        priority: 0.6,
-        alternates: { languages: alternates(path) },
-      });
+        priority:        0.65,
+        images:          sitemapImages(product.images.map(img => img.url)),
+      }));
     }
   } catch {
-    // WooCommerce unreachable at build time — skip gracefully
+    // WooCommerce unreachable at build time - skip gracefully
+  }
+
+  // ── Taxonomy: brands, series, devices (already locale-prefixed) ───────────
+  for (const e of toNextSitemapEntries()) {
+    entries.push(e as Entry);
+  }
+
+  // ── GEO: device compatibility pages (EntityGraph) ─────────────────────────
+  for (const device of DEVICE_ENTITIES) {
+    entries.push(...localized(`/compatibilite/${device.id}`, {
+      changeFrequency: 'weekly',
+      priority:        0.75,
+    }));
+  }
+
+  // ── LSO: Morocco city delivery pages ──────────────────────────────────────
+  for (const citySlug of CITY_SLUGS) {
+    entries.push(...localized(`/livraison/${citySlug}`, {
+      changeFrequency: 'monthly',
+      priority:        0.72,
+    }));
+  }
+
+  // ── E-E-A-T: buying guides + comparisons (real editorial dates) ───────────
+  for (const guide of guides) {
+    entries.push(...localized(`/guide/${guide.slug}`, {
+      lastModified:    latestDate([guide.updatedAt]),
+      changeFrequency: 'monthly',
+      priority:        0.82,
+    }));
+  }
+  for (const comp of comparisons) {
+    entries.push(...localized(`/comparer/${comp.slug}`, {
+      lastModified:    latestDate([comp.updatedAt]),
+      changeFrequency: 'monthly',
+      priority:        0.8,
+    }));
+  }
+
+  // ── SMO: campaign collection pages ────────────────────────────────────────
+  entries.push(...localized('/collection', { lastModified: now, changeFrequency: 'weekly', priority: 0.8 }));
+  for (const campaign of getAllCampaigns()) {
+    entries.push(...localized(`/collection/${campaign.slug}`, {
+      lastModified:    now,
+      changeFrequency: 'weekly',
+      priority:        campaign.priority,
+    }));
   }
 
   return entries;
