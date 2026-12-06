@@ -228,7 +228,7 @@ export default async function BrandPage({ params }: Props) {
               {products.slice(0, 4).map(product => (
                 <Link
                   key={product.id}
-                  href={`/${locale}/products/${product.slug}`}
+                  href={`/${locale}/product/${product.slug}`}
                   className="group p-3 rounded-xl border border-gray-100 hover:border-[var(--color-primary)] hover:shadow-sm bg-white transition-all"
                 >
                   <p className="text-sm font-medium text-gray-800 group-hover:text-[var(--color-primary)] transition-colors line-clamp-2">

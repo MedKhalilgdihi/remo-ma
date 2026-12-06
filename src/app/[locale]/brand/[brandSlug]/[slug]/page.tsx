@@ -264,7 +264,7 @@ export default async function BrandSlugPage({ params }: Props) {
                 {products.map(product => (
                   <Link
                     key={product.id}
-                    href={`/${locale}/products/${product.slug}`}
+                    href={`/${locale}/product/${product.slug}`}
                     className="group p-3 rounded-xl border border-gray-100 hover:border-[var(--color-primary)] hover:shadow-sm bg-white transition-all"
                   >
                     <p className="text-sm font-medium text-gray-800 group-hover:text-[var(--color-primary)] line-clamp-2">
@@ -396,7 +396,7 @@ export default async function BrandSlugPage({ params }: Props) {
                   {products.map(product => (
                     <Link
                       key={product.id}
-                      href={`/${locale}/products/${product.slug}`}
+                      href={`/${locale}/product/${product.slug}`}
                       className="group p-4 rounded-xl border border-gray-100 hover:border-[var(--color-primary)] hover:shadow-md bg-white transition-all"
                     >
                       <p className="text-sm font-semibold text-gray-800 group-hover:text-[var(--color-primary)] line-clamp-2 leading-snug">
@@ -464,7 +464,7 @@ export default async function BrandSlugPage({ params }: Props) {
                   {relatedProducts.slice(0, 4).map(product => (
                     <Link
                       key={product.id}
-                      href={`/${locale}/products/${product.slug}`}
+                      href={`/${locale}/product/${product.slug}`}
                       className="block text-xs text-gray-700 hover:text-[var(--color-primary)] transition-colors py-1 border-b border-gray-100 last:border-0"
                     >
                       {isAr ? product.name.ar : product.name.fr}
