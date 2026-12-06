@@ -1,17 +1,18 @@
 'use client';
 
 /**
- * LanguageSwitcher — FR / AR pill toggle.
+ * LanguageSwitcher — one clear button showing the OTHER language
+ * ("العربية" on French pages, "Français" on Arabic pages).
  *
- * Reads the current pathname, swaps /fr/ ↔ /ar/ and navigates.
- * Placed in the Header right section.
+ * Reads the current pathname, swaps /fr ↔ /ar and keeps the query string.
  */
 
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from 'next-intl';
+import { Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ className }: { className?: string }) {
   const locale   = useLocale();
   const pathname = usePathname();
   const router   = useRouter();
@@ -19,31 +20,29 @@ export default function LanguageSwitcher() {
   const switchTo = locale === 'fr' ? 'ar' : 'fr';
 
   const handleSwitch = () => {
-    // Replace the locale segment in the current URL
-    // e.g. /fr/category/gaming → /ar/category/gaming
-    const newPath = pathname.replace(/^\/(fr|ar)/, `/${switchTo}`);
-    router.push(newPath);
+    // /fr/category/gaming?page=2 → /ar/category/gaming?page=2
+    // (query read at click time: useSearchParams would need a Suspense boundary)
+    const path = pathname.replace(/^\/(fr|ar)(?=\/|$)/, `/${switchTo}`);
+    router.push(path + window.location.search);
   };
 
   return (
     <button
       type="button"
       onClick={handleSwitch}
-      aria-label={switchTo === 'ar' ? 'تبديل إلى العربية' : 'Passer au français'}
+      lang={switchTo}
+      aria-label={switchTo === 'ar' ? 'التبديل إلى العربية' : 'Passer en français'}
       className={cn(
-        'flex items-center gap-[3px] h-[28px] px-[9px] rounded-full',
-        'border border-[var(--color-surface-border)]',
-        'text-[11px] font-semibold',
-        'text-[var(--color-text-muted)]',
-        'hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]',
-        'transition-all duration-150 cursor-pointer select-none',
-        'flex-none',
+        'inline-flex h-9 flex-none items-center gap-1.5 rounded-full px-3',
+        'border border-[var(--color-surface-border)] bg-white',
+        'text-[13px] font-medium text-[var(--color-text-secondary)]',
+        'transition-colors duration-150 hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]',
+        'cursor-pointer select-none',
+        className,
       )}
     >
-      {/* Current locale faded — target locale bold */}
-      <span className="opacity-40">{locale === 'fr' ? 'FR' : 'ع'}</span>
-      <span className="opacity-25 text-[9px]">|</span>
-      <span>{switchTo === 'fr' ? 'FR' : 'ع'}</span>
+      <Globe size={15} strokeWidth={1.75} aria-hidden="true" />
+      <span>{switchTo === 'ar' ? 'العربية' : 'Français'}</span>
     </button>
   );
 }

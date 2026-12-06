@@ -1,17 +1,19 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { cn } from '@/lib/utils';
 import {
   getProduct,
   getRelatedProducts,
   getProductReviews,
+  getProductsByCategory,
+  searchProducts,
 } from '@/lib/woocommerce.server';
 import ProductGallery from '@/components/product/ProductGallery';
 import ProductInfo    from '@/components/product/ProductInfo';
 import ProductTabs    from '@/components/product/ProductTabs';
 import Breadcrumb     from '@/components/ui/Breadcrumb';
-import { SectionHeader, ProductRail } from '@/components/home';
+import ProductGridSection from '@/components/home/ProductGridSection';
 import JsonLd from '@/components/seo/JsonLd';
+import type { Product } from '@/types';
 import ImageJsonLd from '@/components/seo/ImageJsonLd';
 import { getAllGuides, getGuidesByCategory } from '@/lib/eeat/guides';
 import { GuideCard }    from '@/components/eeat';
@@ -32,7 +34,6 @@ import {
   buildProductAnswerSurface,
 } from '@/lib/retrieval';
 import { detectNamedDevice, deviceBrandName, isAccessoryProduct } from '@/lib/geo/devices';
-import FBTSection                from '@/components/product/FBTSection';
 import { getProductInternalLinks } from '@/lib/linking';
 import { RelatedLinksBar }       from '@/components/linking';
 import { PRERENDER_CATALOG }     from '@/lib/build-flags';
@@ -88,7 +89,8 @@ export async function generateMetadata({
   const cleanDesc  = desc.replace(/<[^>]+>/g, '').slice(0, 160);
 
   return {
-    title:       `${name} — ${product.price} MAD | Remo.ma`,
+    // The root layout template already appends " | Remo.ma"
+    title:       `${name} — ${product.price} MAD`,
     description: cleanDesc,
     keywords:    [
       name,
@@ -125,6 +127,35 @@ export async function generateMetadata({
   };
 }
 
+// ── Similar products ───────────────────────────────────────────────────────────
+// WooCommerce "related_ids" are drawn from the whole parent category, which
+// showed Huawei or Moto cases under an iPhone case. Priority instead:
+//   1. other products naming the SAME phone model ("iPhone 16e")
+//   2. the product's own category, best sellers first
+//   3. WooCommerce related products (last resort)
+
+const SIMILAR_LIMIT = 8;
+
+async function getSimilarProducts(product: Product, deviceName?: string): Promise<Product[]> {
+  const usable = (list: Product[]) =>
+    list.filter(p => p.id !== product.id && p.status !== 'out_of_stock' && !!p.images[0]?.url);
+
+  if (deviceName) {
+    const byDevice = usable(await searchProducts(deviceName, { per_page: 16 }).catch(() => [] as Product[]));
+    if (byDevice.length >= 4) return byDevice.slice(0, SIMILAR_LIMIT);
+  }
+
+  if (product.categoryId) {
+    const byCategory = usable(
+      await getProductsByCategory(product.categoryId, { per_page: 16, orderby: 'popularity', order: 'desc' })
+        .catch(() => [] as Product[]),
+    );
+    if (byCategory.length >= 4) return byCategory.slice(0, SIMILAR_LIMIT);
+  }
+
+  return usable(await getRelatedProducts(product.id, SIMILAR_LIMIT).catch(() => [] as Product[]));
+}
+
 // ── Page ───────────────────────────────────────────────────────────────────────
 
 export default async function ProductPage({
@@ -139,8 +170,11 @@ export default async function ProductPage({
   const product = await getProduct(slug);
   if (!product) notFound();
 
-  const [related, reviews] = await Promise.all([
-    getRelatedProducts(product.id, 8),
+  // Phone model named in the title (e.g. "iPhone 16e") — drives "similar products"
+  const titleDevice = detectNamedDevice(product.name.fr);
+
+  const [similar, reviews] = await Promise.all([
+    getSimilarProducts(product, titleDevice?.nameFr),
     getProductReviews(product.id, 3),
   ]);
 
@@ -233,31 +267,24 @@ export default async function ProductPage({
       />
 
       {/* ── Main product section ──────────────────────────────────────── */}
-      <div className="bg-white min-h-screen">
-        <div className="container-remo py-5 sm:py-8 lg:py-12">
+      <div className="bg-white">
+        <div className="container-remo pb-12 pt-4 sm:pb-16 sm:pt-6">
 
           {/* Breadcrumb */}
           <Breadcrumb
             items={breadcrumbItems}
             isRTL={isAr}
-            className="mb-6 sm:mb-8"
+            className="mb-5 sm:mb-7"
           />
 
           {/*
-            Layout:
-            Mobile  — stacked (gallery then info, full-width)
-            Desktop — 55/45 grid; gallery left, info right (sticky)
-            RTL     — reversed via grid-flow-dense + col-start
+            Mobile  — gallery, then the buy panel.
+            Desktop — gallery (sticky) + buy panel. The page `dir` mirrors the
+            columns in Arabic; no col-start / nested-scroll tricks any more.
           */}
-          <div
-            className={cn(
-              'grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-8 xl:gap-16',
-              isAr && 'lg:grid-flow-dense',
-            )}
-            dir={isAr ? 'rtl' : 'ltr'}
-          >
-            {/* Gallery */}
-            <div className={cn(isAr && 'lg:col-start-2')}>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
+            {/* Gallery — sticky while the buy panel scrolls */}
+            <div className="lg:sticky lg:top-[88px] lg:self-start">
               <ProductGallery
                 images={product.images}
                 productName={name}
@@ -267,18 +294,8 @@ export default async function ProductPage({
               />
             </div>
 
-            {/* Buy panel — sticky on desktop */}
-            <div
-              className={cn(
-                'lg:sticky lg:top-[88px] lg:self-start',
-                'lg:max-h-[calc(100vh-104px)] lg:overflow-y-auto',
-                // subtle scrollbar on desktop
-                '[&::-webkit-scrollbar]:w-1',
-                '[&::-webkit-scrollbar-thumb]:rounded-full',
-                '[&::-webkit-scrollbar-thumb]:bg-[var(--color-surface-border)]',
-                isAr && 'lg:col-start-1 lg:row-start-1',
-              )}
-            >
+            {/* Buy panel */}
+            <div className="min-w-0">
               <ProductInfo
                 product={product}
                 locale={locale}
@@ -286,20 +303,20 @@ export default async function ProductPage({
                 productUrl={productUrl}
               />
 
-
-              {/* Top review — social proof in buy panel */}
+              {/* Top review — real WooCommerce review only */}
               {reviews.length > 0 && (
                 <ReviewHighlight
                   review={reviews[0]}
                   locale={locale}
                   variant="compact"
-                  className="mt-3"
+                  className="mt-6"
                 />
               )}
+
               {/* Related buying guides */}
               {relatedGuides.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  <p className="text-[11px] font-bold text-[var(--color-text-subtle)] uppercase tracking-wide">
+                <div className="mt-6 space-y-2">
+                  <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">
                     {isAr ? 'أدلة الشراء ذات الصلة' : "Guides d'achat associés"}
                   </p>
                   {relatedGuides.map(g => (
@@ -310,50 +327,54 @@ export default async function ProductPage({
             </div>
           </div>
 
-          {/* ── Divider ── */}
-          <div className="border-t border-[var(--color-surface-border)] mt-12 sm:mt-16 mb-10 sm:mb-12" />
-
-          {/* ── Product tabs (description + specs + FAQ) ── */}
-          <div className="max-w-[760px]">
-            {/* Compatibilité tab removed — inferred brand-level data reduces trust */}
-            <ProductTabs
-              product={product}
-              isRTL={isAr}
-              answerNodes={answerSurface.nodes}
-            />
-          </div>
-
-          {/* ── Frequently Bought Together (Phase 3) ── */}
-          <FBTSection
-            productId={product.id}
-            locale={locale}
-            isRTL={isAr}
-            className="mt-10 sm:mt-12 max-w-[760px]"
-          />
-
-          {/* Phase 7: Internal links */}
-          {internalLinks.length > 0 && (
-            <RelatedLinksBar
-              links={internalLinks}
-              locale={locale}
-              isRTL={isAr}
-              className="max-w-[760px] mt-8"
-              label={{ fr: 'En savoir plus', ar: 'اقرأ أيضاً' }}
-            />
-          )}
-
-          {/* Related products */}
-          {related.length > 0 && (
-            <div className="mt-12 sm:mt-16">
-              <SectionHeader
-                title={isAr ? 'قد يعجبك أيضاً' : 'Vous aimerez aussi'}
+          {/* ── Description, specs, FAQ ── */}
+          <section
+            id="product-details"
+            aria-label={isAr ? 'تفاصيل المنتج' : 'Détails du produit'}
+            className="mt-12 scroll-mt-24 border-t border-[var(--color-surface-border)] pt-8 sm:mt-16 sm:pt-10"
+          >
+            <div className="max-w-[820px]">
+              <ProductTabs
+                product={product}
+                isRTL={isAr}
+                answerNodes={answerSurface.nodes}
               />
-              <ProductRail products={related} />
             </div>
-          )}
 
+            {/* Internal links (guides, compatibility, delivery) */}
+            {internalLinks.length > 0 && (
+              <RelatedLinksBar
+                links={internalLinks}
+                locale={locale}
+                isRTL={isAr}
+                className="mt-8 max-w-[820px]"
+                label={{ fr: 'En savoir plus', ar: 'اقرأ أيضاً' }}
+              />
+            )}
+          </section>
         </div>
       </div>
+
+      {/* ── Similar products — same phone model first ── */}
+      {similar.length >= 2 && (
+        <ProductGridSection
+          locale={locale}
+          title={
+            titleDevice
+              ? (isAr ? `منتجات أخرى لـ ${titleDevice.nameFr}` : `Autres produits pour ${titleDevice.nameFr}`)
+              : (isAr ? 'قد يعجبك أيضاً' : 'Vous aimerez aussi')
+          }
+          products={similar}
+          href={
+            titleDevice
+              ? `/${locale}/search?q=${encodeURIComponent(titleDevice.nameFr)}`
+              : product.category ? `/${locale}/category/${product.category.slug}` : undefined
+          }
+          limit={8}
+          bg="warm"
+          className="border-t border-[var(--color-surface-border)]"
+        />
+      )}
     </>
   );
 }

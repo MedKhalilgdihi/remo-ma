@@ -23,17 +23,20 @@ export function generateStaticParams() {
 
 // Fallback nav categories — used server-side when WooCommerce is unreachable.
 // Keeping fallback on the SERVER ensures SSR HTML and RSC payload always agree.
-// Fallback nav reflects ACTUAL catalog identity: mobile & tech store.
-// Mode, Maison, Beauté, Sport, Enfants removed — zero catalog evidence for these.
+// Slugs below EXIST in WooCommerce (checked Dec 2026) — the previous list
+// pointed to categories that do not exist (smartphones, coques, audio…).
 const FALLBACK_NAV: Category[] = [
-  { id: 'f1', slug: 'smartphones',   name: { fr: 'Smartphones',    ar: 'الهواتف'        }, imageUrl: '' },
-  { id: 'f2', slug: 'coques',        name: { fr: 'Coques',         ar: 'الأغطية'        }, imageUrl: '' },
-  { id: 'f3', slug: 'chargeurs',     name: { fr: 'Chargeurs',      ar: 'الشواحن'        }, imageUrl: '' },
-  { id: 'f4', slug: 'audio',         name: { fr: 'Écouteurs',      ar: 'السماعات'       }, imageUrl: '' },
-  { id: 'f5', slug: 'gaming',        name: { fr: 'Gaming',         ar: 'الألعاب'        }, imageUrl: '' },
-  { id: 'f6', slug: 'tablettes',     name: { fr: 'Tablettes',      ar: 'الأجهزة اللوحية'}, imageUrl: '' },
-  { id: 'f7', slug: 'informatique',  name: { fr: 'Informatique',   ar: 'الكمبيوتر'      }, imageUrl: '' },
+  { id: 'f1', slug: 'protection',          name: { fr: 'Protection',             ar: 'الحماية'          }, imageUrl: '' },
+  { id: 'f2', slug: 'coques-iphone',       name: { fr: 'Coques iPhone',          ar: 'أغطية آيفون'      }, imageUrl: '' },
+  { id: 'f3', slug: 'coques-samsung',      name: { fr: 'Coques Samsung',         ar: 'أغطية سامسونج'    }, imageUrl: '' },
+  { id: 'f4', slug: 'pochette-xiaomi',     name: { fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي'     }, imageUrl: '' },
+  { id: 'f5', slug: 'charge-connectivite', name: { fr: 'Charge & Connectivité',  ar: 'الشحن والاتصال'   }, imageUrl: '' },
 ];
+
+/** Top navigation shows only categories that hold products (WC counts include sub-categories). */
+function withStock(categories: Category[]): Category[] {
+  return categories.filter(c => c.productCount === undefined || c.productCount > 0);
+}
 
 export default async function LocaleLayout({ children, params }: LocaleLayoutProps) {
   const { locale } = await params;
@@ -48,6 +51,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   // Fetch nav categories — two-step: parent:0 first, slug fallback if insufficient.
   // Fallback resolved HERE on the server so SSR HTML == RSC payload → no hydration mismatch.
   const navCategories: Category[] = await getNavCategories(undefined, { revalidate: 3600 })
+    .then((cats) => withStock(cats))
     .then((cats) => cats.length > 0 ? cats : FALLBACK_NAV)
     .catch(() => FALLBACK_NAV);
 

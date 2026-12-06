@@ -21,10 +21,13 @@ import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
 import { getStoreFAQ, type StoreFAQEntry } from '@/lib/geo/faq';
+import { getPublicWhatsAppNumber } from '@/lib/geo/facts';
 
 interface FAQSectionProps {
   locale?:    string;
   className?: string;
+  /** Anchor id (the footer links to /#faq) */
+  id?:        string;
 }
 
 function FAQItem({
@@ -32,13 +35,11 @@ function FAQItem({
   index,
   isOpen,
   onToggle,
-  isRTL,
 }: {
   entry:    StoreFAQEntry;
   index:    number;
   isOpen:   boolean;
   onToggle: () => void;
-  isRTL:    boolean;
 }) {
   return (
     <div className="border-b border-black/8 last:border-0">
@@ -46,8 +47,7 @@ function FAQItem({
         onClick={onToggle}
         className={cn(
           'w-full flex items-center justify-between gap-4 py-5',
-          'text-left transition-colors duration-150 hover:text-[var(--color-primary)]',
-          isRTL && 'text-right flex-row-reverse',
+          'text-start transition-colors duration-150 hover:text-[var(--color-primary)]',
         )}
         aria-expanded={isOpen}
         aria-controls={`faq-answer-${index}`}
@@ -94,20 +94,23 @@ function FAQItem({
   );
 }
 
-export default function FAQSection({ locale = 'fr', className }: FAQSectionProps) {
+export default function FAQSection({ locale = 'fr', className, id }: FAQSectionProps) {
   const isRTL  = locale === 'ar';
   const items  = getStoreFAQ(locale);
   const [open, setOpen] = useState<number | null>(null);
+  // Only a real number (NEXT_PUBLIC_WHATSAPP_NUMBER) — never the placeholder
+  const whatsapp = getPublicWhatsAppNumber();
 
   const toggle = (i: number) => setOpen(open === i ? null : i);
 
   return (
     <SectionShell
+      id={id}
       tier="base"
       bg="white"
       dir={isRTL ? 'rtl' : 'ltr'}
       label={isRTL ? 'الأسئلة الشائعة' : 'Questions fréquentes'}
-      className={className}
+      className={cn('scroll-mt-24', className)}
     >
       <div className="max-w-[780px] mx-auto">
 
@@ -137,24 +140,23 @@ export default function FAQSection({ locale = 'fr', className }: FAQSectionProps
               index={i}
               isOpen={open === i}
               onToggle={() => toggle(i)}
-              isRTL={isRTL}
             />
           ))}
         </div>
 
-        {/* Contact CTA */}
+        {/* Contact CTA — only when a real WhatsApp number is configured */}
+        {whatsapp && (
         <div className={cn(
           'mt-10 pt-8 border-t border-black/8',
           'flex flex-col sm:flex-row items-start sm:items-center gap-3',
-          isRTL && 'sm:flex-row-reverse text-right',
         )}>
           <p className="text-[13.5px] text-black/45 flex-1">
             {isRTL
-              ? 'لم تجد إجابتك؟ فريقنا جاهز للمساعدة عبر واتساب.'
-              : 'Vous n\'avez pas trouvé votre réponse ? Notre équipe est disponible sur WhatsApp.'}
+              ? 'لم تجد إجابتك؟ راسلنا عبر واتساب.'
+              : 'Vous n\'avez pas trouvé votre réponse ? Écrivez-nous sur WhatsApp.'}
           </p>
           <a
-            href="https://wa.me/212600000000"
+            href={`https://wa.me/${whatsapp}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--color-whatsapp)] border border-[var(--color-whatsapp)]/30 rounded-full px-4 py-2 hover:bg-[var(--color-whatsapp)]/8 transition-colors duration-200 flex-shrink-0"
@@ -165,6 +167,7 @@ export default function FAQSection({ locale = 'fr', className }: FAQSectionProps
             WhatsApp
           </a>
         </div>
+        )}
 
       </div>
     </SectionShell>

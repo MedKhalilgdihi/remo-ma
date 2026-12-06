@@ -1,49 +1,59 @@
 'use client';
 
 /**
- * ProductInfo — Apple-inspired PDP buy panel.
+ * ProductInfo — PDP buy panel.
  *
- * Features:
- *  • Brand chip, name, rating
- *  • Price hierarchy (weight + size, never red)
- *  • Variant selectors (color swatches or text chips)
- *  • Quantity stepper
- *  • Animated ATC button (idle → loading → success → reset)
- *  • "Commander maintenant" secondary CTA
- *  • WhatsAppWidget — human-feeling agent CTA
- *  • 3 trust checkmarks below price (COD, delivery, returns)
- *  • Simple delivery block (one location, one estimate)
- *  • Compact trust section (verification, WhatsApp, authenticity)
- *  • StickyBuyBar (mobile, IntersectionObserver-driven)
- *  • Stock urgency signal
+ * Order (decision first, details after):
+ *  brand → title → rating → price → options → quantity → CTAs
+ *  → 3 store guarantees → short description (clamped) → delivery
+ *  → share / WhatsApp (only with a real number)
+ *
+ * Honesty rules:
+ *  • no invented numbers (the old "15 regardent maintenant / 20 achetés
+ *    cette semaine" bar was random — removed)
+ *  • every delivery / return value comes from lib/geo/facts.ts
+ *  • stock messages use the real WooCommerce stock quantity
  */
 
-import { useState, useRef } from 'react';
-import { Check, ShoppingBag, ChevronRight, Minus, Plus } from 'lucide-react';
+import { useState, useRef, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Check, ShoppingBag, ChevronRight, Minus, Plus, Truck, MapPin } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 import { useToastStore } from '@/store/toastStore';
 import { stockConfig } from '@/lib/product/config';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  PAYMENT_OPTIONS,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 import StickyBuyBar       from '@/components/product/StickyBuyBar';
 import WhatsAppWidget     from '@/components/trust/WhatsAppWidget';
 import ShareButton        from '@/components/smo/ShareButton';
-import SocialProofBar    from '@/components/smo/SocialProofBar';
 import { buildProductShareTarget } from '@/lib/smo';
 import type { Product, ProductVariantGroup } from '@/types';
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
 interface ProductInfoProps {
-  product:   Product;
-  locale:    string;
-  isRTL:     boolean;
+  product:     Product;
+  locale:      string;
+  isRTL:       boolean;
   /** Full canonical URL of this PDP — used in WhatsApp message */
   productUrl?: string;
 }
 
-// ── ATC button state ──────────────────────────────────────────────────────────
-
 type ATCState = 'idle' | 'loading' | 'success';
+
+/** Plain text of a small HTML fragment (for length checks / comparisons). */
+function plainText(html: string): string {
+  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 // ── Variant group selector ────────────────────────────────────────────────────
 
@@ -68,25 +78,20 @@ function VariantGroupSelector({ group, selected, onSelect, isRTL }: VariantGroup
 
   return (
     <div className="space-y-2.5">
-      <p
-        className={cn(
-          'text-[12px] font-semibold uppercase tracking-[0.08em]',
-          'text-[var(--color-text-muted)]',
-        )}
-      >
+      <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">
         {groupName}
         {selectedLabel && (
-          <span className="ms-1.5 normal-case tracking-normal font-normal text-[var(--color-text-primary)]">
-            {selectedLabel}
+          <span className="ms-1.5 font-normal text-[var(--color-text-secondary)]">
+            : {selectedLabel}
           </span>
         )}
       </p>
 
       <div className="flex flex-wrap gap-2">
         {group.variants.map((variant) => {
-          const label     = isRTL ? variant.name.ar : variant.name.fr;
-          const isSelected    = selected === variant.id;
-          const isOutOfStock  = variant.stock === 0;
+          const label        = isRTL ? variant.name.ar : variant.name.fr;
+          const isSelected   = selected === variant.id;
+          const isOutOfStock = variant.stock === 0;
           const looksLikeColor =
             isColorGroup &&
             (variant.value.startsWith('#') || /^[a-z]+$/i.test(variant.value));
@@ -95,23 +100,24 @@ function VariantGroupSelector({ group, selected, onSelect, isRTL }: VariantGroup
             return (
               <button
                 key={variant.id}
+                type="button"
                 onClick={() => !isOutOfStock && onSelect(variant.id)}
                 disabled={isOutOfStock}
                 title={label}
                 aria-label={label}
                 aria-pressed={isSelected}
                 className={cn(
-                  'relative w-8 h-8 rounded-full border-2 transition-all duration-150',
+                  'relative w-9 h-9 rounded-full border-2 transition-all duration-150',
                   isSelected
-                    ? 'border-[var(--color-text-primary)] scale-110 ring-2 ring-offset-2 ring-[var(--color-text-primary)]'
-                    : 'border-transparent hover:scale-105',
+                    ? 'border-[var(--color-text-primary)] ring-2 ring-offset-2 ring-[var(--color-text-primary)]'
+                    : 'border-[var(--color-surface-border)] hover:scale-105',
                   isOutOfStock && 'opacity-30 cursor-not-allowed',
                 )}
                 style={{ backgroundColor: variant.value }}
               >
                 {isSelected && (
                   <span className="absolute inset-0 flex items-center justify-center">
-                    <Check size={12} strokeWidth={3} className="text-white drop-shadow-md" />
+                    <Check size={13} strokeWidth={3} className="text-white drop-shadow-md" />
                   </span>
                 )}
               </button>
@@ -121,12 +127,13 @@ function VariantGroupSelector({ group, selected, onSelect, isRTL }: VariantGroup
           return (
             <button
               key={variant.id}
+              type="button"
               onClick={() => !isOutOfStock && onSelect(variant.id)}
               disabled={isOutOfStock}
               aria-pressed={isSelected}
               className={cn(
-                'px-3.5 py-1.5 rounded-[9px]',
-                'text-[12.5px] font-semibold leading-none',
+                'min-h-[40px] px-4 rounded-[10px]',
+                'text-[13.5px] font-medium',
                 'border transition-all duration-150',
                 isSelected
                   ? 'border-[var(--color-text-primary)] bg-[var(--color-text-primary)] text-white'
@@ -157,41 +164,27 @@ function QuantityStepper({
   isRTL:    boolean;
 }) {
   return (
-    <div
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className={cn(
-        'inline-flex items-center h-[44px]',
-        'border border-[var(--color-surface-border)] rounded-[var(--radius-md)] overflow-hidden',
-      )}
-    >
+    <div className="inline-flex h-[48px] items-center overflow-hidden rounded-[12px] border border-[var(--color-surface-border)]">
       <button
+        type="button"
         onClick={() => onChange(Math.max(1, value - 1))}
         disabled={value <= 1}
         aria-label={isRTL ? 'إنقاص الكمية' : 'Diminuer'}
-        className={cn(
-          'w-11 h-full flex items-center justify-center',
-          'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]',
-          'hover:bg-[var(--color-surface-muted)] transition-colors',
-          'disabled:opacity-30 disabled:cursor-not-allowed',
-        )}
+        className="flex h-full w-11 items-center justify-center text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-30"
       >
-        <Minus size={14} strokeWidth={2.5} />
+        <Minus size={15} strokeWidth={2.25} />
       </button>
-      <span className="w-9 text-center text-[14px] font-bold text-[var(--color-text-primary)] tabular-nums select-none">
+      <span className="w-10 select-none text-center text-[15px] font-semibold tabular-nums text-[var(--color-text-primary)]" aria-live="polite">
         {value}
       </span>
       <button
+        type="button"
         onClick={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
         aria-label={isRTL ? 'زيادة الكمية' : 'Augmenter'}
-        className={cn(
-          'w-11 h-full flex items-center justify-center',
-          'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]',
-          'hover:bg-[var(--color-surface-muted)] transition-colors',
-          'disabled:opacity-30 disabled:cursor-not-allowed',
-        )}
+        className="flex h-full w-11 items-center justify-center text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-text-primary)] disabled:cursor-not-allowed disabled:opacity-30"
       >
-        <Plus size={14} strokeWidth={2.5} />
+        <Plus size={15} strokeWidth={2.25} />
       </button>
     </div>
   );
@@ -205,20 +198,29 @@ export default function ProductInfo({
   isRTL,
   productUrl = '',
 }: ProductInfoProps) {
-  const name       = isRTL ? product.name.ar  : product.name.fr;
-  const shortDesc  = product.shortDescription
-    ? (isRTL ? product.shortDescription.ar : product.shortDescription.fr)
-    : undefined;
+  const router = useRouter();
+  const name   = isRTL ? product.name.ar : product.name.fr;
 
-  const isOnSale   = !!product.originalPrice && product.originalPrice > product.price;
-  const discount   = isOnSale ? getDiscountPercent(product.originalPrice!, product.price) : 0;
-  const isSoldOut  = product.status === 'out_of_stock' || product.stock === 0;
-  const savings    = isOnSale && product.originalPrice ? product.originalPrice - product.price : 0;
+  // Short description — skipped when it merely repeats the description start
+  const shortDesc = product.shortDescription
+    ? (isRTL ? product.shortDescription.ar : product.shortDescription.fr)
+    : '';
+  const { showShort, longShort } = useMemo(() => {
+    const short = plainText(shortDesc);
+    const desc  = plainText(isRTL ? product.description.ar : product.description.fr);
+    const repeats = short.length > 0 && desc.startsWith(short.slice(0, 120));
+    return { showShort: short.length > 0 && !repeats, longShort: short.length > 260 };
+  }, [shortDesc, isRTL, product.description]);
+
+  const isOnSale  = !!product.originalPrice && product.originalPrice > product.price;
+  const discount  = isOnSale ? getDiscountPercent(product.originalPrice!, product.price) : 0;
+  const isSoldOut = product.status === 'out_of_stock' || product.stock === 0;
+  const savings   = isOnSale && product.originalPrice ? product.originalPrice - product.price : 0;
 
   // Variant state
   const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
-  const [quantity,          setQuantity]         = useState(1);
-  const [atcState,          setAtcState]         = useState<ATCState>('idle');
+  const [quantity,         setQuantity]         = useState(1);
+  const [atcState,         setAtcState]         = useState<ATCState>('idle');
 
   const hasVariants         = !!product.variantGroups?.length;
   const allVariantsSelected = !hasVariants ||
@@ -236,44 +238,29 @@ export default function ProductInfo({
   const displayPrice = selectedVariantPrice ?? product.price;
 
   // Cart store + toast
-  const addItem     = useCartStore((s) => s.addItem);
-  const pushToast   = useToastStore((s) => s.push);
-  const cartUrl     = `/${locale}/cart`;
-  const checkoutUrl = `/${locale}/checkout`;
+  const addItem   = useCartStore((s) => s.addItem);
+  const pushToast = useToastStore((s) => s.push);
+  const cartUrl   = `/${locale}/cart`;
 
-  // Stock signal
+  // Real stock signal (WooCommerce quantity)
   const stock = product.stock;
   const stockSignal = (() => {
     if (isSoldOut) return null;
     if (stock <= stockConfig.criticalThreshold) {
-      return {
-        level: 'critical' as const,
-        label: isRTL
-          ? `تبقى ${stock} فقط!`
-          : `Plus que ${stock} en stock !`,
-      };
+      return { level: 'critical' as const, label: isRTL ? `تبقّى ${stock} فقط` : `Plus que ${stock} en stock` };
     }
     if (stock <= stockConfig.lowStockThreshold) {
-      return {
-        level: 'low' as const,
-        label: isRTL
-          ? `${stock} متبقية فقط`
-          : `${stock} articles restants`,
-      };
+      return { level: 'low' as const, label: isRTL ? `${stock} قطع متبقية` : `${stock} articles restants` };
     }
-    return {
-      level: 'ok' as const,
-      label: isRTL ? 'متوفر في المخزن' : 'En stock',
-    };
+    return { level: 'ok' as const, label: isRTL ? 'متوفر' : 'En stock' };
   })();
 
   // Sentinel ref for StickyBuyBar
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
-  // Animated ATC handler — adds to Zustand cart + shows toast
   const handleATC = (e: React.MouseEvent) => {
-    if (!allVariantsSelected || isSoldOut) { e.preventDefault(); return; }
     e.preventDefault();
+    if (!allVariantsSelected || isSoldOut) return;
     addItem(product, quantity, selectedVariants);
     setAtcState('loading');
     setTimeout(() => {
@@ -281,139 +268,93 @@ export default function ProductInfo({
       pushToast({
         type:    'cart',
         titleFr: 'Produit ajouté au panier !',
-        titleAr: 'تمت إضافة المنتج للسلة!',
-        descFr:  isRTL ? product.name.ar : product.name.fr,
+        titleAr: 'تمت إضافة المنتج إلى السلة!',
+        descFr:  product.name.fr,
         descAr:  product.name.ar,
         action:  { labelFr: 'Voir le panier', labelAr: 'عرض السلة', href: cartUrl },
         duration: 5000,
       });
       setTimeout(() => setAtcState('idle'), 2000);
-    }, 600);
+    }, 450);
   };
 
-  // WhatsApp URL
-  // WhatsApp URL built by WhatsAppWidget component
+  // "Commander" used to link to an EMPTY checkout: it now adds the product
+  // (with the chosen options and quantity) before going to checkout.
+  const handleBuyNow = () => {
+    if (!allVariantsSelected || isSoldOut) return;
+    addItem(product, quantity, selectedVariants);
+    router.push(`/${locale}/checkout`);
+  };
+
+  const t = DELIVERY_DAYS_TYPICAL;
+  const guarantees: string[] = [
+    isRTL ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
+    isRTL ? `توصيل خلال ${t.min} إلى ${t.max} أيام عمل` : `Livraison en ${t.min} à ${t.max} jours ouvrés`,
+    isRTL ? `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}` : `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}`,
+  ];
 
   return (
     <>
-      <div
-        className="flex flex-col gap-[20px]"
-        dir={isRTL ? 'rtl' : 'ltr'}
-      >
-        {/* ── Brand chip ── */}
+      <div className="flex flex-col">
+        {/* ── Brand ── */}
         {product.brand && (
-          <span
-            className={cn(
-              'self-start px-2.5 py-1 rounded-full',
-              'text-[10.5px] font-bold uppercase tracking-[0.1em]',
-              'bg-[var(--color-surface-muted)] border border-[var(--color-surface-border)]',
-              'text-[var(--color-text-muted)]',
-            )}
-          >
+          <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-muted)]">
             {product.brand}
-          </span>
+          </p>
         )}
 
-        {/* ── Name ── */}
-        <h1 className="text-[var(--text-section-lg)] sm:text-[var(--text-section-xl)] font-bold leading-[1.2] tracking-[-0.025em] text-[var(--color-text-primary)]">
+        {/* ── Title ── */}
+        <h1 className="text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[var(--color-text-primary)] sm:text-[28px] lg:text-[30px]">
           {name}
         </h1>
 
-        {/* ── Social proof ── */}
-        <SocialProofBar
-          productId={product.id}
-          stock={product.stock}
-          locale={locale}
-          className="-mt-1"
-        />
-
-        {/* ── Rating ── */}
+        {/* ── Rating — real WooCommerce reviews only ── */}
         {product.rating && product.rating >= 3.5 && product.reviewCount && product.reviewCount >= 3 && (
-          <div className="flex items-center gap-2 -mt-1">
+          <div className="mt-2.5 flex items-center gap-2">
             <div className="flex gap-[2px]" aria-hidden="true">
-              {[1,2,3,4,5].map(s => (
+              {[1, 2, 3, 4, 5].map(s => (
                 <span
                   key={s}
-                  className={cn(
-                    'text-[13px]',
-                    s <= Math.round(product.rating!)
-                      ? 'text-amber-400'
-                      : 'text-[var(--color-surface-border)]',
-                  )}
+                  className={cn('text-[14px]', s <= Math.round(product.rating!) ? 'text-amber-400' : 'text-[var(--color-surface-border)]')}
                 >
                   ★
                 </span>
               ))}
             </div>
-            <span className="text-[13px] font-semibold text-[var(--color-text-primary)] tabular-nums">
+            <span className="text-[13px] font-semibold tabular-nums text-[var(--color-text-primary)]">
               {product.rating.toFixed(1)}
             </span>
-            <span className="text-[12px] text-[var(--color-text-muted)]">
+            <span className="text-[12.5px] text-[var(--color-text-muted)]">
               ({product.reviewCount} {isRTL ? 'تقييم' : 'avis'})
             </span>
           </div>
         )}
 
-        {/* ── Price block ── */}
-        <div className="flex items-baseline gap-3 flex-wrap">
-          <span className="text-[var(--text-price-xl)] sm:text-[2rem] font-bold tracking-[-0.03em] text-[var(--color-text-primary)] tabular-nums">
+        {/* ── Price ── */}
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span className="text-[28px] font-bold tabular-nums tracking-[-0.02em] text-[var(--color-text-primary)] sm:text-[30px]">
             {formatPrice(displayPrice)}
           </span>
           {isOnSale && (
             <>
-              <span className="text-[17px] text-[var(--color-text-muted)] line-through opacity-50 font-normal tabular-nums">
+              <span className="text-[16px] tabular-nums text-[var(--color-text-muted)] line-through">
                 {formatPrice(product.originalPrice!)}
               </span>
-              <span className="inline-flex items-center px-2 py-1 rounded-full text-[11px] font-bold text-white bg-[rgba(0,0,0,0.60)] leading-none">
+              <span className="inline-flex items-center rounded-full bg-[var(--color-primary)] px-2 py-1 text-[12px] font-bold leading-none text-white">
                 −{discount}%
               </span>
             </>
           )}
         </div>
-
-        {/* Savings */}
         {savings >= 20 && !isSoldOut && (
-          <p className="text-[13px] font-semibold text-emerald-600 -mt-2">
-            {isRTL
-              ? `وفّرت ${Math.round(savings)} د.م`
-              : `Économie de ${Math.round(savings)} DH`}
+          <p className="mt-1 text-[13px] font-semibold text-[var(--color-success)]">
+            {isRTL ? `توفير ${Math.round(savings)} درهم` : `Vous économisez ${Math.round(savings)} DH`}
           </p>
         )}
 
-        {/* ── 3 trust points — the only trust messages on this page ── */}
-        <div className="flex flex-col gap-1.5 -mt-1" dir={isRTL ? 'rtl' : 'ltr'}>
-          {([
-            isRTL ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
-            isRTL ? 'توصيل 1 إلى 3 أيام' : 'Livraison 1 à 3 jours',
-            isRTL ? 'إرجاع مجاني 7 أيام' : 'Retour gratuit 7 jours',
-          ] as string[]).map(label => (
-            <div key={label} className={cn('flex items-center gap-2', isRTL && 'flex-row-reverse')}>
-              <Check size={12} strokeWidth={3} className="text-emerald-600 flex-none" aria-hidden="true" />
-              <span className="text-[12.5px] font-medium text-[var(--color-text-secondary)]">{label}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Share button ── */}
-        <div className="-mt-1">
-          <ShareButton
-            target={buildProductShareTarget(product, locale)}
-            locale={locale}
-            compact
-          />
-        </div>
-
-        {/* ── Short description ── */}
-        {shortDesc && (
-          <div
-            className="text-[14px] leading-[1.7] text-[var(--color-text-muted)] -mt-1 prose-remo"
-            dangerouslySetInnerHTML={{ __html: shortDesc }}
-          />
-        )}
-
-        {/* ── Variants ── */}
+        {/* ── Options ── */}
         {hasVariants && (
-          <div className="flex flex-col gap-4">
+          <div id="product-options" className="mt-6 flex scroll-mt-28 flex-col gap-5">
             {product.variantGroups!.map(group => (
               <VariantGroupSelector
                 key={group.id}
@@ -427,174 +368,170 @@ export default function ProductInfo({
         )}
 
         {/* ── Quantity + stock ── */}
-        <div className="flex items-center gap-4">
-          <QuantityStepper
-            value={quantity}
-            onChange={setQuantity}
-            max={Math.min(product.stock, 20)}
-            isRTL={isRTL}
-          />
-          {stockSignal && (
-            <p
-              className={cn(
-                'text-[12.5px] font-semibold',
-                stockSignal.level === 'critical' && 'text-red-600',
-                stockSignal.level === 'low'      && 'text-amber-600',
-                stockSignal.level === 'ok'       && 'text-emerald-600',
-              )}
-            >
-              {stockSignal.level === 'critical' && (
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-red-500 me-1.5 mb-[1px] animate-pulse" aria-hidden="true" />
-              )}
-              {stockSignal.label}
-            </p>
-          )}
-        </div>
+        {!isSoldOut && (
+          <div className="mt-6 flex items-center gap-4">
+            <QuantityStepper
+              value={quantity}
+              onChange={setQuantity}
+              max={Math.max(1, Math.min(product.stock, 20))}
+              isRTL={isRTL}
+            />
+            {stockSignal && (
+              <p
+                className={cn(
+                  'text-[13px] font-medium',
+                  stockSignal.level === 'critical' && 'text-red-600',
+                  stockSignal.level === 'low'      && 'text-amber-700',
+                  stockSignal.level === 'ok'       && 'text-[var(--color-success)]',
+                )}
+              >
+                {stockSignal.label}
+              </p>
+            )}
+          </div>
+        )}
 
-        {/* ── Variant selection reminder ── */}
-        {hasVariants && !allVariantsSelected && (
-          <p className="text-[12px] text-amber-600 font-medium -mt-1">
+        {hasVariants && !allVariantsSelected && !isSoldOut && (
+          <p className="mt-3 text-[12.5px] font-medium text-amber-700">
             {isRTL
-              ? 'الرجاء اختيار جميع الخيارات قبل الإضافة للسلة'
-              : "Veuillez sélectionner toutes les options avant d'ajouter au panier"}
+              ? 'اختر الخيارات أعلاه قبل الإضافة إلى السلة'
+              : 'Choisissez les options ci-dessus avant d’ajouter au panier'}
           </p>
         )}
 
         {/* ── CTAs ── */}
-        <div className="flex flex-col gap-2.5">
-          {/* Primary: Animated ATC */}
+        <div className="mt-5 flex flex-col gap-2.5">
           {isSoldOut ? (
-            <div className={cn(
-              'h-[54px] rounded-[var(--radius-card)]',
-              'flex items-center justify-center',
-              'bg-[var(--color-surface-muted)] border border-[var(--color-surface-border)]',
-              'text-[14px] font-bold text-[var(--color-text-muted)]',
-            )}>
+            <div className="flex h-[54px] items-center justify-center rounded-[14px] border border-[var(--color-surface-border)] bg-[var(--color-surface-muted)] text-[15px] font-semibold text-[var(--color-text-muted)]">
               {isRTL ? 'نفد المخزون' : 'Rupture de stock'}
             </div>
           ) : (
-            <button
-              onClick={handleATC}
-              disabled={!allVariantsSelected || atcState !== 'idle'}
-              aria-label={isRTL ? 'إضافة للسلة' : 'Ajouter au panier'}
-              className={cn(
-                'relative h-[54px] rounded-[var(--radius-card)] w-full overflow-hidden',
-                'text-[14.5px] font-bold tracking-[-0.01em]',
-                'transition-all duration-200',
-                atcState === 'success'
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[var(--color-text-primary)] text-white hover:opacity-90 active:scale-[0.99]',
-                !allVariantsSelected && 'opacity-40 cursor-not-allowed',
-              )}
-            >
-              <span
+            <>
+              <button
+                type="button"
+                onClick={handleATC}
+                disabled={!allVariantsSelected || atcState !== 'idle'}
                 className={cn(
-                  'absolute inset-0 flex items-center justify-center gap-2',
+                  'relative h-[54px] w-full overflow-hidden rounded-[14px]',
+                  'text-[15px] font-semibold',
                   'transition-all duration-200',
-                  atcState === 'idle' ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2',
+                  atcState === 'success'
+                    ? 'bg-[var(--color-success)] text-white'
+                    : 'bg-[var(--color-cta)] text-white hover:bg-[#262626] active:scale-[0.99]',
+                  !allVariantsSelected && 'cursor-not-allowed opacity-40',
                 )}
               >
-                <ShoppingBag size={17} strokeWidth={2} />
-                {isRTL ? 'إضافة للسلة' : 'Ajouter au panier'}
-              </span>
-
-              <span
-                className={cn(
-                  'absolute inset-0 flex items-center justify-center gap-2',
-                  'transition-all duration-200',
-                  atcState === 'loading' ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
-                )}
-              >
-                <span className="flex gap-1" aria-label="Chargement">
-                  {[0,1,2].map(i => (
-                    <span
-                      key={i}
-                      className="w-1.5 h-1.5 rounded-full bg-white animate-bounce"
-                      style={{ animationDelay: `${i * 0.12}s` }}
-                    />
-                  ))}
+                <span className={cn('absolute inset-0 flex items-center justify-center gap-2 transition-all duration-200', atcState === 'idle' ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2')}>
+                  <ShoppingBag size={18} strokeWidth={2} aria-hidden="true" />
+                  {isRTL ? 'أضف إلى السلة' : 'Ajouter au panier'}
                 </span>
-              </span>
+                <span className={cn('absolute inset-0 flex items-center justify-center transition-all duration-200', atcState === 'loading' ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2')} aria-hidden={atcState !== 'loading'}>
+                  <span className="flex gap-1">
+                    {[0, 1, 2].map(i => (
+                      <span key={i} className="h-1.5 w-1.5 animate-bounce rounded-full bg-white" style={{ animationDelay: `${i * 0.12}s` }} />
+                    ))}
+                  </span>
+                </span>
+                <span className={cn('absolute inset-0 flex items-center justify-center gap-2 transition-all duration-200', atcState === 'success' ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2')} aria-hidden={atcState !== 'success'}>
+                  <Check size={18} strokeWidth={2.5} aria-hidden="true" />
+                  {isRTL ? 'تمت الإضافة' : 'Ajouté au panier'}
+                </span>
+              </button>
 
-              <span
+              <button
+                type="button"
+                onClick={handleBuyNow}
+                disabled={!allVariantsSelected}
                 className={cn(
-                  'absolute inset-0 flex items-center justify-center gap-2',
-                  'transition-all duration-200',
-                  atcState === 'success' ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2',
+                  'flex h-[50px] w-full items-center justify-center gap-1.5 rounded-[14px]',
+                  'border border-[var(--color-text-primary)] bg-white',
+                  'text-[15px] font-semibold text-[var(--color-text-primary)]',
+                  'transition-colors duration-150 hover:bg-[var(--color-surface-muted)]',
+                  !allVariantsSelected && 'cursor-not-allowed opacity-40',
                 )}
               >
-                <Check size={18} strokeWidth={2.5} />
-                {isRTL ? 'تمت الإضافة!' : 'Ajouté !'}
-              </span>
-            </button>
-          )}
-
-          {/* Secondary: Buy now */}
-          {!isSoldOut && (
-            <a
-              href={checkoutUrl}
-              onClick={e => !allVariantsSelected && e.preventDefault()}
-              className={cn(
-                'h-[50px] rounded-[var(--radius-card)] w-full',
-                'flex items-center justify-center gap-1.5',
-                'border border-[var(--color-surface-border)]',
-                'text-[14px] font-semibold text-[var(--color-text-primary)]',
-                'hover:bg-[var(--color-surface-muted)] active:scale-[0.99]',
-                'transition-all duration-150',
-                !allVariantsSelected && 'opacity-40 cursor-not-allowed',
-              )}
-            >
-              {isRTL ? 'اشتر الآن' : 'Commander maintenant'}
-              <ChevronRight size={15} strokeWidth={2} className={isRTL ? 'rotate-180' : ''} />
-            </a>
+                {isRTL ? 'اطلب الآن' : 'Commander maintenant'}
+                <ChevronRight size={16} strokeWidth={2} className={cn(isRTL && 'rotate-180')} aria-hidden="true" />
+              </button>
+            </>
           )}
         </div>
 
-        {/* Sentinel for StickyBuyBar */}
+        {/* Sentinel for StickyBuyBar (mobile bar appears once the CTAs scroll away) */}
         <div ref={sentinelRef} aria-hidden="true" />
 
-        {/* ── WhatsApp — human-feeling agent CTA ── */}
+        {/* ── Store guarantees — facts.ts values ── */}
+        <ul className="mt-5 grid gap-2">
+          {guarantees.map(label => (
+            <li key={label} className="flex items-center gap-2.5 text-[13.5px] text-[var(--color-text-secondary)]">
+              <Check size={15} strokeWidth={2.5} className="flex-none text-[var(--color-success)]" aria-hidden="true" />
+              {label}
+            </li>
+          ))}
+        </ul>
+
+        {/* ── Short description — clamped, full text in the tabs below ── */}
+        {showShort && (
+          <div className="mt-6 border-t border-[var(--color-surface-border)] pt-5">
+            <div
+              className={cn(
+                'text-[14px] leading-[1.7] text-[var(--color-text-secondary)]',
+                '[&_p]:mb-2 [&_ul]:list-disc [&_ul]:ps-5 [&_li]:mb-1',
+                longShort && 'relative max-h-[8.5em] overflow-hidden after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-gradient-to-t after:from-white after:to-transparent',
+              )}
+              dangerouslySetInnerHTML={{ __html: shortDesc }}
+            />
+            {longShort && (
+              <a href="#product-details" className="mt-2 inline-block text-[13.5px] font-semibold text-[var(--color-text-primary)] underline underline-offset-4">
+                {isRTL ? 'اقرأ الوصف الكامل' : 'Lire la description complète'}
+              </a>
+            )}
+          </div>
+        )}
+
+        {/* ── Delivery — real fees and delays ── */}
+        <div className="mt-6 rounded-[16px] border border-[var(--color-surface-border)] p-4">
+          <div className="flex items-start gap-3">
+            <Truck size={19} strokeWidth={1.75} className="mt-0.5 flex-none text-[var(--color-text-primary)]" aria-hidden="true" />
+            <div className="min-w-0 text-[13.5px] leading-relaxed">
+              <p className="font-semibold text-[var(--color-text-primary)]">
+                {isRTL ? 'توصيل لكل المدن المغربية' : 'Livraison partout au Maroc'}
+              </p>
+              <p className="text-[var(--color-text-secondary)]">
+                {isRTL
+                  ? `خلال ${t.min} إلى ${t.max} أيام عمل · من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة`
+                  : `${t.min} à ${t.max} jours ouvrés · ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville`}
+              </p>
+              <p className="text-[var(--color-text-secondary)]">
+                {PAYMENT_OPTIONS.card
+                  ? (isRTL ? 'الدفع نقداً عند الاستلام أو بالبطاقة البنكية' : 'Paiement en espèces à la livraison ou par carte')
+                  : (isRTL ? 'الدفع نقداً عند الاستلام' : 'Paiement en espèces à la livraison')}
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/${locale}/livraison`}
+            className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-text-primary)] underline-offset-4 hover:underline"
+          >
+            <MapPin size={14} strokeWidth={1.75} aria-hidden="true" />
+            {isRTL ? 'رسوم التوصيل حسب المدينة' : 'Frais de livraison par ville'}
+          </Link>
+        </div>
+
+        {/* ── WhatsApp (only with a real number) + share ── */}
         <WhatsAppWidget
           isRTL={isRTL}
           productName={name}
           productUrl={productUrl}
+          className="mt-4"
         />
-
-        <hr className="border-[var(--color-surface-border)]" />
-
-        {/* ── Delivery — one block only ── */}
-        <div
-          className="rounded-[var(--radius-lg)] border border-[var(--color-surface-border)] px-4 py-3"
-          dir={isRTL ? 'rtl' : 'ltr'}
-        >
-          <div className={cn('flex items-center gap-2 mb-1.5', isRTL && 'flex-row-reverse')}>
-            <span className="text-[15px] leading-none" aria-hidden="true">📍</span>
-            <span className="text-[12.5px] font-semibold text-[var(--color-text-primary)]">
-              {isRTL ? 'توصيل في جميع أنحاء المغرب' : 'Livraison partout au Maroc'}
-            </span>
-          </div>
-          <div className={cn('flex items-center gap-2', isRTL && 'flex-row-reverse')}>
-            <span className="text-[15px] leading-none" aria-hidden="true">⏱️</span>
-            <span className="text-[12px] text-[var(--color-text-muted)]">
-              {isRTL ? 'التوصيل خلال 1 إلى 3 أيام' : 'Estimation : 1 à 3 jours'}
-            </span>
-          </div>
+        <div className="mt-4">
+          <ShareButton
+            target={buildProductShareTarget(product, locale)}
+            locale={locale}
+            compact
+          />
         </div>
-
-        {/* ── Compact trust section — maximum 3 points ── */}
-        <div className="flex flex-col gap-1.5" dir={isRTL ? 'rtl' : 'ltr'}>
-          {([
-            isRTL ? 'فحص قبل الدفع'                   : 'Vérification avant paiement',
-            isRTL ? 'دعم واتساب 7 أيام في الأسبوع'    : 'Support WhatsApp 7j/7',
-            isRTL ? 'منتج مطابق للوصف'                : 'Produit conforme à la description',
-          ] as string[]).map(label => (
-            <div key={label} className={cn('flex items-center gap-2', isRTL && 'flex-row-reverse')}>
-              <Check size={11} strokeWidth={2.5} className="text-[var(--color-text-muted)] flex-none" aria-hidden="true" />
-              <span className="text-[11.5px] text-[var(--color-text-muted)]">{label}</span>
-            </div>
-          ))}
-        </div>
-
       </div>
 
       {/* ── Sticky mobile buy bar ── */}
@@ -603,6 +540,10 @@ export default function ProductInfo({
         isSoldOut={isSoldOut}
         isRTL={isRTL}
         sentinelRef={sentinelRef}
+        requiresOptions={hasVariants}
+        quantity={quantity}
+        selectedVariants={selectedVariants}
+        optionsReady={allVariantsSelected}
       />
     </>
   );

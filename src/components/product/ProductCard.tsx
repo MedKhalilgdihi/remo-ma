@@ -110,7 +110,8 @@ export default function ProductCard({
   stockSold,
   alwaysShowDiscount = false,
   rank,
-  isTrending         = false,
+  // isTrending is accepted for API compatibility but no longer rendered:
+  // the "Trending 🔥" badge was not backed by real trend data.
   viewerCount,
   showDelivery       = false,
 }: ProductCardProps) {
@@ -217,7 +218,7 @@ export default function ProductCard({
           'group-hover:shadow-[0_4px_8px_rgba(0,0,0,0.04),0_10px_28px_rgba(0,0,0,0.07),0_20px_48px_rgba(0,0,0,0.05)]',
           'group-hover:-translate-y-[2px]',
         )}
-        style={{ backgroundColor: 'var(--color-surface-muted)' }}
+        style={{ backgroundColor: 'var(--color-surface-product, #F4F4F2)' }}
       >
 
         {/* FIX: aspect-ratio moved to div wrapper — <a> tags collapse on mobile Safari */}
@@ -239,7 +240,7 @@ export default function ProductCard({
                 fill
                 sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 280px"
                 quality={70}
-                className="object-contain p-3 sm:p-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                className="object-contain p-3 sm:p-4 mix-blend-multiply transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                 priority={priority}
               />
             ) : (
@@ -271,20 +272,14 @@ export default function ProductCard({
             isRTL ? 'right-2.5' : 'left-2.5',
           )}
         >
-          {isTrending && !isSoldOut && (
-            <span className="inline-flex items-center gap-[4px] h-[20px] px-[8px] rounded-full text-[9px] font-black tracking-[0.01em] text-white leading-none bg-gradient-to-r from-[var(--color-primary)] to-[#ff6b35] shadow-[0_2px_8px_rgba(230,57,70,0.35)]">
-              <span aria-hidden="true" style={{ fontSize: 9 }}>🔥</span>
-              {isRTL ? 'رائج' : 'Trending'}
-            </span>
-          )}
-          {!isTrending && showDiscount && (
-            <span className="inline-flex items-center h-[20px] px-[8px] rounded-full text-[9.5px] font-black tracking-[0.015em] text-white leading-none bg-[var(--color-primary)] shadow-[0_2px_6px_rgba(230,57,70,0.28)]">
+          {showDiscount && (
+            <span className="inline-flex items-center h-[22px] px-[9px] rounded-full text-[11px] font-bold tracking-[0.01em] text-white leading-none bg-[var(--color-primary)]">
               {isRTL ? `خصم ${discount}%` : `-${discount}%`}
             </span>
           )}
-          {!isTrending && !showDiscount && product.isNew && !isSoldOut && (
-            <span className="inline-flex items-center h-[20px] px-[8px] rounded-full text-[9.5px] font-bold tracking-[0.015em] text-white leading-none bg-[var(--color-success)]">
-              {isRTL ? 'جديد' : 'New'}
+          {!showDiscount && product.isNew && !isSoldOut && (
+            <span className="inline-flex items-center h-[22px] px-[9px] rounded-full text-[11px] font-semibold leading-none bg-white text-[var(--color-text-primary)] border border-[var(--color-surface-border)]">
+              {isRTL ? 'جديد' : 'Nouveau'}
             </span>
           )}
           {isSoldOut && (
@@ -350,7 +345,7 @@ export default function ProductCard({
               'bg-[var(--color-warning-bg)] text-[var(--color-scarcity)]',
             )}
           >
-            {isRTL ? 'الأكثر مبيعاً' : 'Best Seller'}
+            {isRTL ? 'الأكثر مبيعاً' : 'Meilleure vente'}
           </span>
         )}
 
@@ -449,7 +444,9 @@ export default function ProductCard({
       )}
 
       {/* ── INFO AREA ─────────────────────────────────────────────────────── */}
-      <div className={cn('mt-3 flex flex-col gap-[5px]', isRTL && 'items-end text-right')}>
+      {/* Direction comes from the page `dir` — no items-end/row-reverse hacks
+          (they pushed Arabic text to the wrong side). */}
+      <div className="mt-3 flex flex-col gap-[5px]">
 
         {/* Rank */}
         {rank && (
@@ -472,7 +469,7 @@ export default function ProductCard({
         <Link
           href={pdpHref}
           className={cn(
-            'text-[13px] font-[480] leading-[1.4] tracking-[-0.005em]',
+            'text-[13.5px] font-[450] leading-[1.45] tracking-[-0.005em]',
             'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors duration-200',
             'line-clamp-2',
           )}
@@ -497,7 +494,7 @@ export default function ProductCard({
         )}
 
         {/* Price */}
-        <div className={cn('flex items-baseline gap-[8px] mt-[1px]', isRTL && 'flex-row-reverse')}>
+        <div className="flex items-baseline gap-[8px] mt-[1px]">
           <span className="text-[15px] font-bold tracking-[-0.025em] text-[var(--color-text-primary)]">
             {formatPrice(product.price)}
           </span>
@@ -534,7 +531,7 @@ export default function ProductCard({
 
         {/* Viewer count */}
         {typeof viewerCount === 'number' && viewerCount > 0 && !isSoldOut && (
-          <div className={cn('flex items-center gap-[5px]', isRTL && 'flex-row-reverse')}>
+          <div className="flex items-center gap-[5px]">
             <span
               className="w-[6px] h-[6px] rounded-full bg-[var(--color-primary)] flex-none animate-pulse"
               aria-hidden="true"
@@ -549,7 +546,7 @@ export default function ProductCard({
 
         {/* Delivery estimate */}
         {showDelivery && !isSoldOut && (
-          <div className={cn('flex items-center gap-1', isRTL && 'flex-row-reverse')}>
+          <div className="flex items-center gap-1">
             <Truck size={9} strokeWidth={1.8} className="text-[var(--color-text-subtle)] flex-none" aria-hidden="true" />
             <span className="text-[10px] text-[var(--color-text-subtle)] leading-none">
               {isRTL ? 'توصيل 2–4 أيام' : 'Livré en 2–4 jours'}

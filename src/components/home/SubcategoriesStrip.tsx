@@ -1,31 +1,23 @@
 /**
- * SubcategoriesStrip — Horizontal colored cards for subcategories.
- * Replaces CollectionStory with a practical, conversion-focused strip.
- * RSC — no 'use client'.
+ * SubcategoriesStrip — "Choose your phone": the sub-categories of a parent
+ * category (by default the case categories under "Protection").
+ *
+ * RSC. Real data only: empty sub-categories are hidden, the biggest come
+ * first, and every tile shows its real product count.
  */
+
 import Link from 'next/link';
+import { ArrowRight, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Category } from '@/types';
 import { SectionShell } from '@/components/ui/commerce';
-
-// ── Rotating color palette for cards ─────────────────────────────────────────
-
-const CARD_PALETTE = [
-  { bg: '#FFF0F1', accent: 'var(--color-primary)', text: '#9B0E18', border: '#F5C6CA' },
-  { bg: '#EFF6FF', accent: '#3b82f6', text: '#1e40af', border: '#BFDBFE' },
-  { bg: '#F0FDF4', accent: '#16a34a', text: '#14532d', border: '#BBF7D0' },
-  { bg: '#FAF5FF', accent: '#9333ea', text: '#6b21a8', border: '#E9D5FF' },
-  { bg: '#FFFBEB', accent: '#d97706', text: '#92400e', border: '#FDE68A' },
-  { bg: '#FFF0FB', accent: '#db2777', text: '#9d174d', border: '#FBCFE8' },
-  { bg: '#F0FDFA', accent: '#0d9488', text: '#134e4a', border: '#99F6E4' },
-  { bg: '#FFF7ED', accent: '#ea580c', text: '#7c2d12', border: '#FED7AA' },
-  { bg: '#F5F3FF', accent: '#7c3aed', text: '#4c1d95', border: '#DDD6FE' },
-  { bg: '#ECFEFF', accent: '#0891b2', text: '#164e63', border: '#A5F3FC' },
-  { bg: '#FEF2F2', accent: '#dc2626', text: '#7f1d1d', border: '#FECACA' },
-  { bg: '#F0FDF4', accent: '#15803d', text: '#14532d', border: '#86EFAC' },
-];
-
-// ── Component ─────────────────────────────────────────────────────────────────
+import {
+  phoneCategoryLabel,
+  withProducts,
+  modelsFr,
+  productsAr,
+} from '@/lib/catalog/phone-brands';
+import HomeSectionHeading from './HomeSectionHeading';
+import type { Category } from '@/types';
 
 interface SubcategoriesStripProps {
   locale:        string;
@@ -34,6 +26,8 @@ interface SubcategoriesStripProps {
   subFr?:        string;
   subAr?:        string;
   subcategories: Category[];
+  /** "Voir tout" target — the parent category page */
+  href?:         string;
   className?:    string;
 }
 
@@ -44,126 +38,75 @@ export default function SubcategoriesStrip({
   subFr,
   subAr,
   subcategories,
+  href,
   className,
 }: SubcategoriesStripProps) {
   const isRTL = locale === 'ar';
-  const title = isRTL ? titleAr : titleFr;
-  const sub   = isRTL ? (subAr ?? subFr) : (subFr ?? subAr);
-
-  if (!subcategories || subcategories.length === 0) return null;
+  const items = withProducts(subcategories).slice(0, 8);
+  if (items.length === 0) return null;
 
   return (
     <SectionShell
       tier="base"
       bg="white"
       dir={isRTL ? 'rtl' : 'ltr'}
-      label={title}
+      label={isRTL ? titleAr : titleFr}
       className={className}
     >
+      <HomeSectionHeading
+        title={isRTL ? titleAr : titleFr}
+        sub={isRTL ? (subAr ?? subFr) : (subFr ?? subAr)}
+        href={href}
+        isRTL={isRTL}
+      />
 
-        {/* Header */}
-        <div className={cn('mb-8', isRTL ? 'text-right' : 'text-left')}>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-black/35 mb-2">
-            {isRTL ? 'تصفح حسب النوع' : 'Explorer par type'}
-          </p>
-          <h2
-            className="text-[var(--text-section-xl)] font-black text-[var(--color-text-heading)] tracking-[-0.03em] leading-[1.08]"
-          >
-            {title}
-          </h2>
-          {sub && (
-            <p className="text-[14px] text-black/45 leading-[1.7] mt-2">
-              {sub}
-            </p>
-          )}
-        </div>
+      <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+        {items.map(cat => {
+          const label = phoneCategoryLabel(cat, locale);
+          const count = cat.productCount ?? 0;
 
-        {/* Cards grid — 2 cols on mobile, 3 on sm, 4 on lg */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-          {subcategories.map((sub, idx) => {
-            const palette = CARD_PALETTE[idx % CARD_PALETTE.length];
-            const name    = isRTL ? sub.name.ar : sub.name.fr;
-            const count   = sub.productCount ?? 0;
-            const href    = `/${locale}/category/${sub.slug}`;
-
-            return (
+          return (
+            <li key={cat.id}>
               <Link
-                key={sub.id}
-                href={href}
+                href={`/${locale}/category/${cat.slug}`}
                 className={cn(
-                  'group relative flex flex-col justify-between',
-                  'rounded-[var(--radius-lg)] p-4 sm:p-5',
-                  'border transition-all duration-200',
-                  'hover:shadow-lg hover:-translate-y-[2px]',
-                  'overflow-hidden',
+                  'group flex h-full items-center gap-3.5 rounded-[16px] p-4',
+                  'border border-[var(--color-surface-border)] bg-white',
+                  'transition-all duration-200',
+                  'hover:-translate-y-0.5 hover:border-[#D6D3CC] hover:shadow-[var(--shadow-card)]',
                 )}
-                style={{
-                  background:   palette.bg,
-                  borderColor:  palette.border,
-                }}
-                aria-label={name}
               >
-                {/* Top row: count badge */}
-                <div className={cn('flex mb-3', isRTL ? 'justify-end' : 'justify-start')}>
-                  {count > 0 ? (
-                    <span
-                      className="inline-flex items-center justify-center min-w-[34px] h-[34px] px-2 rounded-full text-[12px] font-black leading-none text-white shadow-sm"
-                      style={{ background: palette.accent }}
-                    >
-                      {count > 999 ? `${Math.floor(count / 1000)}k` : count > 99 ? '99+' : count}
-                    </span>
-                  ) : (
-                    <span
-                      className="inline-flex items-center justify-center w-[34px] h-[34px] rounded-full opacity-30"
-                      style={{ background: palette.accent }}
-                    />
-                  )}
-                </div>
-
-                {/* Category name */}
-                <div>
-                  <h3
-                    className="font-bold leading-[1.3] mb-2 line-clamp-2"
-                    style={{
-                      color: palette.text,
-                      fontSize: 'clamp(0.8rem, 2vw, 0.95rem)',
-                    }}
-                  >
-                    {name}
-                  </h3>
-
-                  {/* Arrow CTA */}
-                  <span
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] transition-all duration-200 group-hover:gap-2"
-                    style={{ color: palette.accent }}
-                  >
-                    {isRTL ? 'تصفح' : 'Voir'}
-                    <svg
-                      width="10" height="10" viewBox="0 0 10 10" fill="none"
-                      style={{ transform: isRTL ? 'rotate(180deg)' : undefined }}
-                    >
-                      <path
-                        d="M1 5h8M5.5 1.5L9 5l-3.5 3.5"
-                        stroke={palette.accent}
-                        strokeWidth="1.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </span>
-                </div>
-
-                {/* Subtle accent orb — decorative */}
-                <div
+                <span
+                  className="flex h-11 w-11 flex-none items-center justify-center rounded-full"
+                  style={{ backgroundColor: `${label.color}14`, color: label.color }}
                   aria-hidden="true"
-                  className="absolute -bottom-6 -right-6 w-20 h-20 rounded-full opacity-[0.12] pointer-events-none transition-all duration-300 group-hover:opacity-[0.20] group-hover:scale-110"
-                  style={{ background: palette.accent }}
+                >
+                  <Smartphone size={19} strokeWidth={1.75} />
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-semibold text-[var(--color-text-primary)]">
+                    {label.brand}
+                  </span>
+                  <span className="block truncate text-[12.5px] text-[var(--color-text-secondary)]">
+                    {label.kind} · {isRTL ? productsAr(count) : modelsFr(count)}
+                  </span>
+                </span>
+
+                <ArrowRight
+                  size={16}
+                  strokeWidth={2}
+                  className={cn(
+                    'flex-none text-[var(--color-text-subtle)] transition-transform duration-200',
+                    isRTL ? 'rotate-180 group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5',
+                  )}
+                  aria-hidden="true"
                 />
               </Link>
-            );
-          })}
-        </div>
-
+            </li>
+          );
+        })}
+      </ul>
     </SectionShell>
   );
 }

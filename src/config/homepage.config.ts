@@ -38,7 +38,14 @@ export type ProductSource =
 // ── Types des sections disponibles ───────────────────────────────────────────
 
 export type HomepageSection =
-  | { type: 'hero';         id: string; enabled?: boolean }
+  | {
+      type: 'hero';
+      id: string;
+      enabled?: boolean;
+      /** Real products shown as tiles in the hero (claimed first → never repeated below) */
+      source?: ProductSource;
+      limit?: number;
+    }
   | { type: 'categories';   id: string; enabled?: boolean; limit?: number }
   | { type: 'flash-deals';  id: string; enabled?: boolean; limit?: number }
   | { type: 'trust-bar';    id: string; enabled?: boolean }
@@ -51,6 +58,9 @@ export type HomepageSection =
       enabled?: boolean;
       titleFr: string;
       titleAr: string;
+      /** Optional one-line subtitle under the title */
+      subFr?: string;
+      subAr?: string;
       source: ProductSource;
       accentColor?: string;
       limit?: number;
@@ -58,11 +68,12 @@ export type HomepageSection =
       alwaysShowDiscount?: boolean;
       /**
        * Layout variant — controls the visual presentation:
-       *  'rail'         → horizontal scroll (default, classic)
-       *  'ranked-grid'  → 2/3/4-col magazine grid with rank numbers (best for best-sellers)
-       *  'spotlight'    → 1 hero product + 2×2 grid (best for new arrivals)
+       *  'grid'         → clean 2/3/4-col product grid, complete rows only (default look)
+       *  'rail'         → horizontal scroll
+       *  'ranked-grid'  → magazine grid with rank numbers
+       *  'spotlight'    → 1 hero product + 2×2 grid
        */
-      layoutVariant?: 'rail' | 'ranked-grid' | 'spotlight';
+      layoutVariant?: 'grid' | 'rail' | 'ranked-grid' | 'spotlight';
       /** Ex: '/meilleures-ventes' — le locale est ajouté automatiquement */
       href?: string;
     }
@@ -201,13 +212,15 @@ export const homepageSections: HomepageSection[] = [
   //  Hero → Brand identity → Category + Brand navigation
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 1. Hero — cinematic full-bleed entry
-  { id: 'hero', type: 'hero' },
+  // 1. Hero — light, product-first. Its 4 tiles are REAL products from the
+  //    main category; listed first, so they are never repeated further down.
+  { id: 'hero', type: 'hero', source: 'category:protection', limit: 4 },
 
-  // 2. Brand manifesto — tech-first identity, not generic inspiration
+  // 2. Brand manifesto — off: the hero already says who we are.
   {
     id: 'brand-manifesto',
     type: 'brand-statement',
+    enabled: false,
     titleFr: 'Coques, chargeurs, audio : le tech qui vous suit partout.',
     titleAr: 'أغطية، شواحن، سماعات : التقنية التي ترافقك أينما كنت.',
     subFr: 'Remo.ma est votre spécialiste accessoires mobile au Maroc. Samsung, Apple, Xiaomi — livraison 2-4 jours, paiement à la livraison.',
@@ -215,65 +228,76 @@ export const homepageSections: HomepageSection[] = [
     variant: 'warm',
   },
 
-  // 3. Categories — discovery entry point
-  { id: 'categories', type: 'categories', limit: 12 },
+  // 3. Categories — off: 99 % of the catalogue sits in "Protection", so the
+  //    top-level tiles were mostly empty. "Choisissez votre téléphone" (below)
+  //    shows the real sub-categories instead. Re-enable when the range grows.
+  { id: 'categories', type: 'categories', limit: 12, enabled: false },
 
-  // 4. Brands rail — brand-based navigation (Apple, Samsung, Xiaomi, etc.)
-  { id: 'brands', type: 'brands' },
+  // 4. Brands rail — off: it linked to brand pages without products
+  //    (Tecno, Infinix). Same reason as above.
+  { id: 'brands', type: 'brands', enabled: false },
+
+  // 4b. Choose your phone — real case sub-categories with their counts
+  {
+    id: 'shop-by-phone',
+    type: 'subcategories-strip',
+    titleFr: 'Choisissez votre téléphone',
+    titleAr: 'اختر هاتفك',
+    subFr: 'Coques et pochettes classées par marque.',
+    subAr: 'أغطية وحافظات مرتبة حسب الماركة.',
+    categorySlug: 'protection',
+  },
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   //  ACTE II — SOCIAL PROOF & DEALS
   //  Best sellers → Trust → Real promotions
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 5. Best sellers — ranked grid, 8 products (was 12), credible title
+  // 5. Best sellers — WooCommerce "popularity" (all-time sales), so no
+  //    "this month" claim and no rank numbers.
   {
     id: 'best-sellers',
     type: 'product-grid',
-    titleFr: 'Les plus vendus ce mois',
-    titleAr: 'الأكثر مبيعاً هذا الشهر',
+    titleFr: 'Meilleures ventes',
+    titleAr: 'الأكثر مبيعاً',
+    subFr: 'Les articles les plus commandés sur Remo.ma.',
+    subAr: 'المنتجات الأكثر طلباً على ريمو.ما.',
     source: 'best-sellers',
-    accentColor: '#E63946',
-    layoutVariant: 'ranked-grid',
-    showRank: true,
-    limit: 8,
-    href: '/meilleures-ventes',
+    layoutVariant: 'grid',
+    // 12 fetched → 8 shown: leaves room for products already in the hero
+    limit: 12,
+    href: '/category/protection?sort=bestsellers',
   },
 
-  // 6. Trust bar — COD + livraison + retour (unchanged)
+  // 6. Trust — store guarantees from lib/geo/facts.ts. Listed before
+  //    "Nouveautés" so it sits between the two product grids.
   { id: 'trust-bar', type: 'trust-bar' },
 
-  // 7. Promotions — real discounts, 6 products (was 12), honest framing
-  { id: 'flash-deals', type: 'flash-deals', limit: 6 },
+  // 7. Promotions — only real discounts, no countdown (12 fetched → 8 shown)
+  { id: 'flash-deals', type: 'flash-deals', limit: 12 },
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   //  ACTE III — DISCOVERY & FRESHNESS
   //  New arrivals → Protection subcategories
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 8. New arrivals — spotlight layout, 6 products, brand-specific title
+  // 8. New arrivals — the latest products, whatever the brand
   {
     id: 'new-arrivals',
     type: 'product-grid',
-    titleFr: 'Nouveautés Samsung & Apple',
-    titleAr: 'جديد سامسونج وآبل',
+    titleFr: 'Nouveautés',
+    titleAr: 'وصل حديثاً',
+    subFr: 'Les derniers articles ajoutés à la boutique.',
+    subAr: 'آخر المنتجات المضافة إلى المتجر.',
     source: 'new-arrivals',
-    accentColor: '#2D9A60',
-    layoutVariant: 'spotlight',
-    limit: 6,
-    href: '/nouveautes',
+    layoutVariant: 'grid',
+    // 12 fetched → 8 shown: the newest ones may already be in the hero
+    limit: 12,
+    href: '/category/protection?sort=newest',
   },
 
-  // 9. Subcategories strip — protection buying intent
-  {
-    id: 'collection-story',
-    type: 'subcategories-strip',
-    titleFr: 'Protégez votre téléphone',
-    titleAr: 'احمِ هاتفك بالأسلوب',
-    subFr: 'Coques, pochettes, verres trempés — trouvez ce qu\'il vous faut.',
-    subAr: 'أغطية، محافظ، زجاج مقوّى — اختر ما يناسبك.',
-    categorySlug: 'protection',
-  },
+  // 9. (moved) The protection sub-categories now open the page as
+  //    "Choisissez votre téléphone" — see 4b above.
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   //  ACTE IV — BUYING SCENARIOS
@@ -283,11 +307,12 @@ export const homepageSections: HomepageSection[] = [
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   // 10. iPhone scenario — "You have an iPhone? Here's what you need."
-  //     Prerequisite: create WooCommerce tag "iphone-16" and assign to 10-15 accessories.
-  //     If tag doesn't exist yet, this section will show empty — harmless.
+  //     Prerequisite: create WooCommerce tag "iphone-16" and assign to 10-15 accessories,
+  //     then set enabled: true. Off for now: the tag does not exist yet.
   {
     id: 'scenario-iphone',
     type: 'product-grid',
+    enabled: false,
     titleFr: 'Vous avez un iPhone ? Voici l\'essentiel.',
     titleAr: 'عندك آيفون؟ هذا ما تحتاجه.',
     source: 'tag:iphone-16',
@@ -297,14 +322,17 @@ export const homepageSections: HomepageSection[] = [
     href: '/brand/apple',
   },
 
-  // 11. Social proof — testimonials (unchanged)
-  { id: 'social-proof', type: 'social-proof' },
+  // 11. Social proof — OFF: its numbers (50 000+ clients, 4.8/5, named
+  //     testimonials, "live" purchases) were invented. Re-enable only with
+  //     real WooCommerce reviews behind it.
+  { id: 'social-proof', type: 'social-proof', enabled: false },
 
   // 12. Galaxy scenario — "Galaxy accessories: protect, charge, listen."
-  //     Prerequisite: create WooCommerce tag "galaxy-s25" and assign to 10-15 accessories.
+  //     Prerequisite: create WooCommerce tag "galaxy-s25", then set enabled: true.
   {
     id: 'scenario-galaxy',
     type: 'product-grid',
+    enabled: false,
     titleFr: 'Accessoires Galaxy : protégez, chargez, écoutez.',
     titleAr: 'إكسسوارات Galaxy : احمِ، اشحن، استمع.',
     source: 'tag:galaxy-s25',
@@ -322,9 +350,11 @@ export const homepageSections: HomepageSection[] = [
   // 13. Ecosystem banner — immersive dark tech universe
   //     Source changed from best-sellers → featured to avoid product duplication.
   //     Mark 4-6 products as "featured" in WooCommerce that are NOT in best-sellers.
+  //     Off: no product is marked "featured" in WooCommerce yet.
   {
     id: 'ecosystem-tech',
     type: 'ecosystem',
+    enabled: false,
     titleFr: 'L\'univers tech Remo',
     titleAr: 'عالم ريمو التقني',
     subFr: 'Smartphones, chargeurs, audio, gaming — votre setup complet, au Maroc.',
@@ -339,9 +369,11 @@ export const homepageSections: HomepageSection[] = [
   // 14. Weekly selection — human-curated, NOT algorithmic
   //     Update IDs weekly in WooCommerce. Each product must be unique (not in any above section).
   //     Future: add editorial micro-reviews per product.
+  //     Off until products are marked "featured" in WooCommerce.
   {
     id: 'curated-weekly',
     type: 'curated-collection',
+    enabled: false,
     titleFr: 'Notre sélection de la semaine',
     titleAr: 'اختيارنا لهذا الأسبوع',
     tagFr: 'Choisi par l\'équipe Remo',
@@ -355,8 +387,9 @@ export const homepageSections: HomepageSection[] = [
   //  Banners → FAQ → End
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 15. Promo banners — final CTA
-  { id: 'banners', type: 'banners' },
+  // 15. Promo banners — OFF: images were missing and "Jusqu'à -50%" was not
+  //     backed by any real promotion.
+  { id: 'banners', type: 'banners', enabled: false },
 
   // 16. FAQ — trust + AEO (unchanged)
   { id: 'faq', type: 'faq' },

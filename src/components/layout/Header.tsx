@@ -78,47 +78,45 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
         )}
       >
         <div className="container-remo">
-          <div className={cn('flex items-center h-[60px] gap-3', isRTL && 'flex-row-reverse')}>
+          {/* Direction comes from dir="rtl" — no row-reverse (it un-mirrored Arabic) */}
+          <div className="flex items-center h-[64px] gap-3">
 
             {/* Mobile menu button */}
             <button
               onClick={() => setMenuOpen(true)}
-              className="flex md:hidden items-center justify-center w-9 h-9 -ml-1 text-[var(--color-text-primary)] rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors flex-none"
+              className="flex md:hidden items-center justify-center w-10 h-10 -ms-2 text-[var(--color-text-primary)] rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] transition-colors flex-none"
               aria-label={isRTL ? 'القائمة' : 'Menu'}
             >
-              <Menu size={20} strokeWidth={1.75} />
+              <Menu size={21} strokeWidth={1.75} />
             </button>
 
             <Logo locale={locale} />
 
-            <div className="hidden md:flex flex-1 justify-center px-4 min-w-0">
-              <div className="w-full max-w-[520px]">
+            <div className="hidden md:flex flex-1 justify-center px-6 min-w-0">
+              <div className="w-full max-w-[560px]">
                 <SearchCombobox locale={locale} />
               </div>
             </div>
 
-            {/* Right actions */}
-            <div className={cn(
-              'flex items-center gap-0.5 flex-none',
-              isRTL ? 'mr-auto' : 'ml-auto md:ml-0',
-            )}>
+            {/* End actions */}
+            <div className="flex items-center gap-1.5 flex-none ms-auto md:ms-0">
               <button
                 onClick={() => setSearchOpen(true)}
-                className="flex md:hidden items-center justify-center w-9 h-9 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
+                className="flex md:hidden items-center justify-center w-10 h-10 rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
                 aria-label={isRTL ? 'البحث' : 'Rechercher'}
               >
-                <Search size={18} strokeWidth={1.75} />
+                <Search size={19} strokeWidth={1.75} />
               </button>
 
-
-              <LanguageSwitcher />
+              {/* Language: here from sm up; in the drawer on small phones */}
+              <LanguageSwitcher className="hidden sm:inline-flex" />
 
               <Link
                 href={`/${locale}/cart`}
-                className="relative flex items-center justify-center w-9 h-9 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
+                className="relative flex items-center justify-center w-10 h-10 rounded-[var(--radius-md)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-primary)]"
                 aria-label={isRTL ? `سلة التسوق (${cartCount})` : `Panier (${cartCount})`}
               >
-                <ShoppingBag size={18} strokeWidth={1.75} />
+                <ShoppingBag size={19} strokeWidth={1.75} />
                 <CartBadgeClient />
               </Link>
             </div>
@@ -134,13 +132,13 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
           aria-label={isRTL ? 'التنقل بين الأقسام' : 'Navigation par catégorie'}
         >
           <div className="container-remo">
-            <ul className={cn('flex items-center gap-7 h-[42px]', isRTL && 'flex-row-reverse')}>
+            <ul className="flex items-center gap-7 h-[44px] overflow-x-auto scroll-hide">
               {navCategories.map(cat => (
-                <li key={cat.slug}>
+                <li key={cat.slug} className="flex-none">
                   <Link
                     href={`/${locale}/category/${cat.slug}`}
                     className={cn(
-                      'text-[12.5px] font-medium text-[var(--color-text-muted)]',
+                      'text-[13.5px] font-medium text-[var(--color-text-secondary)]',
                       'hover:text-[var(--color-text-primary)] transition-colors duration-150',
                       'whitespace-nowrap',
                       'relative after:absolute after:bottom-[-1px] after:inset-x-0',
@@ -204,7 +202,7 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
             onClick={e => e.stopPropagation()}
             ref={(el) => { if (el) { const btn = el.querySelector('button'); btn?.focus(); } }}
           >
-            <div className={cn('flex items-center justify-between px-5 h-[60px] border-b border-[var(--color-surface-border)]', isRTL && 'flex-row-reverse')}>
+            <div className="flex items-center justify-between px-5 h-[64px] border-b border-[var(--color-surface-border)]">
               <Logo locale={locale} />
               <button
                 onClick={() => setMenuOpen(false)}
@@ -229,9 +227,8 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
                       href={`/${locale}/category/${cat.slug}`}
                       className={cn(
                         'flex items-center justify-between px-5 py-3',
-                        'text-[14px] font-[450] text-[var(--color-text-secondary)]',
+                        'text-[14.5px] font-[450] text-[var(--color-text-secondary)]',
                         'hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)] transition-colors',
-                        isRTL && 'flex-row-reverse',
                       )}
                       onClick={() => setMenuOpen(false)}
                     >
@@ -246,18 +243,18 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
             <div className="border-t border-[var(--color-surface-border)] p-4 flex flex-col gap-2">
               <Link
                 href={`/${locale}/cart`}
-                className={cn('flex items-center gap-2.5 px-3 py-2.5 rounded-[var(--radius-sm)] text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors', isRTL && 'flex-row-reverse')}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-[var(--radius-sm)] text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors"
                 onClick={() => setMenuOpen(false)}
               >
                 <ShoppingBag size={16} strokeWidth={1.75} />
                 {isRTL ? 'سلة التسوق' : 'Panier'}
                 {cartCount > 0 && (
-                  <span className="ml-auto text-[11px] font-bold text-[var(--color-text-muted)]">{cartCount}</span>
+                  <span className="ms-auto text-[11px] font-bold text-[var(--color-text-muted)]">{cartCount}</span>
                 )}
               </Link>
               {/* Language toggle in drawer */}
-              <div className={cn('flex items-center gap-2.5 px-3 py-2', isRTL && 'flex-row-reverse')}>
-                <span className="text-[12px] text-[var(--color-text-muted)]">
+              <div className="flex items-center justify-between gap-2.5 px-3 py-2">
+                <span className="text-[12.5px] text-[var(--color-text-muted)]">
                   {isRTL ? 'اللغة' : 'Langue'}
                 </span>
                 <LanguageSwitcher />

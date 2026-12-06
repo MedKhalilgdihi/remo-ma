@@ -106,8 +106,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── Categories ────────────────────────────────────────────────────────────
   try {
     const categories = await getCategories({ per_page: 100 }, { revalidate: 3600 });
+
+    // Empty categories are thin pages ("Aucun produit trouvé"): listing them
+    // wastes crawl budget and signals low quality. A category counts as
+    // non-empty if it, or any of its sub-categories, holds products — so
+    // parent hubs whose products sit in sub-categories are kept.
+    const childrenOf = new Map<string, string[]>();
+    for (const cat of categories) {
+      if (!cat.parentId) continue;
+      childrenOf.set(cat.parentId, [...(childrenOf.get(cat.parentId) ?? []), cat.id]);
+    }
+    const countById = new Map(categories.map(c => [c.id, c.productCount]));
+    const hasProducts = (id: string, seen = new Set<string>()): boolean => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      const own = countById.get(id);
+      if (own === undefined || own > 0) return true; // unknown count: keep
+      return (childrenOf.get(id) ?? []).some(child => hasProducts(child, seen));
+    };
+
     for (const cat of categories) {
       if (cat.slug === 'uncategorized') continue;
+      if (!hasProducts(cat.id)) continue;
       entries.push(...localized(`/category/${cat.slug}`, {
         changeFrequency: 'weekly',
         priority:        cat.parentId ? 0.7 : 0.8,

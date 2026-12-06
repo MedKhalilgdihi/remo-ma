@@ -21,13 +21,17 @@ import {
 } from '@/components/home';
 import SubcategoriesStrip        from '@/components/home/SubcategoriesStrip';
 import SubcategoryColorCards      from '@/components/home/SubcategoryColorCards';
-import MobileTrustStrip    from '@/components/mobile/MobileTrustStrip';
 import type { HomepageSection } from '@/config/homepage.config';
 import type { HomepageData }    from '@/lib/homepage.server';
 import type { Product }         from '@/types';
 import dynamic from 'next/dynamic';
 import LiveOrdersFeedWrapper from './LiveOrdersFeedWrapper';
 import BrandsRail            from './BrandsRail';
+import ProductGridSection    from './ProductGridSection';
+import { withProducts, roundedCatalogSize } from '@/lib/catalog/phone-brands';
+
+/** Products shown by a grid section (more are fetched to survive de-duplication). */
+const GRID_DISPLAY_LIMIT = 8;
 
 const SocialProofSection = dynamic(
   () => import('@/components/home/SocialProofSection')
@@ -56,11 +60,13 @@ function withImages(products: Product[], n: number): Product[] {
   return products.filter((p) => !!p.images[0]?.url).slice(0, n);
 }
 
+// Every target below is an existing route (the old /meilleures-ventes,
+// /nouveautes and /promotions pages never existed → 404).
 function defaultHref(source: string): string {
-  if (source === 'best-sellers')      return '/meilleures-ventes';
-  if (source === 'new-arrivals')       return '/nouveautes';
-  if (source === 'on-sale')            return '/promotions';
-  if (source.startsWith('category:'))  return '/' + source.slice('category:'.length);
+  if (source === 'best-sellers')      return '/category/protection?sort=bestsellers';
+  if (source === 'new-arrivals')       return '/category/protection?sort=newest';
+  if (source === 'on-sale')            return '/deals';
+  if (source.startsWith('category:'))  return '/category/' + source.slice('category:'.length);
   return '/';
 }
 
@@ -74,12 +80,22 @@ export default function SectionRenderer({
 
   if (section.enabled === false) return null;
 
-  if (section.type === 'hero') return (
-    <>
-      <HeroSection />
-      <MobileTrustStrip dividers />
-    </>
-  );
+  if (section.type === 'hero') {
+    // Real data only: products claimed for the hero (see homepage.config),
+    // the sub-categories of the hero's category that hold products (chips),
+    // and the catalogue size from the category counts.
+    const heroParent = section.source?.startsWith('category:')
+      ? section.source.slice('category:'.length)
+      : undefined;
+    return (
+      <HeroSection
+        locale={locale}
+        products={section.source ? (data.productsMap[section.source] ?? []) : []}
+        phoneCategories={withProducts(heroParent ? (data.subcategoriesMap?.[heroParent] ?? []) : [])}
+        catalogSize={roundedCatalogSize(data.categories)}
+      />
+    );
+  }
 
   if (section.type === 'trust-bar')    return <TrustPillars />;
   if (section.type === 'social-proof') return (
@@ -104,15 +120,30 @@ export default function SectionRenderer({
   }
 
   if (section.type === 'flash-deals') {
-    const products = data.productsMap['on-sale'] ?? [];
+    const products = (data.productsMap['on-sale'] ?? []).slice(0, GRID_DISPLAY_LIMIT);
     if (!products.length) return null;
-    return <FlashDeals products={products} />;
+    return <FlashDeals products={products} locale={locale} />;
   }
 
   if (section.type === 'product-grid') {
     const products = data.productsMap[section.source] ?? [];
     if (!products.length) return null;
     const href = '/' + locale + (section.href ?? defaultHref(section.source));
+
+    if (section.layoutVariant === 'grid') {
+      const isAr = locale === 'ar';
+      return (
+        <ProductGridSection
+          locale={locale}
+          title={isAr ? section.titleAr : section.titleFr}
+          sub={isAr ? (section.subAr ?? section.subFr) : (section.subFr ?? section.subAr)}
+          products={products}
+          href={href}
+          limit={GRID_DISPLAY_LIMIT}
+          alwaysShowDiscount={section.alwaysShowDiscount}
+        />
+      );
+    }
 
     if (section.layoutVariant === 'ranked-grid') {
       return (
@@ -325,12 +356,13 @@ export default function SectionRenderer({
         subFr={section.subFr}
         subAr={section.subAr}
         subcategories={subcategories}
+        href={`/${locale}/category/${section.categorySlug}`}
       />
     );
   }
 
   if (section.type === 'faq') {
-    return <FAQSection locale={locale} />;
+    return <FAQSection locale={locale} id="faq" />;
   }
 
   return null;

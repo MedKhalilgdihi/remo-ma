@@ -115,8 +115,10 @@ export const WHATSAPP_AGENT = {
   nameAr:       'فريق ريمو',
   roleFr:       'Support client',
   roleAr:       'خدمة العملاء',
-  responseFr:   'Support disponible 7j/7',
-  responseAr:   'دعم متاح 7 أيام في الأسبوع',
+  // No opening-hours claim: none is verified. The number itself comes from
+  // NEXT_PUBLIC_WHATSAPP_NUMBER via getPublicWhatsAppNumber() (lib/geo/facts).
+  responseFr:   'Une question sur ce produit ? Écrivez-nous',
+  responseAr:   'سؤال عن هذا المنتج؟ راسلنا',
   number:       '212600000000',
 } as const;
 

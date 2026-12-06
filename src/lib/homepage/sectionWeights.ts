@@ -74,9 +74,11 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
     weight:       90,
     minProducts:  2,
   },
+  // Act III (was II): opens the discovery act, so it always separates the
+  // best-sellers grid (Act II) from the new-arrivals grid (Act III).
   'trust-bar': {
     visualType:  'trust',
-    act:          2,
+    act:          3,
     paceRole:    'breath',
     weight:       80,
     minProducts:  0,
@@ -127,11 +129,13 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
     weight:       60,
     minProducts:  0,
   },
+  // Act I (was IV): "Choisissez votre téléphone" is the main way into a
+  // catalogue made almost only of phone cases — right after the hero.
   'subcategories-strip': {
     visualType:  'commerce-action',
-    act:          4,
+    act:          1,
     paceRole:    'beat',
-    weight:       62,
+    weight:       84,
     minProducts:  0,
   },
 

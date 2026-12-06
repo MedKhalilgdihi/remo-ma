@@ -18,12 +18,15 @@ export async function generateMetadata({
   const { locale } = await params;
   const isAr = locale === 'ar';
   return {
-    title: isAr
-      ? 'Remo.ma — أغطية، شواحن، وسماعات للهاتف في المغرب'
-      : 'Remo.ma — Coques, Chargeurs & Accessoires Tech Maroc',
+    // absolute: the layout template would otherwise append "| Remo.ma" again
+    title: {
+      absolute: isAr
+        ? 'Remo.ma — أغطية وحافظات وإكسسوارات الهواتف في المغرب'
+        : 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
+    },
     description: isAr
-      ? 'أغطية، شواحن، سماعات، هواتف سامسونج وآبل وشاومي — توصيل 2-4 أيام، الدفع عند الاستلام.'
-      : 'Coques, chargeurs, écouteurs, smartphones Samsung, Apple, Xiaomi — livraison 2-4 jours, paiement à la livraison.',
+      ? 'أغطية وحافظات لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وإكسسوارات الشحن — توصيل خلال 2 إلى 4 أيام، الدفع عند الاستلام.'
+      : 'Coques et pochettes pour iPhone, Samsung, Xiaomi, Honor, Oppo, et accessoires de charge — livraison en 2 à 4 jours, paiement à la livraison.',
     alternates: {
       canonical: `https://remo.ma/${locale}`,
       languages: { fr: '/fr', ar: '/ar' },
@@ -57,10 +60,9 @@ export default async function HomePage({
   const plan = orchestrateHomepage(homepageSections, data);
 
   // -- Trending IDs -----------------------------------------------------------
-  const bestSellers = data.productsMap['best-sellers'] ?? [];
-  const trendingIds = plan.campaignSignals.hasSocialMomentum
-    ? bestSellers.slice(0, 12).map((p) => p.id)
-    : bestSellers.slice(0, 3).map((p) => p.id);
+  // Empty on purpose: a "Trending 🔥" badge on every best-seller was not
+  // backed by any real trend data (WooCommerce popularity = all-time sales).
+  const trendingIds: string[] = [];
 
   // -- viewerCountMap removed — was deterministic/fake data.
   // Real viewer counts should come from analytics API if needed in the future.

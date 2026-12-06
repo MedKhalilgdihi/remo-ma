@@ -1,99 +1,90 @@
 /**
- * TrustBar — Single clean animated trust ticker.
- * RSC — no 'use client', no Framer Motion, zero JS on client.
+ * TrustBar — thin announcement bar above the header.
+ * RSC — no client JS.
  *
- * Desktop: static centered row of 4 items with dot separators.
- * Mobile:  CSS-only horizontal marquee.
- *
- * Items (specified, final):
- *  🚚 Livraison 2–4 jours
- *  💳 Paiement à la livraison
- *  🔄 Retour gratuit 7 jours
- *  📱 Support WhatsApp 7j/7
+ * Desktop: static centred row. Mobile: CSS marquee.
+ * Every value comes from lib/geo/facts.ts (same numbers as checkout),
+ * and icons replace emojis (Windows rendered the flag emoji as "MA").
+ * No "support 7j/7" claim: no verified support schedule exists.
  */
 
 import { getLocale } from 'next-intl/server';
+import { Truck, Banknote, RotateCcw, MapPin } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  SHIPPING_FEE_MIN,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
-// ── Ticker items ──────────────────────────────────────────────────────────────
-
-const ITEMS = [
-  { emoji: '🚚', fr: 'Livraison 2–4 jours',       ar: 'توصيل خلال 2–4 أيام'    },
-  { emoji: '💳', fr: 'Paiement à la livraison',    ar: 'الدفع عند الاستلام'      },
-  { emoji: '🔄', fr: 'Retour gratuit 7 jours',     ar: 'إرجاع مجاني خلال 7 أيام' },
-  { emoji: '📱', fr: 'Support WhatsApp 7j/7',      ar: 'دعم واتساب 7 أيام'       },
-] as const;
-
-// ── Dot separator ─────────────────────────────────────────────────────────────
-
-function Dot() {
-  return (
-    <span
-      className="hidden md:inline-block w-[3px] h-[3px] rounded-full bg-white/20 mx-1 align-middle flex-none"
-      aria-hidden="true"
-    />
-  );
+interface BarItem {
+  Icon:  LucideIcon;
+  label: string;
 }
 
-// ── Single ticker item ────────────────────────────────────────────────────────
+function buildItems(isAr: boolean): BarItem[] {
+  const t = DELIVERY_DAYS_TYPICAL;
+  return [
+    { Icon: Truck,     label: isAr ? `توصيل خلال ${t.min} إلى ${t.max} أيام` : `Livraison en ${t.min} à ${t.max} jours` },
+    { Icon: Banknote,  label: isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison' },
+    { Icon: RotateCcw, label: isAr ? `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}` : `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}` },
+    { Icon: MapPin,    label: isAr ? `التوصيل ابتداءً من ${SHIPPING_FEE_MIN} دراهم` : `Livraison dès ${SHIPPING_FEE_MIN} DH` },
+  ];
+}
 
-function Item({ emoji, label }: { emoji: string; label: string }) {
+function Item({ Icon, label }: BarItem) {
   return (
-    <span className="inline-flex items-center gap-[6px] px-3 flex-none">
-      <span className="text-[11px] leading-none" aria-hidden="true">{emoji}</span>
-      <span className="text-[11px] font-medium text-white/55 whitespace-nowrap tracking-[0.01em]">
+    <span className="inline-flex flex-none items-center gap-1.5 px-3">
+      <Icon size={13} strokeWidth={1.75} className="flex-none text-[var(--color-text-secondary)]" aria-hidden="true" />
+      <span className="whitespace-nowrap text-[12px] font-medium text-[var(--color-text-secondary)]">
         {label}
       </span>
     </span>
   );
 }
 
-// ── TrustBar ──────────────────────────────────────────────────────────────────
-
 export default async function TrustBar() {
   const locale = await getLocale();
   const isAr   = locale === 'ar';
+  const items  = buildItems(isAr);
 
   return (
     <div
-      className="relative overflow-hidden"
-      style={{
-        background:   'linear-gradient(90deg, var(--color-surface-dark) 0%, var(--color-surface-ink) 50%, var(--color-surface-dark) 100%)',
-        borderBottom: '1px solid rgba(255,255,255,0.05)',
-      }}
+      className="relative overflow-hidden border-b border-[var(--color-surface-border)] bg-[var(--color-surface-alt)]"
       role="complementary"
       aria-label={isAr ? 'ضمانات الخدمة' : 'Garanties de service'}
     >
-
-      {/* ── Desktop — static centered row ── */}
-      <div
-        className="hidden md:flex items-center justify-center py-[9px] px-6"
-        dir={isAr ? 'rtl' : 'ltr'}
-      >
-        {ITEMS.map((item, i) => (
-          <span key={item.fr} className="inline-flex items-center">
-            <Item emoji={item.emoji} label={isAr ? item.ar : item.fr} />
-            {i < ITEMS.length - 1 && <Dot />}
+      {/* Desktop — static centred row */}
+      <div className="hidden items-center justify-center py-2 md:flex" dir={isAr ? 'rtl' : 'ltr'}>
+        {items.map((item, i) => (
+          <span key={item.label} className="inline-flex items-center">
+            <Item {...item} />
+            {i < items.length - 1 && (
+              <span className="h-3 w-px flex-none bg-[var(--color-surface-border)]" aria-hidden="true" />
+            )}
           </span>
         ))}
       </div>
 
-      {/* ── Mobile — CSS-only marquee ── */}
-      <div className="md:hidden relative overflow-hidden py-[9px]">
+      {/* Mobile — CSS-only marquee (content duplicated for a seamless loop) */}
+      <div className="relative overflow-hidden py-2 md:hidden">
         <div
           className={cn('flex', isAr ? 'animate-marquee-rtl' : 'animate-marquee')}
           style={{ width: 'max-content' }}
           aria-hidden="true"
         >
-          {[...ITEMS, ...ITEMS, ...ITEMS].map((item, i) => (
-            <span key={`${item.fr}-${i}`} className="inline-flex items-center">
-              <Item emoji={item.emoji} label={isAr ? item.ar : item.fr} />
-              <span className="text-white/20 text-[11px] mx-1" aria-hidden="true">·</span>
-            </span>
+          {[...items, ...items].map((item, i) => (
+            <Item key={`${item.label}-${i}`} {...item} />
           ))}
         </div>
+        {/* Screen readers get the list once, without the animation */}
+        <ul className="sr-only">
+          {items.map(item => <li key={item.label}>{item.label}</li>)}
+        </ul>
       </div>
-
     </div>
   );
 }

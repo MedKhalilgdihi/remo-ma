@@ -1,0 +1,127 @@
+/**
+ * lib/catalog/phone-brands.ts
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Turns WooCommerce case categories ("Coques iPhone", "Pochette Xiaomi"…)
+ * into shopper-facing labels in French and Arabic.
+ *
+ * WooCommerce stores no Arabic category names, so the Arabic label is
+ * composed from the slug (type + brand). Pure functions — server or client.
+ */
+
+import type { Category } from '@/types';
+
+interface PhoneBrand {
+  /** Substring searched in the category slug */
+  key:   string;
+  fr:    string;
+  ar:    string;
+  /** Brand colour, used as a small accent only */
+  color: string;
+}
+
+const PHONE_BRANDS: readonly PhoneBrand[] = [
+  { key: 'iphone',   fr: 'iPhone',       ar: 'آيفون',      color: '#1D1D1F' },
+  { key: 'apple',    fr: 'iPhone',       ar: 'آيفون',      color: '#1D1D1F' },
+  { key: 'samsung',  fr: 'Samsung',      ar: 'سامسونج',    color: '#1428A0' },
+  { key: 'redmi',    fr: 'Redmi',        ar: 'ريدمي',      color: '#FF6900' },
+  { key: 'xiaomi',   fr: 'Xiaomi',       ar: 'شاومي',      color: '#FF6900' },
+  { key: 'honor',    fr: 'Honor',        ar: 'أونر',       color: '#2B2B2B' },
+  { key: 'oppo',     fr: 'Oppo',         ar: 'أوبو',       color: '#1BA784' },
+  { key: 'realme',   fr: 'Realme',       ar: 'ريلمي',      color: '#D9A400' },
+  { key: 'oneplus',  fr: 'OnePlus',      ar: 'ون بلس',     color: '#EB0028' },
+  { key: 'google',   fr: 'Google Pixel', ar: 'جوجل بكسل',  color: '#4285F4' },
+  { key: 'pixel',    fr: 'Google Pixel', ar: 'جوجل بكسل',  color: '#4285F4' },
+  { key: 'huawei',   fr: 'Huawei',       ar: 'هواوي',      color: '#C7000B' },
+  { key: 'motorola', fr: 'Motorola',     ar: 'موتورولا',   color: '#5C92FA' },
+  { key: 'vivo',     fr: 'Vivo',         ar: 'فيفو',       color: '#415FFF' },
+  { key: 'tecno',    fr: 'Tecno',        ar: 'تكنو',       color: '#0057B8' },
+  { key: 'infinix',  fr: 'Infinix',      ar: 'إنفينكس',    color: '#2B2B2B' },
+  { key: 'nothing',  fr: 'Nothing',      ar: 'نوثينغ',     color: '#2B2B2B' },
+];
+
+const CASE_TYPES: readonly { key: string; fr: string; ar: string }[] = [
+  { key: 'coque',    fr: 'Coques',         ar: 'أغطية' },
+  { key: 'pochette', fr: 'Pochettes',      ar: 'حافظات' },
+  { key: 'etui',     fr: 'Étuis',          ar: 'حافظات' },
+  { key: 'verre',    fr: 'Verres trempés', ar: 'زجاج حماية' },
+];
+
+export interface PhoneCategoryLabel {
+  /** "iPhone", "سامسونج" — falls back to the category name */
+  brand: string;
+  /** "Coques", "حافظات" — falls back to a generic word */
+  kind:  string;
+  /** Full title: FR keeps the WooCommerce name, AR is composed */
+  title: string;
+  color: string;
+  /** True when the slug matched a known phone brand */
+  isPhoneBrand: boolean;
+}
+
+export function phoneCategoryLabel(cat: Category, locale: string): PhoneCategoryLabel {
+  const isAr  = locale === 'ar';
+  const slug  = cat.slug.toLowerCase();
+  const brand = PHONE_BRANDS.find(b => slug.includes(b.key));
+  const kind  = CASE_TYPES.find(t => slug.includes(t.key));
+  const name  = isAr ? cat.name.ar : cat.name.fr;
+
+  const kindLabel = kind
+    ? (isAr ? kind.ar : kind.fr)
+    : (isAr ? 'إكسسوارات' : 'Accessoires');
+
+  if (!brand) {
+    return { brand: name, kind: kindLabel, title: name, color: '#2B2B2B', isPhoneBrand: false };
+  }
+
+  const brandLabel = isAr ? brand.ar : brand.fr;
+  return {
+    brand: brandLabel,
+    kind:  kindLabel,
+    title: isAr ? `${kindLabel} ${brandLabel}` : cat.name.fr,
+    color: brand.color,
+    isPhoneBrand: true,
+  };
+}
+
+/** Categories that actually hold products, biggest first. */
+export function withProducts(categories: readonly Category[]): Category[] {
+  return categories
+    .filter(c => (c.productCount ?? 0) > 0)
+    .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0));
+}
+
+/** Distinct brand names of the given categories, in order ("iPhone", "Samsung"…). */
+export function brandNames(categories: readonly Category[], locale: string, max = 5): string[] {
+  const names: string[] = [];
+  for (const cat of categories) {
+    const label = phoneCategoryLabel(cat, locale);
+    if (label.isPhoneBrand && !names.includes(label.brand)) names.push(label.brand);
+    if (names.length >= max) break;
+  }
+  return names;
+}
+
+/**
+ * Catalogue size rounded DOWN for display ("plus de 650"), from the
+ * top-level categories (WooCommerce counts include sub-categories).
+ * Returns null when the number would not be meaningful.
+ */
+export function roundedCatalogSize(topLevel: readonly Category[]): number | null {
+  const total = topLevel.reduce((sum, c) => sum + (c.productCount ?? 0), 0);
+  if (total < 20) return null;
+  const step = total >= 100 ? 50 : 10;
+  return Math.floor(total / step) * step;
+}
+
+/** "1 modèle" / "218 modèles" */
+export function modelsFr(n: number): string {
+  return n === 1 ? '1 modèle' : `${n} modèles`;
+}
+
+/** Arabic count + noun agreement: منتج واحد / منتجان / 5 منتجات / 218 منتجاً */
+export function productsAr(n: number): string {
+  if (n === 1) return 'منتج واحد';
+  if (n === 2) return 'منتجان';
+  if (n >= 3 && n <= 10) return `${n} منتجات`;
+  return `${n} منتجاً`;
+}

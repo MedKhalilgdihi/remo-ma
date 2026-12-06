@@ -21,25 +21,19 @@ interface BreadcrumbProps {
 
 export default function Breadcrumb({ items, isRTL = false, className }: BreadcrumbProps) {
   return (
+    // Order follows the page `dir` (row-reverse used to un-mirror Arabic)
     <nav
       aria-label={isRTL ? 'مسار التنقل' : "Fil d'Ariane"}
       className={cn(
         'flex items-center flex-wrap gap-x-1.5 gap-y-1',
-        isRTL && 'flex-row-reverse',
         className,
       )}
     >
       {items.map((item, i) => (
-        <span
-          key={i}
-          className={cn('flex items-center gap-1.5', isRTL && 'flex-row-reverse')}
-        >
+        <span key={i} className="flex min-w-0 items-center gap-1.5">
           {i > 0 && (
             <span
-              className={cn(
-                'text-[11px] text-[var(--color-text-muted)] opacity-35 select-none',
-                isRTL && 'rotate-180',
-              )}
+              className="text-[12px] text-[var(--color-text-muted)] opacity-50 select-none"
               aria-hidden="true"
             >
               /
@@ -50,7 +44,7 @@ export default function Breadcrumb({ items, isRTL = false, className }: Breadcru
             <Link
               href={item.href}
               className={cn(
-                'text-[12px] text-[var(--color-text-muted)]',
+                'text-[12.5px] text-[var(--color-text-muted)]',
                 'hover:text-[var(--color-text-primary)] transition-colors duration-150',
               )}
             >
@@ -58,7 +52,7 @@ export default function Breadcrumb({ items, isRTL = false, className }: Breadcru
             </Link>
           ) : (
             <span
-              className="text-[12px] font-medium text-[var(--color-text-primary)] line-clamp-1 max-w-[200px]"
+              className="text-[12.5px] font-medium text-[var(--color-text-primary)] line-clamp-1 max-w-[220px] sm:max-w-[460px]"
               aria-current="page"
             >
               {item.label}

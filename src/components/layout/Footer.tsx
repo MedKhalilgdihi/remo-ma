@@ -1,190 +1,164 @@
-"use client";
-
 /**
- * Footer — Remo.ma editorial footer.
+ * Footer — light, honest footer.
  *
- * Design philosophy (Aesop / Nothing / Celine standard):
- *  • Dark warm background — signals end of journey, not another CTA zone.
- *  • Brand mark is large, confident, typographic — not a logo soup.
- *  • Three clean zones: brand + ethos left, navigation center, contact right.
- *  • No red newsletter strip. No payment method icon clutter.
- *  • Newsletter as a single quiet line — not a campaign banner.
- *  • Typography: small, generous tracking, unhurried.
- *  • Bottom bar: bare minimum legal links. One rule. Done.
+ * RSC (no client JS). Every link points to a route that exists:
+ * the previous footer linked to /new, /shipping, /returns, /faq,
+ * /contact, /privacy, /terms and Mode/Maison/Beauté — all 404.
+ * No newsletter form (it did nothing) and no social icons unless real
+ * profile URLs are configured (NEXT_PUBLIC_INSTAGRAM_URL / _FACEBOOK_URL).
  */
 
 import Link from 'next/link';
 import { Instagram, Facebook } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import {
+  STORE_IDENTITY,
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  getPublicWhatsAppNumber,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
 interface FooterProps {
   locale: string;
 }
 
-const NAV: Record<string, { fr: string; ar: string; href: string }[]> = {
-  shop: [
-    { href: '/new',               fr: 'Nouveautés',         ar: 'وصل حديثاً' },
-    { href: '/deals',             fr: 'Offres du moment',   ar: 'العروض' },
-    { href: '/category/mode',     fr: 'Mode',               ar: 'الأزياء' },
-    { href: '/category/maison',   fr: 'Maison',             ar: 'المنزل' },
-    { href: '/category/beaute',   fr: 'Beauté & Soin',      ar: 'الجمال' },
-  ],
-  help: [
-    { href: '/shipping',          fr: 'Livraison',          ar: 'التوصيل' },
-    { href: '/returns',           fr: 'Retours',            ar: 'الإرجاع' },
-    { href: '/track',             fr: 'Suivi de commande',  ar: 'تتبع طلبي' },
-    { href: '/faq',               fr: 'FAQ',                ar: 'الأسئلة الشائعة' },
-    { href: '/contact',           fr: 'Contact',            ar: 'اتصل بنا' },
-  ],
-};
+interface FooterLink {
+  href: string;
+  fr:   string;
+  ar:   string;
+}
+
+// Category slugs verified against WooCommerce (Dec 2026).
+const SHOP_LINKS: FooterLink[] = [
+  { href: '/category/coques-iphone',   fr: 'Coques iPhone',          ar: 'أغطية آيفون' },
+  { href: '/category/coques-samsung',  fr: 'Coques Samsung',         ar: 'أغطية سامسونج' },
+  { href: '/category/pochette-xiaomi', fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي' },
+  { href: '/category/protection',      fr: 'Toutes les protections', ar: 'كل منتجات الحماية' },
+  { href: '/deals',                    fr: 'Promotions',             ar: 'العروض' },
+];
+
+const HELP_LINKS: FooterLink[] = [
+  { href: '/livraison',    fr: 'Livraison et frais',     ar: 'التوصيل والرسوم' },
+  { href: '/track-order',  fr: 'Suivi de commande',      ar: 'تتبع طلبي' },
+  { href: '#faq',          fr: 'Questions fréquentes',   ar: 'الأسئلة الشائعة' }, // → /fr#faq (homepage FAQ)
+  { href: '/guide',        fr: "Guides d'achat",         ar: 'أدلة الشراء' },
+  { href: '/compatibilite', fr: 'Compatibilité',         ar: 'التوافق' },
+  { href: '/a-propos',     fr: 'À propos de Remo.ma',    ar: 'من نحن' },
+];
+
+function validUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  return /^https:\/\/(www\.)?(instagram|facebook)\.com\/[^/\s]+/i.test(value) ? value : null;
+}
 
 export default function Footer({ locale }: FooterProps) {
-  const isRTL = locale === 'ar';
-  const year  = new Date().getFullYear();
+  const isAr = locale === 'ar';
+  const year = new Date().getFullYear();
+  const t    = DELIVERY_DAYS_TYPICAL;
+
+  const whatsapp  = getPublicWhatsAppNumber();
+  const instagram = validUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL);
+  const facebook  = validUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL);
+
+  const linkClass = 'text-[13.5px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors duration-150';
+  const headClass = 'mb-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-primary)]';
 
   return (
     <footer
-      dir={isRTL ? 'rtl' : 'ltr'}
-      className="bg-[var(--color-surface-dark)] text-white/70"
+      dir={isAr ? 'rtl' : 'ltr'}
+      className="mt-auto border-t border-[var(--color-surface-border)] bg-[var(--color-surface-warm)]"
     >
-      {/* ── Main zone ─────────────────────────────────────────────── */}
-      <div className="container-remo pt-16 pb-12 sm:pt-20 sm:pb-14">
-        <div className={cn(
-          'grid grid-cols-1 gap-12',
-          'sm:grid-cols-[1fr_minmax(140px,auto)_minmax(140px,auto)]',
-          'sm:gap-10 lg:gap-20',
-        )}>
+      <div className="container-remo pb-10 pt-12 sm:pt-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-12">
 
-          {/* Brand + ethos */}
-          <div className="flex flex-col gap-6 max-w-[320px]">
-            <Link href={`/${locale}`} className="block">
-              <span className="text-[var(--text-section-xl)] sm:text-[2rem] font-black text-white tracking-[-0.04em] leading-none">
+          {/* Brand + promise */}
+          <div className="max-w-[340px]">
+            <Link href={`/${locale}`} className="inline-block" aria-label="Remo.ma">
+              <span className="text-[26px] font-black leading-none tracking-[-0.04em] text-[var(--color-text-primary)]">
                 remo<span className="text-[var(--color-accent)]">.ma</span>
               </span>
             </Link>
-
-            <p className={cn(
-              'text-[13px] leading-[1.65] text-white/50',
-              'max-w-[260px]',
-              isRTL && 'text-right',
-            )}>
-              {isRTL
-                ? 'تسوق راقٍ، سريع وموثوق. نجلب لك أفضل المنتجات مباشرة إلى باب منزلك في المغرب.'
-                : 'Commerce élégant, rapide et fiable. Les meilleurs produits livrés directement chez vous au Maroc.'
-              }
+            <p className="mt-4 text-[13.5px] leading-[1.7] text-[var(--color-text-secondary)]">
+              {isAr
+                ? `أغطية وحافظات وإكسسوارات للهواتف، توصيل لكل المدن المغربية خلال ${t.min} إلى ${t.max} أيام والدفع عند الاستلام.`
+                : `Coques, pochettes et accessoires pour smartphone, livrés partout au Maroc en ${t.min} à ${t.max} jours, paiement à la livraison.`}
             </p>
-
-            {/* Newsletter — minimal */}
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.1em] font-semibold text-white/35 mb-3">
-                {isRTL ? 'نشرة إخبارية' : 'Newsletter'}
-              </p>
-              <form
-                onSubmit={e => e.preventDefault()}
-                className={cn('flex gap-2', isRTL && 'flex-row-reverse')}
-              >
-                <input
-                  type="email"
-                  placeholder={isRTL ? 'بريدك الإلكتروني' : 'Votre e-mail'}
-                  className={cn(
-                    'flex-1 min-w-0 h-10 px-3.5',
-                    'bg-white/6 border border-white/10 rounded-[var(--radius-sm)]',
-                    'text-[12.5px] text-white placeholder:text-white/30',
-                    'outline-none focus:border-white/25 transition-colors duration-200',
-                    isRTL && 'text-right',
-                  )}
-                />
-                <button
-                  type="submit"
-                  className="h-10 px-4 rounded-[var(--radius-sm)] bg-white/10 hover:bg-white/18 transition-colors duration-200 text-[12px] font-semibold text-white/80 whitespace-nowrap"
-                >
-                  {isRTL ? 'اشتراك' : 'S\'abonner'}
-                </button>
-              </form>
-            </div>
           </div>
 
-          {/* Shop nav */}
-          <div>
-            <p className="text-[10.5px] uppercase tracking-[0.1em] font-semibold text-white/35 mb-5">
-              {isRTL ? 'المتجر' : 'Boutique'}
-            </p>
-            <ul className="flex flex-col gap-3.5">
-              {NAV.shop.map(link => (
+          {/* Shop */}
+          <nav aria-label={isAr ? 'المتجر' : 'Boutique'}>
+            <p className={headClass}>{isAr ? 'المتجر' : 'Boutique'}</p>
+            <ul className="flex flex-col gap-3">
+              {SHOP_LINKS.map(link => (
                 <li key={link.href}>
-                  <Link
-                    href={`/${locale}${link.href}`}
-                    className="text-[13px] text-white/55 hover:text-white/90 transition-colors duration-200"
-                  >
-                    {isRTL ? link.ar : link.fr}
+                  <Link href={`/${locale}${link.href}`} className={linkClass}>
+                    {isAr ? link.ar : link.fr}
                   </Link>
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          {/* Help nav */}
-          <div>
-            <p className="text-[10.5px] uppercase tracking-[0.1em] font-semibold text-white/35 mb-5">
-              {isRTL ? 'المساعدة' : 'Aide'}
-            </p>
-            <ul className="flex flex-col gap-3.5">
-              {NAV.help.map(link => (
+          {/* Help */}
+          <nav aria-label={isAr ? 'المساعدة' : 'Aide'}>
+            <p className={headClass}>{isAr ? 'المساعدة' : 'Aide'}</p>
+            <ul className="flex flex-col gap-3">
+              {HELP_LINKS.map(link => (
                 <li key={link.href}>
-                  <Link
-                    href={`/${locale}${link.href}`}
-                    className="text-[13px] text-white/55 hover:text-white/90 transition-colors duration-200"
-                  >
-                    {isRTL ? link.ar : link.fr}
+                  <Link href={`/${locale}${link.href}`} className={linkClass}>
+                    {isAr ? link.ar : link.fr}
                   </Link>
                 </li>
               ))}
             </ul>
+          </nav>
+
+          {/* Contact + guarantees */}
+          <div>
+            <p className={headClass}>{isAr ? 'تواصل معنا' : 'Contact'}</p>
+            <ul className="flex flex-col gap-3">
+              <li>
+                <a href={`mailto:${STORE_IDENTITY.email}`} className={linkClass}>
+                  {STORE_IDENTITY.email}
+                </a>
+              </li>
+              {whatsapp && (
+                <li>
+                  <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                    WhatsApp
+                  </a>
+                </li>
+              )}
+              <li className="text-[13px] leading-relaxed text-[var(--color-text-muted)]">
+                {isAr
+                  ? `الدفع عند الاستلام · إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}`
+                  : `Paiement à la livraison · Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}`}
+              </li>
+            </ul>
+
+            {(instagram || facebook) && (
+              <div className="mt-5 flex items-center gap-3">
+                {instagram && (
+                  <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"
+                     className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-surface-border)] bg-white text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+                    <Instagram size={16} strokeWidth={1.75} />
+                  </a>
+                )}
+                {facebook && (
+                  <a href={facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"
+                     className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--color-surface-border)] bg-white text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]">
+                    <Facebook size={16} strokeWidth={1.75} />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
-      </div>
 
-      {/* ── Bottom bar ────────────────────────────────────────────── */}
-      <div className="border-t border-white/8">
-        <div className={cn(
-          'container-remo py-5',
-          'flex flex-col sm:flex-row items-center justify-between gap-4',
-        )}>
-          <p className="text-[11px] text-white/28 tracking-[0.01em]">
-            © {year} remo.ma
-            {' · '}
-            {isRTL ? 'جميع الحقوق محفوظة' : 'Tous droits réservés'}
-          </p>
-
-          <div className={cn('flex items-center gap-6', isRTL && 'flex-row-reverse')}>
-            <Link href="/privacy" className="text-[11px] text-white/28 hover:text-white/60 transition-colors duration-200">
-              {isRTL ? 'الخصوصية' : 'Confidentialité'}
-            </Link>
-            <Link href="/terms" className="text-[11px] text-white/28 hover:text-white/60 transition-colors duration-200">
-              {isRTL ? 'الشروط' : 'Conditions'}
-            </Link>
-
-            <div className={cn('flex items-center gap-3.5', isRTL && 'flex-row-reverse')}>
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Instagram"
-                className="text-white/28 hover:text-white/70 transition-colors duration-200"
-              >
-                <Instagram size={15} strokeWidth={1.75} />
-              </a>
-              <a
-                href="https://facebook.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Facebook"
-                className="text-white/28 hover:text-white/70 transition-colors duration-200"
-              >
-                <Facebook size={15} strokeWidth={1.75} />
-              </a>
-            </div>
-          </div>
+        <div className="mt-10 flex flex-col gap-2 border-t border-[var(--color-surface-border)] pt-6 text-[12.5px] text-[var(--color-text-muted)] sm:flex-row sm:items-center sm:justify-between">
+          <p>© {year} {STORE_IDENTITY.name} · {isAr ? 'جميع الحقوق محفوظة' : 'Tous droits réservés'}</p>
+          <p>{isAr ? 'متجر مغربي على الإنترنت' : 'Boutique en ligne au Maroc'}</p>
         </div>
       </div>
     </footer>

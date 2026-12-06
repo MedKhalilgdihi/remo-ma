@@ -25,6 +25,7 @@
   --color-surface-muted:   #F0EEE9; /* skeleton / placeholder tint */
   --color-surface-border:  #E8E6E1; /* ghost divider — warm, not clinical */
   --color-surface-hover:   #F5F3EF;
+  --color-surface-product: #F4F4F2; /* product image tiles — images use mix-blend-multiply */
 
   /* ── Text ────────────────────────────────────────────────── */
   --color-text-primary:    #0F0F0F;
@@ -154,36 +155,43 @@
 
 /* ============================================================
    Reset
+   ─────────────────────────────────────────────────────────────
+   MUST stay inside @layer base. Tailwind v4 emits its utilities in
+   @layer utilities, and unlayered CSS always beats layered CSS:
+   an unlayered `* { margin: 0; padding: 0 }` silently cancelled
+   EVERY p-*, m-*, mx-auto and space-y-* class on the site.
    ============================================================ */
 
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
 
-html {
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-  -webkit-overflow-scrolling: touch;
-}
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
 
-body {
-  background-color: #FFFFFF;
-  color: var(--color-text-primary);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.58;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
-}
+  body {
+    background-color: #FFFFFF;
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.58;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+  }
 
-[lang="ar"], [dir="rtl"] {
-  font-family: var(--font-arabic);
-  direction: rtl;
-  text-align: right;
+  [lang="ar"], [dir="rtl"] {
+    font-family: var(--font-arabic);
+    direction: rtl;
+    text-align: right;
+  }
 }
 
 /* ============================================================
@@ -229,53 +237,60 @@ body {
    Layout
    ============================================================ */
 
+/* Layout classes live in @layer components so utilities can refine them
+   (e.g. `container-remo py-8` keeps the side padding and adds vertical). */
+@layer components {
 .container-remo {
   width: 100%;
   max-width: 1280px;
-  margin: 0 auto;
-  padding: 0 var(--container-pad);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--container-pad);
+  padding-right: var(--container-pad);
 }
 
-@media (min-width: 640px)  { .container-remo { padding: 0 28px; } }
-@media (min-width: 1024px) { .container-remo { padding: 0 48px; } }
+@media (min-width: 640px)  { .container-remo { padding-left: 28px; padding-right: 28px; } }
+@media (min-width: 1024px) { .container-remo { padding-left: 48px; padding-right: 48px; } }
 
-/* ── Section vertical rhythm — Apple × Linear spacing system ──────────────
-   3 tiers:
-   section-remo       → standard product/content sections  (56 → 80 → 96px)
-   section-remo-sm    → compact rails / category rows      (40 → 56px)
-   section-remo-dark  → immersive dark / hero-like blocks  (72 → 96 → 112px)
+/* ── Section vertical rhythm ───────────────────────────────────────────────
+   3 tiers (mobile → tablet → desktop). Two stacked sections add their
+   paddings, so these stay moderate: 96px each used to leave ~190px gaps.
+   section-remo       → standard product/content sections  (40 → 52 → 64px)
+   section-remo-sm    → compact rails / category rows      (28 → 36 → 44px)
+   section-remo-dark  → immersive dark / hero-like blocks  (56 → 72 → 88px)
    Legacy aliases kept for backward compat.
    ─────────────────────────────────────────────────────────────────────── */
 .section-remo {
-  padding-top: 56px;
-  padding-bottom: 56px;
-}
-.section-remo-sm {
   padding-top: 40px;
   padding-bottom: 40px;
 }
+.section-remo-sm {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
 .section-remo-dark {
-  padding-top: 72px;
-  padding-bottom: 72px;
+  padding-top: 56px;
+  padding-bottom: 56px;
 }
 /* Legacy aliases */
-.section-pad    { padding-top: 56px; padding-bottom: 56px; }
-.section-pad-sm { padding-top: 40px; padding-bottom: 40px; }
+.section-pad    { padding-top: 40px; padding-bottom: 40px; }
+.section-pad-sm { padding-top: 28px; padding-bottom: 28px; }
 
 @media (min-width: 640px) {
-  .section-remo      { padding-top: 80px;  padding-bottom: 80px;  }
-  .section-remo-sm   { padding-top: 56px;  padding-bottom: 56px;  }
-  .section-remo-dark { padding-top: 96px;  padding-bottom: 96px;  }
-  .section-pad       { padding-top: 80px;  padding-bottom: 80px;  }
-  .section-pad-sm    { padding-top: 56px;  padding-bottom: 56px;  }
+  .section-remo      { padding-top: 52px;  padding-bottom: 52px;  }
+  .section-remo-sm   { padding-top: 36px;  padding-bottom: 36px;  }
+  .section-remo-dark { padding-top: 72px;  padding-bottom: 72px;  }
+  .section-pad       { padding-top: 52px;  padding-bottom: 52px;  }
+  .section-pad-sm    { padding-top: 36px;  padding-bottom: 36px;  }
 }
 @media (min-width: 1024px) {
-  .section-remo      { padding-top: 96px;  padding-bottom: 96px;  }
-  .section-remo-sm   { padding-top: 64px;  padding-bottom: 64px;  }
-  .section-remo-dark { padding-top: 112px; padding-bottom: 112px; }
-  .section-pad       { padding-top: 96px;  padding-bottom: 96px;  }
-  .section-pad-sm    { padding-top: 64px;  padding-bottom: 64px;  }
+  .section-remo      { padding-top: 64px;  padding-bottom: 64px;  }
+  .section-remo-sm   { padding-top: 44px;  padding-bottom: 44px;  }
+  .section-remo-dark { padding-top: 88px;  padding-bottom: 88px;  }
+  .section-pad       { padding-top: 64px;  padding-bottom: 64px;  }
+  .section-pad-sm    { padding-top: 44px;  padding-bottom: 44px;  }
 }
+} /* end @layer components */
 
 /* ============================================================
    Component tokens
@@ -358,14 +373,7 @@ body {
 }
 .scroll-hide::-webkit-scrollbar { display: none; }
 
-/* ============================================================
-   Focus visible — accessible, minimal
-   ============================================================ */
-
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
+/* Focus visible — see the @layer base block at the end of this file. */
 
 /* ============================================================
    Commerce utility classes
@@ -809,20 +817,22 @@ input[type="button"] {
    :focus-visible fires only on keyboard navigation (not mouse clicks).
    ──────────────────────────────────────────────────────────────────────────── */
 
-*:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
+/* In @layer base so it never overrides rounded-* utilities on focus. */
+@layer base {
+  *:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
 
-/* Remove default outlines since we handle them via focus-visible */
-*:focus:not(:focus-visible) {
-  outline: none;
-}
+  /* Remove default outlines since we handle them via focus-visible */
+  *:focus:not(:focus-visible) {
+    outline: none;
+  }
 
-/* High-contrast focus for dark backgrounds */
-[data-dark] *:focus-visible,
-.bg-black *:focus-visible,
-[style*="background: #0"] *:focus-visible {
-  outline-color: #FFFFFF;
+  /* High-contrast focus for dark backgrounds */
+  [data-dark] *:focus-visible,
+  .bg-black *:focus-visible,
+  [style*="background: #0"] *:focus-visible {
+    outline-color: #FFFFFF;
+  }
 }

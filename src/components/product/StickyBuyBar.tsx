@@ -1,8 +1,11 @@
 'use client';
 
 /**
- * StickyBuyBar v2 — mobile-only conversion bar.
- * Uses cartStore + router directly. Shows brief success state.
+ * StickyBuyBar — mobile-only buy bar, shown once the main CTAs scroll away.
+ *
+ * Uses the quantity and options chosen in ProductInfo. When the product has
+ * options that are not chosen yet, the bar scrolls back to them instead of
+ * adding an incomplete item to the cart.
  */
 
 import { useEffect, useState, useCallback } from 'react';
@@ -15,10 +18,16 @@ import { useCartStore }    from '@/store/cartStore';
 import { useToastStore }   from '@/store/toastStore';
 
 interface StickyBuyBarProps {
-  product:     Product;
-  isSoldOut:   boolean;
-  isRTL:       boolean;
-  sentinelRef: React.RefObject<HTMLDivElement | null>;
+  product:           Product;
+  isSoldOut:         boolean;
+  isRTL:             boolean;
+  sentinelRef:       React.RefObject<HTMLDivElement | null>;
+  /** Product has option groups (colour, model…) */
+  requiresOptions?:  boolean;
+  /** All option groups have a choice */
+  optionsReady?:     boolean;
+  quantity?:         number;
+  selectedVariants?: Record<string, string>;
 }
 
 export default function StickyBuyBar({
@@ -26,6 +35,10 @@ export default function StickyBuyBar({
   isSoldOut,
   isRTL,
   sentinelRef,
+  requiresOptions  = false,
+  optionsReady     = true,
+  quantity         = 1,
+  selectedVariants,
 }: StickyBuyBarProps) {
   const locale    = useLocale();
   const router    = useRouter();
@@ -40,33 +53,43 @@ export default function StickyBuyBar({
     const el = sentinelRef.current;
     if (!el) return;
     const obs = new IntersectionObserver(
-      ([entry]) => setVisible(!entry.isIntersecting),
+      // Visible only once the CTAs have scrolled ABOVE the viewport
+      ([entry]) => setVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0),
       { threshold: 0, rootMargin: '-80px 0px 0px 0px' },
     );
     obs.observe(el);
     return () => obs.disconnect();
   }, [sentinelRef]);
 
+  const needsChoice = requiresOptions && !optionsReady;
+
+  const scrollToOptions = useCallback(() => {
+    document.getElementById('product-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
   const handleAddToCart = useCallback(() => {
+    if (needsChoice) { scrollToOptions(); return; }
     if (added || isSoldOut) return;
-    addItem(product, 1);
+    addItem(product, quantity, selectedVariants);
     setAdded(true);
     pushToast({
       type:    'cart',
-      titleFr: 'Ajoute au panier !',
-      titleAr: 'تمت الإضافة للسلة!',
-      descFr:  name,
-      descAr:  name,
+      titleFr: 'Ajouté au panier !',
+      titleAr: 'تمت الإضافة إلى السلة!',
+      descFr:  product.name.fr,
+      descAr:  product.name.ar,
       action:  { labelFr: 'Voir le panier', labelAr: 'عرض السلة', href: '/' + locale + '/cart' },
       duration: 4000,
     });
     setTimeout(() => setAdded(false), 1400);
-  }, [added, isSoldOut, addItem, product, pushToast, name, locale]);
+  }, [needsChoice, scrollToOptions, added, isSoldOut, addItem, product, quantity, selectedVariants, pushToast, locale]);
 
   const handleBuyNow = useCallback(() => {
-    if (!isSoldOut) addItem(product, 1);
+    if (needsChoice) { scrollToOptions(); return; }
+    if (isSoldOut) return;
+    addItem(product, quantity, selectedVariants);
     router.push('/' + locale + '/checkout');
-  }, [isSoldOut, addItem, product, router, locale]);
+  }, [needsChoice, scrollToOptions, isSoldOut, addItem, product, quantity, selectedVariants, router, locale]);
 
   return (
     <div
@@ -80,67 +103,58 @@ export default function StickyBuyBar({
         'border-t border-[var(--color-surface-border)]',
         'shadow-[0_-4px_24px_rgba(0,0,0,0.10)]',
         'transition-transform duration-300 ease-out',
-        visible ? 'translate-y-0' : 'translate-y-full',
+        visible ? 'translate-y-0' : 'translate-y-full pointer-events-none',
       )}
-      dir={isRTL ? 'rtl' : 'ltr'}
     >
-      <div className="px-4 pt-3 pb-0">
-        <div className={cn('flex items-baseline justify-between mb-2.5', isRTL && 'flex-row-reverse')}>
-          <p className="text-[11.5px] text-[var(--color-text-muted)] truncate max-w-[55%] leading-none">
+      <div className="px-4 pt-3">
+        <div className="mb-2.5 flex items-baseline justify-between gap-3">
+          <p className="min-w-0 truncate text-[12.5px] leading-none text-[var(--color-text-secondary)]">
             {name}
           </p>
-          <p className="text-[19px] font-extrabold text-[var(--color-text-primary)] leading-none tabular-nums">
+          <p className="flex-none text-[18px] font-bold leading-none tabular-nums text-[var(--color-text-primary)]">
             {formatPrice(product.price)}
           </p>
         </div>
 
         {isSoldOut ? (
-          <div className={cn(
-            'w-full h-[50px] rounded-[var(--radius-card)] mb-3',
-            'flex items-center justify-center',
-            'bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]',
-            'text-[14px] font-bold',
-          )}>
+          <div className="mb-3 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[var(--color-surface-muted)] text-[14px] font-semibold text-[var(--color-text-muted)]">
             {isRTL ? 'نفد المخزون' : 'Rupture de stock'}
           </div>
+        ) : needsChoice ? (
+          <button
+            type="button"
+            onClick={scrollToOptions}
+            className="mb-3 flex h-[50px] w-full items-center justify-center rounded-[14px] bg-[var(--color-cta)] text-[14.5px] font-semibold text-white touch-manipulation"
+          >
+            {isRTL ? 'اختر الخيارات' : 'Choisir les options'}
+          </button>
         ) : (
-          <div className={cn('flex gap-2.5 mb-3', isRTL && 'flex-row-reverse')}>
+          <div className="mb-3 flex gap-2.5">
             <button
               type="button"
               onClick={handleBuyNow}
-              className={cn(
-                'flex-none flex items-center justify-center',
-                'h-[50px] px-5 rounded-[var(--radius-card)]',
-                'border-2 border-[var(--color-surface-border)]',
-                'text-[13px] font-bold text-[var(--color-text-secondary)]',
-                'active:scale-[0.97] transition-transform duration-100 touch-manipulation',
-                'whitespace-nowrap',
-              )}
+              className="flex h-[50px] flex-none items-center justify-center whitespace-nowrap rounded-[14px] border border-[var(--color-text-primary)] px-5 text-[14px] font-semibold text-[var(--color-text-primary)] touch-manipulation active:scale-[0.97]"
             >
-              {isRTL ? 'اشتري الآن' : 'Commander'}
+              {isRTL ? 'اطلب الآن' : 'Commander'}
             </button>
             <button
               type="button"
               onClick={handleAddToCart}
               disabled={added}
               className={cn(
-                'flex-1 flex items-center justify-center gap-2',
-                'h-[50px] rounded-[var(--radius-card)]',
-                'text-[14px] font-bold',
-                'active:scale-[0.97] transition-all duration-150 touch-manipulation',
-                'shadow-[0_4px_14px_rgba(0,0,0,0.25)]',
-                added
-                  ? 'bg-[var(--color-success)] text-white'
-                  : 'bg-[var(--color-text-primary)] text-white',
+                'flex h-[50px] flex-1 items-center justify-center gap-2 rounded-[14px]',
+                'text-[14.5px] font-semibold text-white touch-manipulation active:scale-[0.97]',
+                'transition-colors duration-150',
+                added ? 'bg-[var(--color-success)]' : 'bg-[var(--color-cta)]',
               )}
             >
               {added ? (
                 <>
-                  <Check size={14} strokeWidth={2.5} />
-                  {isRTL ? 'تمت الإضافة' : 'Ajoute !'}
+                  <Check size={15} strokeWidth={2.5} aria-hidden="true" />
+                  {isRTL ? 'تمت الإضافة' : 'Ajouté !'}
                 </>
               ) : (
-                isRTL ? 'أضف للسلة' : 'Ajouter au panier'
+                isRTL ? 'أضف إلى السلة' : 'Ajouter au panier'
               )}
             </button>
           </div>

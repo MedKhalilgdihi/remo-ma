@@ -110,14 +110,20 @@ export async function fetchHomepageData(
 ): Promise<HomepageData> {
   const sourceMap = collectSources(sections);
 
-  // Collect category slugs that need subcategories (for subcategories-strip sections)
-  const subcategoryParentSlugs: string[] = [];
+  // Collect category slugs that need subcategories: subcategories-strip
+  // sections, and the hero when its products come from a category (its
+  // brand chips are that category's sub-categories). A Set → one fetch each.
+  const subcategoryParentSet = new Set<string>();
   for (const section of sections) {
     if (section.enabled === false) continue;
     if (section.type === 'subcategories-strip') {
-      subcategoryParentSlugs.push(section.categorySlug);
+      subcategoryParentSet.add(section.categorySlug);
+    }
+    if (section.type === 'hero' && section.source?.startsWith('category:')) {
+      subcategoryParentSet.add(section.source.slice('category:'.length));
     }
   }
+  const subcategoryParentSlugs = [...subcategoryParentSet];
 
   // Slugs to exclude from the homepage universe cards
   const EXCLUDED_SLUGS = ['tech-gadgets', 'marques'];

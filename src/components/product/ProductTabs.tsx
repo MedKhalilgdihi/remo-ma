@@ -58,10 +58,7 @@ export default function ProductTabs({
   return (
     <div>
       <div
-        className={cn(
-          'flex gap-2 border-b border-[var(--color-surface-border)]',
-          isRTL && 'flex-row-reverse',
-        )}
+        className="flex gap-1 overflow-x-auto scroll-hide border-b border-[var(--color-surface-border)]"
         role="tablist"
       >
         {tabs.map(tab => (
@@ -74,8 +71,8 @@ export default function ProductTabs({
             aria-controls={`panel-${tab.id}`}
             onClick={() => setActive(tab.id)}
             className={cn(
-              'relative px-4 py-3',
-              'text-[13.5px] font-semibold leading-none',
+              'relative flex-none px-4 py-3.5',
+              'text-[15px] font-semibold leading-none',
               'transition-colors duration-150 whitespace-nowrap',
               active === tab.id
                 ? 'text-[var(--color-text-primary)]'
@@ -103,11 +100,10 @@ export default function ProductTabs({
       >
         <div
           className={cn(
-            'text-[14px] leading-[1.85] text-[var(--color-text-muted)]',
-            'max-w-[68ch]',
-            isRTL && 'text-right mr-auto',
-            '[&_p]:mb-5 [&_p]:block',
-            '[&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_ul]:space-y-1.5',
+            'text-[15px] leading-[1.8] text-[var(--color-text-secondary)]',
+            'max-w-[70ch]',
+            '[&_p]:mb-4 [&_p]:block',
+            '[&_ul]:list-disc [&_ul]:ps-5 [&_ul]:mb-4 [&_ul]:space-y-1.5',
             '[&_li]:leading-[1.7]',
             '[&_strong]:text-[var(--color-text-primary)] [&_strong]:font-semibold',
             '[&_h3]:text-[15px] [&_h3]:font-bold [&_h3]:text-[var(--color-text-primary)] [&_h3]:mb-3 [&_h3]:mt-6',
@@ -127,27 +123,16 @@ export default function ProductTabs({
         hidden={active !== 'details'}
         className="py-6"
       >
-        <dl
-          className={cn(
-            'grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-0',
-            'max-w-[560px]',
-            isRTL && 'text-right',
-          )}
-        >
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-12 gap-y-0 max-w-[640px]">
           {details.length > 0 ? details.map(({ label, value }) => (
             <div
               key={label}
-              className={cn(
-                'flex items-baseline justify-between',
-                'border-b border-[var(--color-surface-border)]',
-                'py-3 gap-4',
-                isRTL && 'flex-row-reverse',
-              )}
+              className="flex items-baseline justify-between border-b border-[var(--color-surface-border)] py-3 gap-4"
             >
-              <dt className="text-[12.5px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)] flex-none">
+              <dt className="text-[13px] font-medium text-[var(--color-text-muted)] flex-none">
                 {label}
               </dt>
-              <dd className="text-[13.5px] font-medium text-[var(--color-text-primary)] text-right">
+              <dd className="text-[14px] font-medium text-[var(--color-text-primary)] text-end">
                 {value}
               </dd>
             </div>
@@ -291,26 +276,16 @@ function FAQTabContent({
         const answer   = isRTL ? node.answerAr   : node.answerFr;
         return (
           <div key={node.id} className="bg-white px-4 py-3.5">
-            <h3
-              className={cn(
-                'font-semibold text-[13px] text-[var(--color-text-primary)] mb-1.5',
-                isRTL && 'text-right',
-              )}
-            >
+            <h3 className="font-semibold text-[14px] text-[var(--color-text-primary)] mb-1.5">
               <span
-                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[var(--color-brand)] text-white text-[10px] font-bold mr-2 align-middle"
+                className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[var(--color-text-primary)] text-white text-[10px] font-bold me-2 align-middle"
                 aria-hidden="true"
               >
-                Q
+                {isRTL ? 'س' : 'Q'}
               </span>
               {question}
             </h3>
-            <p
-              className={cn(
-                'text-[12.5px] text-[var(--color-text-muted)] leading-[1.7] pl-7',
-                isRTL && 'text-right pr-7 pl-0',
-              )}
-            >
+            <p className="text-[13.5px] text-[var(--color-text-secondary)] leading-[1.7] ps-7">
               {answer}
             </p>
           </div>

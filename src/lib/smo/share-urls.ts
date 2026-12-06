@@ -5,6 +5,8 @@
  * Used by ShareButton and WhatsAppShare components.
  */
 
+import { getPublicWhatsAppNumber } from '@/lib/geo/facts';
+
 const BASE_URL = 'https://remo.ma';
 
 export interface ShareTarget {
@@ -37,7 +39,12 @@ export function buildWhatsAppSupportUrl(
     ? `مرحباً، أريد الاستفسار عن: ${productName ?? 'منتج'}`
     : `Bonjour, je voudrais me renseigner sur : ${productName ?? 'un produit'}`;
 
-  return `https://wa.me/212600000000?text=${encodeURIComponent(msg)}`;
+  // Real number only (NEXT_PUBLIC_WHATSAPP_NUMBER). Without one, fall back to
+  // the generic WhatsApp share sheet instead of a placeholder number.
+  const number = getPublicWhatsAppNumber();
+  return number
+    ? `https://wa.me/${number}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
 }
 
 // ── Facebook ──────────────────────────────────────────────────────────────────

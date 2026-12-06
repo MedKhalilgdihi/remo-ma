@@ -1,126 +1,99 @@
 /**
- * TrustPillars — 4 trust signals below the hero.
+ * TrustPillars — four store guarantees, between two product sections.
  *
- * RSC: zero client JS — CSS animation only (stagger via animation-delay).
- * Framer-motion removed → ~30KB saved from above-fold hydration bundle.
- * Animation: fade-up on scroll using @keyframes trustReveal (globals.css).
+ * RSC, no animation. Every number comes from lib/geo/facts.ts (the same
+ * values checkout charges), so this block can never contradict checkout,
+ * the FAQ or the JSON-LD. No unverifiable claims (e.g. support hours).
  */
 
-import { Truck, Banknote, RotateCcw, Headphones } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import Link from 'next/link';
+import { Truck, Banknote, RotateCcw, PackageSearch } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { getLocale } from 'next-intl/server';
 import { SectionShell } from '@/components/ui/commerce';
-
-// ─── Data ─────────────────────────────────────────────────────────────────────
+import {
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  PAYMENT_OPTIONS,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
 interface Pillar {
-  Icon:    LucideIcon;
-  titleFr: string;
-  titleAr: string;
-  descFr:  string;
-  descAr:  string;
+  Icon:   LucideIcon;
+  title:  string;
+  desc:   string;
+  href?:  string;
 }
 
-const PILLARS: Pillar[] = [
-  {
-    Icon:    Truck,
-    titleFr: 'Livraison 2–4 jours',
-    titleAr: 'توصيل في 2–4 أيام',
-    descFr:  'Partout au Maroc, livré rapidement à votre porte.',
-    descAr:  'في جميع أنحاء المغرب، يصل إلى بابك بسرعة.',
-  },
-  {
-    Icon:    Banknote,
-    titleFr: 'Paiement à la livraison',
-    titleAr: 'الدفع عند الاستلام',
-    descFr:  'Payez en espèces à la réception, sans risque.',
-    descAr:  'ادفع نقداً عند استلام طلبك بأمان تام.',
-  },
-  {
-    Icon:    RotateCcw,
-    titleFr: 'Retour gratuit 7 jours',
-    titleAr: 'إرجاع مجاني خلال 7 أيام',
-    descFr:  'Retournez votre commande sans frais, sans questions.',
-    descAr:  'أعد طلبك مجاناً وبدون أي تعقيد.',
-  },
-  {
-    Icon:    Headphones,
-    titleFr: 'Support client 6j/7',
-    titleAr: 'دعم العملاء 6 أيام/7',
-    descFr:  'Notre équipe répond rapidement à chaque question.',
-    descAr:  'فريقنا يجيب على استفساراتك بسرعة.',
-  },
-];
-
-// ─── Component ────────────────────────────────────────────────────────────────
+function buildPillars(isAr: boolean, locale: string): Pillar[] {
+  const t = DELIVERY_DAYS_TYPICAL;
+  return [
+    {
+      Icon:  Truck,
+      title: isAr ? 'توصيل لكل المدن المغربية' : 'Livraison partout au Maroc',
+      desc:  isAr
+        ? `خلال ${t.min} إلى ${t.max} أيام عمل في المتوسط. الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة.`
+        : `En ${t.min} à ${t.max} jours ouvrés en moyenne. Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville.`,
+      href:  `/${locale}/livraison`,
+    },
+    {
+      Icon:  Banknote,
+      title: isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
+      desc:  PAYMENT_OPTIONS.card
+        ? (isAr ? 'ادفع نقداً عند استلام طلبك، أو بالبطاقة البنكية.' : 'Payez en espèces à la réception, ou par carte bancaire.')
+        : (isAr ? 'ادفع نقداً عند استلام طلبك.' : 'Payez en espèces à la réception.'),
+    },
+    {
+      Icon:  RotateCcw,
+      title: isAr ? 'إرجاع مجاني' : 'Retour gratuit',
+      desc:  isAr
+        ? `منتج لا يناسبك؟ أرجعه مجاناً ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+        : `Un article ne vous convient pas ? Retour sans frais sous ${daysFr(RETURN_WINDOW_DAYS)}.`,
+    },
+    {
+      Icon:  PackageSearch,
+      title: isAr ? 'تتبع طلبك' : 'Suivi de commande',
+      desc:  isAr ? 'تابع حالة طلبك في أي وقت برقم الطلب.' : 'Suivez votre commande à tout moment avec son numéro.',
+      href:  `/${locale}/track-order`,
+    },
+  ];
+}
 
 export default async function TrustPillars() {
   const locale = await getLocale();
-  const isRTL  = locale === 'ar';
+  const isAr   = locale === 'ar';
+  const pillars = buildPillars(isAr, locale);
 
   return (
     <SectionShell
-      tier="base"
-      bg="white"
-      dir={isRTL ? 'rtl' : 'ltr'}
-      label={isRTL ? 'لماذا تختار Remo.ma' : 'Pourquoi choisir Remo.ma'}
-      className="relative"
+      tier="sm"
+      bg="warm"
+      dir={isAr ? 'rtl' : 'ltr'}
+      label={isAr ? 'ضماناتنا' : 'Nos garanties'}
+      className="border-y border-[var(--color-surface-border)]"
     >
-      <div
-        aria-hidden="true"
-        className="absolute top-0 left-0 right-0 h-px"
-        style={{
-          background:
-            'linear-gradient(90deg,transparent 0%,rgba(0,0,0,0.07) 20%,rgba(0,0,0,0.07) 80%,transparent 100%)',
-        }}
-      />
-
-      <ul
-        role="list"
-        className={cn(
-          'grid grid-cols-2 gap-3 sm:gap-4',
-          'lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-[var(--color-surface-border)]',
-        )}
-      >
-        {PILLARS.map((pillar, i) => (
-          <PillarCard key={pillar.titleFr} pillar={pillar} isRTL={isRTL} index={i} />
+      <ul role="list" className="grid grid-cols-1 gap-x-8 gap-y-6 min-[480px]:grid-cols-2 lg:grid-cols-4">
+        {pillars.map(({ Icon, title, desc, href }) => (
+          <li key={title} className="flex items-start gap-3.5">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-[var(--color-surface-border)] bg-white">
+              <Icon size={19} strokeWidth={1.6} className="text-[var(--color-text-primary)]" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-[14.5px] font-semibold leading-snug text-[var(--color-text-primary)]">
+                {href ? (
+                  <Link href={href} className="underline-offset-4 hover:underline">{title}</Link>
+                ) : title}
+              </h3>
+              <p className="mt-1 text-[13px] leading-[1.6] text-[var(--color-text-secondary)]">
+                {desc}
+              </p>
+            </div>
+          </li>
         ))}
       </ul>
     </SectionShell>
-  );
-}
-
-// ─── Pillar Card ──────────────────────────────────────────────────────────────
-
-function PillarCard({ pillar, isRTL, index }: { pillar: Pillar; isRTL: boolean; index: number }) {
-  const { Icon } = pillar;
-
-  return (
-    <li
-      className={cn(
-        'group relative list-none',
-        'flex flex-col p-5 sm:p-6',
-        'rounded-[var(--radius-lg)] border border-[var(--color-surface-border)] bg-white',
-        'transition-colors duration-300',
-        'lg:rounded-none lg:border-0',
-        'lg:px-10 xl:px-14 lg:py-11',
-        'lg:hover:bg-[var(--color-surface-warm)]',
-        // CSS reveal animation — staggered via inline delay
-        // motion-safe: prefix ensures items are visible when Reduce Motion is on
-        'motion-safe:opacity-0 motion-safe:animate-[trustReveal_0.55s_cubic-bezier(0.21,0.47,0.32,0.98)_forwards]',
-      )}
-      style={{ animationDelay: `${index * 90}ms` }}
-    >
-      <div className="mb-4 flex-shrink-0">
-        <Icon size={24} strokeWidth={1.5} className="text-[var(--color-text-primary)]" aria-hidden="true" />
-      </div>
-      <h3 className="text-[14px] sm:text-[15px] font-bold text-[var(--color-text-primary)] leading-snug mb-2">
-        {isRTL ? pillar.titleAr : pillar.titleFr}
-      </h3>
-      <p className="text-[12px] sm:text-[12.5px] text-[var(--color-text-muted)] leading-[1.65]">
-        {isRTL ? pillar.descAr : pillar.descFr}
-      </p>
-    </li>
   );
 }

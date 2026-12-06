@@ -111,13 +111,8 @@ export default function ProductGallery({
 
   return (
     <>
-      <div
-        className={cn(
-          'flex gap-3',
-          'flex-col md:flex-row',
-          isRTL && 'md:flex-row-reverse',
-        )}
-      >
+      {/* Thumbnails sit on the inline-start side; dir="rtl" mirrors them. */}
+      <div className="flex gap-3 flex-col md:flex-row">
         {hasImages && images.length > 1 && (
           <div className={cn('hidden md:flex flex-col gap-2', 'w-[72px] flex-none')}>
             {images.map((img, i) => (
@@ -130,8 +125,8 @@ export default function ProductGallery({
                   'transition-all duration-200',
                   i === activeIndex
                     ? 'ring-2 ring-[var(--color-text-primary)] ring-offset-2'
-                    : 'opacity-50 hover:opacity-80',
-                  'bg-[var(--color-surface-warm)] border border-[var(--color-surface-border)]',
+                    : 'opacity-60 hover:opacity-100',
+                  'bg-[var(--color-surface-product)] border border-[var(--color-surface-border)]',
                 )}
               >
                 <Image
@@ -139,7 +134,7 @@ export default function ProductGallery({
                   src={img.url}
                   alt={buildGalleryAltFromName(productName, i, isRTL ? 'ar' : 'fr', img.alt)}
                   fill
-                  className="object-contain p-1"
+                  className="object-contain p-1.5 mix-blend-multiply"
                   sizes="72px"
                   quality={60}
                 />
@@ -151,21 +146,23 @@ export default function ProductGallery({
         <div className="flex-1 min-w-0">
           <div
             className={cn(
-              'relative overflow-hidden rounded-[var(--radius-lg)]',
-              'bg-[var(--color-surface-warm)] border border-[var(--color-surface-border)]',
-              'aspect-square md:aspect-[4/4.2]',
+              'relative overflow-hidden rounded-[20px]',
+              'bg-[var(--color-surface-product)]',
+              'aspect-square',
             )}
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
           >
             {hasImages && activeImage ? (
-              <AnimatePresence mode="wait">
+              // initial={false}: the first image is visible in the server HTML
+              // (it used to start at opacity 0 until JavaScript loaded).
+              <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={activeIndex}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.25 }}
+                  transition={{ duration: 0.2 }}
                   className="absolute inset-0"
                 >
                   <Image
@@ -173,7 +170,7 @@ export default function ProductGallery({
                     src={activeImage.url}
                     alt={buildGalleryAltFromName(productName, activeIndex, isRTL ? 'ar' : 'fr', activeImage.alt)}
                     fill
-                    className="object-contain p-4 sm:p-6"
+                    className="object-contain p-6 sm:p-10 mix-blend-multiply"
                     sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 560px"
                     quality={78}
                     priority
@@ -230,7 +227,7 @@ export default function ProductGallery({
                     onClick={() => setActiveIndex(i)}
                     className={cn(
                       'rounded-full transition-all duration-200',
-                      i === activeIndex ? 'w-4 h-[5px] bg-white' : 'w-[5px] h-[5px] bg-white/50',
+                      i === activeIndex ? 'w-4 h-[5px] bg-[var(--color-text-primary)]' : 'w-[5px] h-[5px] bg-black/25',
                     )}
                   />
                 ))}
@@ -245,12 +242,12 @@ export default function ProductGallery({
                   key={img.id}
                   onClick={() => setActiveIndex(i)}
                   className={cn(
-                    'relative flex-none w-[56px] h-[56px] rounded-[9px] overflow-hidden',
+                    'relative flex-none w-[60px] h-[60px] rounded-[10px] overflow-hidden',
                     'transition-all duration-200',
-                    'bg-[var(--color-surface-warm)] border border-[var(--color-surface-border)]',
+                    'bg-[var(--color-surface-product)] border border-[var(--color-surface-border)]',
                     i === activeIndex
                       ? 'ring-2 ring-[var(--color-text-primary)] ring-offset-1'
-                      : 'opacity-45 hover:opacity-70',
+                      : 'opacity-60 hover:opacity-100',
                   )}
                 >
                   <Image
@@ -258,7 +255,7 @@ export default function ProductGallery({
                     src={img.url}
                     alt={buildGalleryAltFromName(productName, i, isRTL ? 'ar' : 'fr', img.alt)}
                     fill
-                    className="object-contain p-1"
+                    className="object-contain p-1.5 mix-blend-multiply"
                     sizes="56px"
                     quality={60}
                   />

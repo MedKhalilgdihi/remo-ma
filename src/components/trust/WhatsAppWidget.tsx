@@ -14,6 +14,7 @@
 
 import { cn } from '@/lib/utils';
 import { WHATSAPP_AGENT } from '@/lib/trust/config';
+import { getPublicWhatsAppNumber } from '@/lib/geo/facts';
 import { ChevronRight } from 'lucide-react';
 
 // ── WhatsApp SVG ──────────────────────────────────────────────────────────────
@@ -33,8 +34,8 @@ interface WhatsAppWidgetProps {
   className?:    string;
 }
 
-function buildWaUrl(productName?: string, productUrl?: string, isRTL?: boolean): string {
-  const base = `https://wa.me/${WHATSAPP_AGENT.number}`;
+function buildWaUrl(number: string, productName?: string, productUrl?: string, isRTL?: boolean): string {
+  const base = `https://wa.me/${number}`;
   if (!productName) return base;
   const msg = isRTL
     ? `مرحباً Remo.ma، أنا مهتم بالمنتج: *${productName}* ${productUrl ?? ''} — هل يمكنكم مساعدتي؟`
@@ -48,7 +49,12 @@ export default function WhatsAppWidget({
   productUrl,
   className,
 }: WhatsAppWidgetProps) {
-  const waUrl = buildWaUrl(productName, productUrl, isRTL);
+  // Rendered only with a real number (NEXT_PUBLIC_WHATSAPP_NUMBER): the old
+  // placeholder 212600000000 sent customers to a number nobody reads.
+  const number = getPublicWhatsAppNumber();
+  if (!number) return null;
+
+  const waUrl = buildWaUrl(number, productName, productUrl, isRTL);
   const agent = WHATSAPP_AGENT;
 
   return (
