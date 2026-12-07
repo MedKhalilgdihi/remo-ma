@@ -17,7 +17,7 @@ export default async function Image({ params }: Props) {
   const isAr  = locale === 'ar';
   const brand = getBrand(brandSlug);
 
-  const PRIMARY = '#E63946';
+  const PRIMARY = '#047857'; // brand emerald
   const DARK    = '#0F172A';
   const GRAY    = '#64748B';
   const LIGHT   = '#F8FAFC';

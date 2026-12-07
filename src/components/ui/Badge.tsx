@@ -10,7 +10,7 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const variantStyles: Record<BadgeVariant, string> = {
   new:        'bg-[var(--color-secondary)] text-white',
-  sale:       'bg-[var(--color-primary)] text-white',
+  sale:       'bg-[var(--color-sale)] text-white',
   hot:        'bg-orange-500 text-white',
   bestseller: 'bg-amber-500 text-white',
   soldout:    'bg-[var(--color-text-muted)] text-white',

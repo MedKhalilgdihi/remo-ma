@@ -49,7 +49,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#E63946',
+  themeColor: '#047857',
 };
 
 export default function RootLayout({
@@ -61,7 +61,9 @@ export default function RootLayout({
   // This prevents Arabic pages from being announced as French by screen readers
   return (
     <html className={`${inter.variable} h-full`} suppressHydrationWarning>
-      <body className="min-h-full flex flex-col bg-[var(--color-surface-muted)]">
+      {/* White page. (bg-surface-muted used to be hidden by an unlayered
+          body rule; once the CSS layers were fixed it turned pages grey.) */}
+      <body className="min-h-full flex flex-col bg-white">
         {children}
       </body>
     </html>

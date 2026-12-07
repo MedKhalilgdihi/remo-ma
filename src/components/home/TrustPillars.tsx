@@ -78,8 +78,8 @@ export default async function TrustPillars() {
       <ul role="list" className="grid grid-cols-1 gap-x-8 gap-y-6 min-[480px]:grid-cols-2 lg:grid-cols-4">
         {pillars.map(({ Icon, title, desc, href }) => (
           <li key={title} className="flex items-start gap-3.5">
-            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-[var(--color-surface-border)] bg-white">
-              <Icon size={19} strokeWidth={1.6} className="text-[var(--color-text-primary)]" aria-hidden="true" />
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-[var(--color-brand-soft)]">
+              <Icon size={19} strokeWidth={1.75} className="text-[var(--color-primary)]" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <h3 className="text-[14.5px] font-semibold leading-snug text-[var(--color-text-primary)]">

@@ -23,7 +23,7 @@ export default async function Image({ params }: Props) {
   const comp   = getComparison(slug);
   const expert = comp ? getExpert(comp.authorId) : undefined;
 
-  const PRIMARY = '#E63946';
+  const PRIMARY = '#047857'; // brand emerald
   const BLUE    = '#2563EB';
   const GREEN   = '#059669';
 

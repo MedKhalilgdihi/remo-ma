@@ -29,7 +29,7 @@ export default async function Image({ params }: Props) {
   const product = await getProduct(slug).catch(() => null);
 
   // ---- Colours & design tokens --------------------------------------------
-  const PRIMARY  = '#E63946';   // Remo.ma red
+  const PRIMARY  = '#047857';   // Remo.ma brand emerald
   const BG       = '#FFFFFF';
   const DARK     = '#0F172A';
   const GRAY     = '#64748B';

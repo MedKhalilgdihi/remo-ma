@@ -23,7 +23,7 @@ export default async function Image({ params }: Props) {
   const isAr    = locale === 'ar';
   const campaign = getCampaign(slug);
 
-  const PRIMARY   = campaign?.color          ?? '#E63946';
+  const PRIMARY   = campaign?.color          ?? '#047857'; // brand emerald
   const SECONDARY = campaign?.colorSecondary ?? '#F97316';
   const DARK      = '#0F172A';
 

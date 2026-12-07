@@ -18,7 +18,7 @@ export default async function Image({ params }: Props) {
 
   const category = await getCategoryBySlug(slug).catch(() => null);
 
-  const PRIMARY = '#E63946';
+  const PRIMARY = '#047857'; // brand emerald
   const DARK    = '#0F172A';
 
   const name = category

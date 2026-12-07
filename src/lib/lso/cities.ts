@@ -56,7 +56,10 @@ export interface MoroccoCity {
   readonly descriptionFr: string;
   /** Short description for landing page (AR) */
   readonly descriptionAr: string;
-  /** Trust badge color (for UI) */
+  /**
+   * Trust badge color (for UI). Every city uses the brand emerald since
+   * Dec 2026 — one colour per city made the delivery pages a rainbow.
+   */
   readonly accentColor: string;
   /** City landmark for content */
   readonly landmark: string;
@@ -90,6 +93,10 @@ export interface CityDelivery {
 // CITY DATA
 // ══════════════════════════════════════════════════════════════════════════════
 
+/** Brand colour (globals.css --color-primary). Hex, not var(): it is also
+ *  used with an alpha suffix (e.g. `${accentColor}cc`). */
+const BRAND_EMERALD = '#047857';
+
 export const MOROCCO_CITIES: readonly MoroccoCity[] = [
 
   // ── CASABLANCA ─────────────────────────────────────────────────────────────
@@ -104,7 +111,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     lng:          -7.5898,
     population:   3_752_000,
     commerceRank: 1,
-    accentColor:  '#E63946',
+    accentColor:  BRAND_EMERALD,
     landmark:     'Mosquée Hassan II',
     landmarkAr:   'مسجد الحسن الثاني',
     delivery: {
@@ -153,7 +160,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     lng:          -6.8498,
     population:   1_932_000,
     commerceRank: 2,
-    accentColor:  '#2563EB',
+    accentColor:  BRAND_EMERALD,
     landmark:     'Tour Hassan',
     landmarkAr:   'صومعة حسان',
     delivery: {
@@ -201,7 +208,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     lng:          -7.9811,
     population:   1_070_000,
     commerceRank: 3,
-    accentColor:  '#D97706',
+    accentColor:  BRAND_EMERALD,
     landmark:     'Jemaa el-Fna',
     landmarkAr:   'جامع الفناء',
     delivery: {
@@ -247,7 +254,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     lng:          -5.8340,
     population:   1_065_000,
     commerceRank: 4,
-    accentColor:  '#059669',
+    accentColor:  BRAND_EMERALD,
     landmark:     'Détroit de Gibraltar',
     landmarkAr:   'مضيق جبل طارق',
     delivery: {
@@ -293,7 +300,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     lng:          -9.5981,
     population:   700_000,
     commerceRank: 5,
-    accentColor:  '#7C3AED',
+    accentColor:  BRAND_EMERALD,
     landmark:     'Plage d\'Agadir',
     landmarkAr:   'شاطئ أكادير',
     delivery: {
@@ -339,7 +346,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     lng:          -5.0078,
     population:   1_112_000,
     commerceRank: 6,
-    accentColor:  '#0891B2',
+    accentColor:  BRAND_EMERALD,
     landmark:     'Médina de Fès',
     landmarkAr:   'مدينة فاس العتيقة',
     delivery: {

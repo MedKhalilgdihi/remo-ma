@@ -273,7 +273,7 @@ export default function ProductCard({
           )}
         >
           {showDiscount && (
-            <span className="inline-flex items-center h-[22px] px-[9px] rounded-full text-[11px] font-bold tracking-[0.01em] text-white leading-none bg-[var(--color-primary)]">
+            <span className="inline-flex items-center h-[22px] px-[9px] rounded-full text-[11px] font-bold tracking-[0.01em] text-white leading-none bg-[var(--color-sale)]">
               {isRTL ? `خصم ${discount}%` : `-${discount}%`}
             </span>
           )}
@@ -318,7 +318,7 @@ export default function ProductCard({
               'touch-manipulation',
               'transition-colors duration-200',
               isWished
-                ? 'bg-[var(--color-primary)]/10 text-[var(--color-primary)]'
+                ? 'bg-[var(--color-sale)]/10 text-[var(--color-sale)]'
                 : 'bg-black/[0.07] text-[var(--color-text-muted)] hover:bg-black/[0.11] hover:text-[var(--color-text-secondary)]',
             )}
           >
@@ -327,7 +327,7 @@ export default function ProductCard({
               strokeWidth={isWished ? 0 : 2}
               className={cn(
                 'transition-all duration-200',
-                isWished && 'fill-[var(--color-primary)]',
+                isWished && 'fill-[var(--color-sale)]',
                 wishedAnim && 'animate-heart-pop',
               )}
             />
@@ -366,7 +366,7 @@ export default function ProductCard({
                 'bg-[var(--color-cta)] text-white',
                 'text-[11.5px] font-semibold tracking-[-0.01em]',
                 'shadow-[0_4px_16px_rgba(0,0,0,0.20)]',
-                'hover:bg-[#222] transition-colors duration-150',
+                'hover:bg-[var(--color-cta-hover)] transition-colors duration-150',
                 'translate-y-[8px] opacity-0',
                 'group-hover:translate-y-0 group-hover:opacity-100',
                 'transition-all duration-[var(--duration-hover)] ease-out',
@@ -518,10 +518,10 @@ export default function ProductCard({
         {showScarcity && (
           <p className={cn(
             'text-[10.5px] font-semibold leading-none',
-            product.stock! <= 2 ? 'text-[var(--color-primary)]' : 'text-[var(--color-scarcity)]',
+            product.stock! <= 2 ? 'text-[var(--color-sale)]' : 'text-[var(--color-scarcity)]',
           )}>
             {product.stock! <= 2 && (
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-primary)] me-1 mb-[1px] animate-pulse" aria-hidden="true" />
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[var(--color-sale)] me-1 mb-[1px] animate-pulse" aria-hidden="true" />
             )}
             {isRTL
               ? `آخر ${product.stock} في المخزون`

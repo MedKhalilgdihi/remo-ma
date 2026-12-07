@@ -64,10 +64,9 @@ function EmptyCart({ locale, isRTL }: { locale: string; isRTL: boolean }) {
         href={`/${locale}`}
         className={cn(
           'inline-flex items-center gap-2 px-6 py-3 rounded-full',
-          'bg-[var(--color-text-primary)] text-white',
+          'bg-[var(--color-cta)] text-white',
           'text-[14px] font-semibold',
-          'hover:bg-[var(--color-secondary-dark)] transition-colors',
-          isRTL && 'flex-row-reverse',
+          'hover:bg-[var(--color-cta-hover)] transition-colors',
         )}
       >
         {isRTL ? <ChevronRight size={16} /> : <ArrowLeft size={16} />}
@@ -331,11 +330,10 @@ function OrderSummary({
         onClick={onCheckout}
         className={cn(
           'w-full h-[50px] rounded-full',
-          'bg-[var(--color-text-primary)] text-white',
+          'bg-[var(--color-cta)] text-white',
           'text-[15px] font-bold',
           'flex items-center justify-center gap-2',
-          'hover:bg-[var(--color-secondary-dark)] active:scale-[0.98] transition-all',
-          isRTL && 'flex-row-reverse',
+          'hover:bg-[var(--color-cta-hover)] active:scale-[0.98] transition-all',
         )}
       >
         {isRTL ? 'متابعة للدفع' : 'Passer la commande'}

@@ -65,7 +65,7 @@ export default function LocalTrustBar({ locale, className, compact = false }: Lo
       label: cityName && deliveryTime
         ? (isAr ? `توصيل ${cityName} ${deliveryTime}` : `Livraison ${cityName} ${deliveryTime}`)
         : (isAr ? 'توصيل في المغرب' : 'Livraison Maroc 24-72h'),
-      color: city?.accentColor ?? '#E63946',
+      color: city?.accentColor ?? 'var(--color-primary)',
     },
     {
       icon:  MapPin,

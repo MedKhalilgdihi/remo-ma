@@ -23,7 +23,7 @@ export default async function Image({ params }: Props) {
   const guide  = getGuide(slug);
   const expert = guide ? getExpert(guide.authorId) : undefined;
 
-  const PRIMARY  = '#E63946';
+  const PRIMARY  = '#047857'; // brand emerald
   const DARK     = '#0F172A';
   const PURPLE   = '#7C3AED';
 

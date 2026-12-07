@@ -18,7 +18,7 @@ export default async function Image({ params }: Props) {
   const { locale } = await params;
   const isAr = locale === 'ar';
 
-  const PRIMARY = '#E63946';
+  const PRIMARY = '#047857'; // brand emerald
   const ORANGE  = '#F97316';
   const YELLOW  = '#EAB308';
   const DARK    = '#0F172A';

@@ -111,7 +111,7 @@ function InputField({
     <div>
       <label htmlFor={id} className="flex items-baseline gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)] mb-2">
         {label}
-        {required && <span className="text-[var(--color-primary)] text-[10px]">*</span>}
+        {required && <span className="text-[var(--color-error)] text-[10px]">*</span>}
         {hint && <span className="text-[10.5px] font-normal normal-case tracking-normal text-[var(--color-text-subtle)] ml-1">{hint}</span>}
       </label>
       <div className="relative">
@@ -128,7 +128,7 @@ function InputField({
               'focus:ring-2 focus:ring-offset-0',
               Icon ? 'pl-10 pr-4' : 'px-4',
               touched && error
-                ? 'border-[var(--color-primary)/60 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)/10'
+                ? 'border-[var(--color-error)]/60 focus:border-[var(--color-error)] focus:ring-[var(--color-error)]/10'
                 : 'border-[var(--color-surface-border)] focus:border-[var(--color-text-primary)] focus:ring-black/5',
             )}
             {...inputProps}
@@ -136,7 +136,7 @@ function InputField({
         )}
       </div>
       {touched && error && (
-        <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-[var(--color-primary)]">
+        <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-[var(--color-error)]">
           <AlertCircle size={12} strokeWidth={2} className="flex-none" />
           {error}
         </p>
@@ -156,7 +156,7 @@ function SelectField({
     <div>
       <label htmlFor={id} className="flex items-baseline gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)] mb-2">
         {label}
-        {required && <span className="text-[var(--color-primary)] text-[10px]">*</span>}
+        {required && <span className="text-[var(--color-error)] text-[10px]">*</span>}
       </label>
       <div className="relative">
         <select
@@ -171,7 +171,7 @@ function SelectField({
             'focus:ring-2 focus:ring-offset-0 pl-4 pr-10',
             disabled && 'opacity-40 cursor-not-allowed',
             touched && error
-              ? 'border-[var(--color-primary)/60 focus:border-[var(--color-primary)] focus:ring-[var(--color-primary)/10'
+              ? 'border-[var(--color-error)]/60 focus:border-[var(--color-error)] focus:ring-[var(--color-error)]/10'
               : 'border-[var(--color-surface-border)] focus:border-[var(--color-text-primary)] focus:ring-black/5',
           )}
         >
@@ -181,7 +181,7 @@ function SelectField({
         <ChevronDown size={15} strokeWidth={1.75} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--color-text-subtle)] pointer-events-none" />
       </div>
       {touched && error && (
-        <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-[var(--color-primary)]">
+        <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-[var(--color-error)]">
           <AlertCircle size={12} strokeWidth={2} className="flex-none" />
           {error}
         </p>
@@ -251,7 +251,7 @@ function OrderSummary({
               <button
                 type="button"
                 onClick={() => onRemoveItem(item.id)}
-                className="w-7 h-7 flex items-center justify-center rounded-full flex-none text-[var(--color-text-subtle)] hover:bg-red-50 hover:text-[var(--color-primary)] transition-all duration-150"
+                className="w-7 h-7 flex items-center justify-center rounded-full flex-none text-[var(--color-text-subtle)] hover:bg-red-50 hover:text-[var(--color-error)] transition-all duration-150"
                 title="Supprimer"
               >
                 <X size={13} strokeWidth={2.5} />
@@ -488,11 +488,11 @@ export default function CheckoutPage() {
           <div className="flex-1 min-w-0">
 
             {submitError && (
-              <div className="mb-5 flex items-start gap-3 bg-[var(--color-error-bg)] border border-[var(--color-primary)/30 rounded-[var(--radius-card)] p-4">
-                <AlertCircle size={16} strokeWidth={2} className="text-[var(--color-primary)] flex-none mt-0.5" />
+              <div className="mb-5 flex items-start gap-3 bg-[var(--color-error-bg)] border border-[var(--color-error)]/30 rounded-[var(--radius-card)] p-4">
+                <AlertCircle size={16} strokeWidth={2} className="text-[var(--color-error)] flex-none mt-0.5" />
                 <div>
-                  <p className="text-[13px] font-semibold text-[var(--color-primary-dark)]">Une erreur est survenue</p>
-                  <p className="text-[12px] text-[var(--color-primary-dark)/80 mt-0.5">{submitError}</p>
+                  <p className="text-[13px] font-semibold text-[#991B1B]">Une erreur est survenue</p>
+                  <p className="text-[12px] text-[#991B1B]/80 mt-0.5">{submitError}</p>
                 </div>
               </div>
             )}
@@ -537,7 +537,7 @@ export default function CheckoutPage() {
 
                   <div>
                     <label className="block text-[12px] font-semibold uppercase tracking-[0.06em] text-[var(--color-text-muted)] mb-2">
-                      {isRTL ? 'المدينة' : 'Ville'} <span className="text-[var(--color-primary)] text-[10px]">*</span>
+                      {isRTL ? 'المدينة' : 'Ville'} <span className="text-[var(--color-error)] text-[10px]">*</span>
                     </label>
                     {citiesForRegion.length > 0 ? (
                       <SelectField id="city" label="" required={false}

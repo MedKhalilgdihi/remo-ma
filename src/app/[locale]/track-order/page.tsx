@@ -274,7 +274,7 @@ export default function TrackOrderPage() {
             className="flex items-start gap-3 p-4 rounded-[var(--radius-md)] bg-[var(--color-error-bg)] border border-[var(--color-error)/20] mb-6"
           >
             <XCircle size={18} className="text-[var(--color-error)] flex-none mt-0.5" />
-            <p className="text-[13px] text-[var(--color-primary-dark)]">{error}</p>
+            <p className="text-[13px] text-[#991B1B]">{error}</p>
           </motion.div>
         )}
       </AnimatePresence>

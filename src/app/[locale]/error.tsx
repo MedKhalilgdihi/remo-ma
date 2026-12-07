@@ -27,7 +27,7 @@ export default function LocaleError({
     >
       <div className="text-center max-w-md">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--color-error-bg)] mb-6">
-          <AlertCircle size={28} className="text-[var(--color-primary)]" />
+          <AlertCircle size={28} className="text-[var(--color-error)]" />
         </div>
 
         <h1 className="text-[22px] font-bold text-[var(--color-text-primary)] mb-3">

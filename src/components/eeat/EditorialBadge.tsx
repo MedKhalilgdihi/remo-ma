@@ -48,7 +48,7 @@ const BADGE_CONFIG: Record<BadgeType, {
   trending: {
     labelFr:   'Tendance',
     labelAr:   'الأكثر طلباً',
-    color:     '#E63946',
+    color:     '#047857', // brand emerald (red is reserved for discounts)
     textColor: '#fff',
     icon:      '↑',
   },

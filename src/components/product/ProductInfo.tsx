@@ -340,7 +340,7 @@ export default function ProductInfo({
               <span className="text-[16px] tabular-nums text-[var(--color-text-muted)] line-through">
                 {formatPrice(product.originalPrice!)}
               </span>
-              <span className="inline-flex items-center rounded-full bg-[var(--color-primary)] px-2 py-1 text-[12px] font-bold leading-none text-white">
+              <span className="inline-flex items-center rounded-full bg-[var(--color-sale)] px-2 py-1 text-[12px] font-bold leading-none text-white">
                 −{discount}%
               </span>
             </>
@@ -417,7 +417,7 @@ export default function ProductInfo({
                   'transition-all duration-200',
                   atcState === 'success'
                     ? 'bg-[var(--color-success)] text-white'
-                    : 'bg-[var(--color-cta)] text-white hover:bg-[#262626] active:scale-[0.99]',
+                    : 'bg-[var(--color-cta)] text-white hover:bg-[var(--color-cta-hover)] active:scale-[0.99]',
                   !allVariantsSelected && 'cursor-not-allowed opacity-40',
                 )}
               >

@@ -7,16 +7,27 @@
    ============================================================ */
 
 @theme inline {
-  /* ── Brand palette ───────────────────────────────────────── */
-  --color-primary:         #E63946;
-  --color-primary-light:   #FF6B75;
-  --color-primary-dark:    #C1121F;
+  /* ── Brand palette — ONE colour: emerald (Dec 2026) ───────────────────
+     primary / secondary / accent / cta are all the same emerald family,
+     so every page reads as one brand. Red is reserved for --color-sale
+     (discounts, urgency) and --color-error. Neutrals do the rest.        */
+  --color-primary:         #047857; /* emerald 700 — brand */
+  --color-primary-light:   #10B981; /* emerald 500 */
+  --color-primary-dark:    #065F46; /* emerald 800 — hover */
 
-  --color-secondary:       #1D3557;
-  --color-secondary-light: #457B9D;
-  --color-secondary-dark:  #0F1F33;
+  --color-secondary:       #064E3B; /* emerald 900 — deep brand */
+  --color-secondary-light: #059669; /* emerald 600 */
+  --color-secondary-dark:  #022C22; /* emerald 950 */
 
-  --color-accent:          #C8935A; /* warm amber — single accent used sparingly */
+  --color-accent:          #059669; /* logo ".ma", small highlights */
+
+  --color-brand:           #047857;
+  --color-brand-soft:      #ECFDF5; /* emerald 50 — tinted surfaces */
+  --color-brand-ink:       #064E3B; /* text on brand-soft */
+
+  /* Discounts and urgency only — never decoration */
+  --color-sale:            #DC2626;
+  --color-sale-bg:         #FEF2F2;
 
   /* ── Surfaces — warm white palette ──────────────────────── */
   --color-surface:         #FFFFFF;
@@ -35,9 +46,9 @@
   --color-text-inverse:    #FFFFFF;
 
   /* ── Status ──────────────────────────────────────────────── */
-  --color-success:         #2D9A60;
+  --color-success:         #059669;
   --color-warning:         #C8935A;
-  --color-error:           #E63946;
+  --color-error:           #DC2626;
   --color-info:            #457B9D;
 
   /* ── Typography ──────────────────────────────────────────── */
@@ -72,7 +83,8 @@
 
   /* ── Commerce-specific tokens ────────────────────────────── */
   --color-bg:       #FFFFFF;              /* explicit page background */
-  --color-cta:      #0F0F0F;             /* primary CTA — dark, not brand-red */
+  --color-cta:       #047857;            /* primary CTA — brand emerald */
+  --color-cta-hover: #065F46;
   --color-deal-bg:  #F3EDE2;             /* flash deals / warm promo section */
   --color-ink:      #111118;             /* deepest dark — hero/immersive blocks */
   --radius-card:    14px;                /* standard product card radius */
@@ -112,7 +124,7 @@
   --color-scarcity:       #92690A;  /* low-stock warning text */
   --color-scarcity-bg:    #FFF8EC;  /* low-stock warning bg */
   --color-error-bg:       #FFF0F0;  /* error alert background */
-  --color-error-border:   rgba(230,57,70,0.25);  /* error alert border */
+  --color-error-border:   rgba(220,38,38,0.25);  /* error alert border */
   --color-warning-bg:     #FFFBEB;  /* warning / COD notice bg */
   --color-warning-border: #FDE68A;  /* warning notice border */
   --color-info-bg:        #F0F7FF;  /* info notice background */
@@ -437,7 +449,7 @@
   cursor: pointer;
   user-select: none;
 }
-.cta-primary:hover  { background: #1a1a1a; }
+.cta-primary:hover  { background: var(--color-cta-hover); }
 .cta-primary:active { transform: scale(0.98); }
 
 /* Ghost CTA — secondary actions */

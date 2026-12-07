@@ -40,7 +40,7 @@ export default function HomeSectionHeading({
       {href && (
         <Link
           href={href}
-          className="inline-flex flex-none items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold text-[var(--color-text-primary)] underline-offset-4 hover:underline"
+          className="inline-flex flex-none items-center gap-1 whitespace-nowrap text-[13.5px] font-semibold text-[var(--color-primary)] underline-offset-4 hover:underline"
         >
           {linkLabel ?? (isRTL ? 'عرض الكل' : 'Voir tout')}
           <ArrowRight size={15} strokeWidth={2} className={cn(isRTL && 'rotate-180')} aria-hidden="true" />

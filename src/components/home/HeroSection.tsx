@@ -143,7 +143,7 @@ export default function HeroSection({
                 />
                 <button
                   type="submit"
-                  className="h-[42px] flex-none rounded-[10px] bg-[var(--color-cta)] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#262626]"
+                  className="h-[42px] flex-none rounded-[10px] bg-[var(--color-cta)] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[var(--color-cta-hover)]"
                 >
                   {isAr ? 'بحث' : 'Rechercher'}
                 </button>
@@ -157,7 +157,7 @@ export default function HeroSection({
             <ul className="mt-7 grid grid-cols-3 gap-3 border-t border-[var(--color-surface-border)] pt-6 sm:gap-5">
               {trust.map(({ Icon, title, detail }) => (
                 <li key={title} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-2.5">
-                  <Icon size={19} strokeWidth={1.75} className="flex-none text-[var(--color-text-primary)] sm:mt-0.5" aria-hidden="true" />
+                  <Icon size={19} strokeWidth={1.75} className="flex-none text-[var(--color-primary)] sm:mt-0.5" aria-hidden="true" />
                   <span className="text-[12.5px] leading-snug text-[var(--color-text-secondary)] sm:text-[13px]">
                     <strong className="block font-semibold text-[var(--color-text-primary)]">{title}</strong>
                     <span className="hidden sm:inline">{detail}</span>

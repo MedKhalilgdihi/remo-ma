@@ -15,7 +15,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   // primary = dark charcoal — the site identity is NOT red
-  primary:   'bg-[var(--color-cta)] text-white hover:bg-[var(--color-text-secondary)] active:scale-[0.98] shadow-[0_4px_16px_rgba(0,0,0,0.18)]',
+  primary:   'bg-[var(--color-cta)] text-white hover:bg-[var(--color-cta-hover)] active:scale-[0.98]',
   secondary: 'bg-[var(--color-secondary)] text-white hover:bg-[var(--color-secondary-dark)] active:scale-[0.98]',
   outline:   'border border-[var(--color-surface-border)] bg-white text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]',
   ghost:     'bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]',

@@ -149,7 +149,7 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
 
                     {/* Sale chip */}
                     {isOnSale && (
-                      <span className="absolute top-3 left-3 text-[10px] font-bold px-2 py-1 rounded-full bg-[var(--color-primary)] text-white">
+                      <span className="absolute top-3 left-3 text-[10px] font-bold px-2 py-1 rounded-full bg-[var(--color-sale)] text-white">
                         -{Math.round(((product!.originalPrice! - product!.price) / product!.originalPrice!) * 100)}%
                       </span>
                     )}
@@ -240,7 +240,7 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
 
                   {/* Stock */}
                   {isSoldOut ? (
-                    <p className="text-[12.5px] font-semibold text-[var(--color-primary)]">
+                    <p className="text-[12.5px] font-semibold text-[var(--color-sale)]">
                       {isRTL ? 'نفذ من المخزون' : 'Rupture de stock'}
                     </p>
                   ) : (

@@ -73,12 +73,13 @@ export default function SubcategoriesStrip({
                   'group flex h-full items-center gap-3.5 rounded-[16px] p-4',
                   'border border-[var(--color-surface-border)] bg-white',
                   'transition-all duration-200',
-                  'hover:-translate-y-0.5 hover:border-[#D6D3CC] hover:shadow-[var(--shadow-card)]',
+                  'hover:-translate-y-0.5 hover:border-[var(--color-primary)] hover:shadow-[var(--shadow-card)]',
                 )}
               >
+                {/* One brand colour for every tile (per-brand colours made the
+                    section look like a rainbow). */}
                 <span
-                  className="flex h-11 w-11 flex-none items-center justify-center rounded-full"
-                  style={{ backgroundColor: `${label.color}14`, color: label.color }}
+                  className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--color-brand-soft)] text-[var(--color-primary)]"
                   aria-hidden="true"
                 >
                   <Smartphone size={19} strokeWidth={1.75} />

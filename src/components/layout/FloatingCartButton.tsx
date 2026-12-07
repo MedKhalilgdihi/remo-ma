@@ -56,7 +56,7 @@ export default function FloatingCartButton() {
           'flex items-center justify-center',
           'bg-[var(--color-primary)] text-white',
           'text-[10px] font-black rounded-full leading-none tabular-nums',
-          'shadow-[0_2px_6px_rgba(230,57,70,0.5)]',
+          'shadow-[0_2px_6px_rgba(4,120,87,0.45)]',
           // Pulse to draw attention
           'animate-[pulse_2s_ease-in-out_infinite]',
         )}

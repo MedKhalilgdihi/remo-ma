@@ -58,8 +58,9 @@ const BADGES: Record<string, (data?: number) => PromotionBadge> = {
     labelAr:     `${pct}% خصم-`,
     discountPct: pct,
     color:       '#FFFFFF',
-    bg:          pct >= BADGE.HOT_DEAL_PCT ? 'linear-gradient(135deg,#E63946,#ff6b35)' : '#E63946',
-    gradient:    pct >= BADGE.HOT_DEAL_PCT,
+    // Solid sale red (globals --color-sale): red is reserved for discounts
+    bg:          '#DC2626',
+    gradient:    false,
   }),
 
   trending: () => ({
@@ -67,8 +68,8 @@ const BADGES: Record<string, (data?: number) => PromotionBadge> = {
     labelFr: 'Tendance',
     labelAr: 'رائج',
     color:   '#FFFFFF',
-    bg:      'linear-gradient(135deg,#E63946,#ff6b35)',
-    gradient: true,
+    bg:      '#047857', // brand emerald — not a discount, so not red
+    gradient: false,
   }),
 
   bestseller: () => ({

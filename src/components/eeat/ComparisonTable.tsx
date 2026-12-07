@@ -110,7 +110,7 @@ export default function ComparisonTable({
                         className="h-full rounded-full transition-all duration-500"
                         style={{
                           width: `${s1 * 10}%`,
-                          background: winner === 'p1' ? '#059669' : 'var(--color-primary)',
+                          background: winner === 'p1' ? 'var(--color-primary)' : 'var(--color-text-subtle)',
                         }}
                       />
                     </div>
@@ -134,7 +134,7 @@ export default function ComparisonTable({
                         className="h-full rounded-full transition-all duration-500"
                         style={{
                           width: `${s2 * 10}%`,
-                          background: winner === 'p2' ? '#059669' : 'var(--color-primary)',
+                          background: winner === 'p2' ? 'var(--color-primary)' : 'var(--color-text-subtle)',
                         }}
                       />
                     </div>
@@ -191,7 +191,7 @@ export default function ComparisonTable({
                 <ul className="space-y-1.5">
                   {cons.map(con => (
                     <li key={con} className="flex items-start gap-1.5 text-[12px] text-[var(--color-text-secondary)]">
-                      <X size={12} className="text-[#E63946] flex-none mt-0.5" />
+                      <X size={12} className="text-[var(--color-error)] flex-none mt-0.5" />
                       {con}
                     </li>
                   ))}
