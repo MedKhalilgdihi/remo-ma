@@ -37,8 +37,9 @@ export interface ImageObjectSchema {
   height?:          number;
   encodingFormat?:  string;
   representativeOfPage?: boolean;
-  license:          string;
-  acquireLicensePage: string;
+  /** Only when a real licence page exists — /legal/images and /contact were 404s */
+  license?:          string;
+  acquireLicensePage?: string;
   creditText:       string;
   creator: {
     '@type': 'Organization';
@@ -75,8 +76,8 @@ function makeImageObject(
     caption,
     encodingFormat:         guessFormat(url),
     representativeOfPage:   isRepresentative,
-    license:                `${BASE_URL}/legal/images`,
-    acquireLicensePage:     `${BASE_URL}/contact`,
+    // No license / acquireLicensePage: they pointed to /legal/images and
+    // /contact, two pages that do not exist (404s reported by Search Console)
     creditText:             SITE_NAME,
     creator: {
       '@type': 'Organization',
@@ -190,11 +191,9 @@ export function buildOrganizationLogoSchema(logoUrl: string): ImageObjectSchema 
     contentUrl:           logoUrl,
     name:                 'Remo.ma Logo',
     description:          'Logo officiel de Remo.ma — spécialiste accessoires téléphone et tech au Maroc',
-    caption:              'Remo.ma — Coques, chargeurs, écouteurs & smartphones au Maroc',
+    caption:              'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
     encodingFormat:       'image/png',
     representativeOfPage: false,
-    license:              `${BASE_URL}/legal/images`,
-    acquireLicensePage:   `${BASE_URL}/contact`,
     creditText:           SITE_NAME,
     creator: {
       '@type': 'Organization',
@@ -234,7 +233,6 @@ export function buildProductImageSitemapEntries(
       caption:     buildProductGalleryAlt(product, i, locale, img.alt),
       title:       `${name}${i > 0 ? ` - Vue ${i + 1}` : ''}`,
       geoLocation: 'Morocco',
-      license:     `${BASE_URL}/legal/images`,
     })),
   };
 }

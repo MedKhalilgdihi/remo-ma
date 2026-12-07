@@ -47,21 +47,41 @@ const nextConfig: NextConfig = {
   compress:       true,
   poweredByHeader: false,
 
-  // ── Redirects — old WordPress URLs ────────────────────────────────────────
+  // ── Redirects — old URLs, ONE permanent hop to the final /fr/ page ─────────
+  // Search Console (Dec 2026) listed 491 "pages avec redirection" and ~175
+  // 404 / 4xx: URLs of the old WordPress shop (remo.ma/produit/…,
+  // /categorie-produit/protection/coques-iphone/, /panier/…) and of the first
+  // sitemap without language (/product/…). They used to chain
+  // /produit/x → /product/x → (307) /fr/product/x, and nested categories 404ed.
+  // Order matters: the first matching rule wins.
   async redirects() {
     return [
-      { source: '/produit/:slug',                        destination: '/product/:slug',    permanent: true },
-      { source: '/blog/produit/:slug',                   destination: '/product/:slug',    permanent: true },
-      { source: '/fr/produit/:slug',                     destination: '/fr/product/:slug', permanent: true },
-      { source: '/ar/produit/:slug',                     destination: '/ar/product/:slug', permanent: true },
-      { source: '/categorie-produit/:slug',              destination: '/category/:slug',    permanent: true },
-      { source: '/categorie-produit/:slug/page/:page',   destination: '/category/:slug',    permanent: true },
-      { source: '/fr/categorie-produit/:slug',           destination: '/fr/category/:slug', permanent: true },
-      { source: '/ar/categorie-produit/:slug',           destination: '/ar/category/:slug', permanent: true },
-      { source: '/blog',        destination: '/', permanent: true },
-      { source: '/blog/:path*', destination: '/', permanent: true },
-      { source: '/boutique',    destination: '/deals', permanent: true },
-      { source: '/shop',        destination: '/deals', permanent: true },
+      // Products
+      { source: '/produit/:slug',                          destination: '/fr/product/:slug',      permanent: true },
+      { source: '/blog/produit/:slug',                     destination: '/fr/product/:slug',      permanent: true },
+      { source: '/:locale(fr|ar)/produit/:slug',           destination: '/:locale/product/:slug', permanent: true },
+      { source: '/product/:slug',                          destination: '/fr/product/:slug',      permanent: true },
+
+      // Categories — WooCommerce nested them (parent/child) and paginated them
+      { source: '/categorie-produit/:slug/page/:page',          destination: '/fr/category/:slug', permanent: true },
+      { source: '/categorie-produit/:parent/:slug/page/:page',  destination: '/fr/category/:slug', permanent: true },
+      { source: '/categorie-produit/:a/:b/:slug/page/:page',    destination: '/fr/category/:slug', permanent: true },
+      { source: '/categorie-produit/:slug',                     destination: '/fr/category/:slug', permanent: true },
+      { source: '/categorie-produit/:parent/:slug',             destination: '/fr/category/:slug', permanent: true },
+      { source: '/categorie-produit/:a/:b/:slug',               destination: '/fr/category/:slug', permanent: true },
+      { source: '/:locale(fr|ar)/categorie-produit/:slug',          destination: '/:locale/category/:slug', permanent: true },
+      { source: '/:locale(fr|ar)/categorie-produit/:parent/:slug',  destination: '/:locale/category/:slug', permanent: true },
+      { source: '/category/:slug',                              destination: '/fr/category/:slug', permanent: true },
+
+      // WooCommerce / WordPress pages
+      { source: '/panier',              destination: '/fr/cart',     permanent: true },
+      { source: '/commande/:path*',     destination: '/fr/checkout', permanent: true },
+      { source: '/mon-compte/:path*',   destination: '/fr',          permanent: true },
+      { source: '/produit-etiquette/:path*', destination: '/fr',     permanent: true },
+      { source: '/boutique',            destination: '/fr/deals',    permanent: true },
+      { source: '/shop',                destination: '/fr/deals',    permanent: true },
+      { source: '/blog',                destination: '/fr',          permanent: true },
+      { source: '/blog/:path*',         destination: '/fr',          permanent: true },
     ];
   },
 

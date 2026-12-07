@@ -69,7 +69,18 @@ const SECURITY_HEADERS: [string, string][] = [
 
 export default function middleware(req: NextRequest): NextResponse {
   // Run i18n routing — returns a redirect or a pass-through response
-  const res = intlMiddleware(req) as NextResponse;
+  let res = intlMiddleware(req) as NextResponse;
+
+  // next-intl adds the language with a TEMPORARY redirect (307):
+  // /livraison → /fr/livraison. Search Console then keeps the old URL as
+  // "Page avec redirection" and does not pass its signals on. The French
+  // page is the permanent address (localeDetection is off), so say so: 308.
+  const location = res.headers.get('location');
+  if (location && (res.status === 307 || res.status === 302)) {
+    const permanent = NextResponse.redirect(new URL(location, req.url), 308);
+    for (const cookie of res.cookies.getAll()) permanent.cookies.set(cookie);
+    res = permanent;
+  }
 
   // Inject security headers on every response
   for (const [key, value] of SECURITY_HEADERS) {

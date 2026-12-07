@@ -18,7 +18,6 @@
  *       <image:caption>semantic caption</image:caption>
  *       <image:title>SEO title</image:title>
  *       <image:geo_location>Morocco</image:geo_location>
- *       <image:license>https://remo.ma/legal/images</image:license>
  *     </image:image>
  *   </url>
  *
@@ -44,25 +43,18 @@ function esc(str: string): string {
 }
 
 export async function GET() {
-  let products: Awaited<ReturnType<typeof getProducts>> = [];
+  const products: Awaited<ReturnType<typeof getProducts>> = [];
 
-  try {
-    // Fetch all published products — paginated, max 500 for sitemap sanity
-    const [page1, page2, page3, page4, page5] = await Promise.allSettled([
-      getProducts({ per_page: 100, page: 1, status: 'publish' }, { revalidate: 21600 }),
-      getProducts({ per_page: 100, page: 2, status: 'publish' }, { revalidate: 21600 }),
-      getProducts({ per_page: 100, page: 3, status: 'publish' }, { revalidate: 21600 }),
-      getProducts({ per_page: 100, page: 4, status: 'publish' }, { revalidate: 21600 }),
-      getProducts({ per_page: 100, page: 5, status: 'publish' }, { revalidate: 21600 }),
-    ]);
-
-    for (const result of [page1, page2, page3, page4, page5]) {
-      if (result.status === 'fulfilled' && result.value.length > 0) {
-        products = [...products, ...result.value];
-      }
-    }
-  } catch {
-    // WooCommerce unreachable - return empty sitemap
+  // Every published product (the old version stopped at 500 of 663).
+  // 50 per page keeps each cached response under the 2 MB fetch-cache limit.
+  const PER_PAGE = 50;
+  for (let page = 1; page <= 20; page++) {
+    const batch = await getProducts(
+      { per_page: PER_PAGE, page, status: 'publish' },
+      { revalidate: 21600 },
+    ).catch(() => [] as Awaited<ReturnType<typeof getProducts>>);
+    products.push(...batch);
+    if (batch.length < PER_PAGE) break;
   }
 
   const urlEntries: string[] = [];
@@ -85,7 +77,6 @@ export async function GET() {
       <image:caption>${caption}</image:caption>
       <image:title>${title}</image:title>
       <image:geo_location>Morocco</image:geo_location>
-      <image:license>${BASE_URL}/legal/images</image:license>
     </image:image>`;
       })
       .join('\n');
