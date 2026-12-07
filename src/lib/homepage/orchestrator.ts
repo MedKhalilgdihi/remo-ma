@@ -44,7 +44,7 @@ function checkDataStatus(
   const alwaysRenderable = new Set([
     'hero', 'trust-bar', 'social-proof', 'stats',
     'banners', 'faq', 'brand-statement', 'editorial-break',
-    'collection-story', 'live-orders',
+    'collection-story', 'live-orders', 'wide-banner',
   ]);
 
   if (alwaysRenderable.has(section.type)) {

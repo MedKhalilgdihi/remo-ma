@@ -270,6 +270,17 @@ function sanitizeDescription(raw: string): string {
   return safe.replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/**
+ * Image alt text for SEO / Google Images. Many WordPress alts are generic
+ * ("Coque", "Coque Iphone 16E"): when the alt is short, the full product
+ * name ("Coque Silicone Souple Noir pour iPhone 16e") describes it better.
+ */
+function usefulAlt(alt: string | undefined, productName: string): string {
+  const name  = decodeEntities(productName).trim();
+  const clean = decodeEntities(alt ?? '').trim();
+  return clean.length >= 20 ? clean : name;
+}
+
 export function transformProduct(p: WCProduct): Product {
   const price = parseFloat(p.price) || 0;
   const regularPrice = parseFloat(p.regular_price) || 0;
@@ -302,7 +313,7 @@ export function transformProduct(p: WCProduct): Product {
     images: p.images.map((img, idx) => ({
       id: String(img.id),
       url: rewriteMediaUrl(img.src),
-      alt: decodeEntities(img.alt || p.name),
+      alt: usefulAlt(img.alt, p.name),
       position: idx,
     })),
     categoryId: primaryCat ? String(primaryCat.id) : '',

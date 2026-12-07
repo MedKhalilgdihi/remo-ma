@@ -198,6 +198,22 @@ export type HomepageSection =
       categorySlug: string;
       /** Rank of the first sub-category shown (0 = biggest). The hero slides use 0 and 1. */
       offset?: number;
+      /** Pin the section to an act of the page (see lib/homepage/sectionWeights.ts) */
+      act?: 1 | 2 | 3 | 4 | 5 | 6;
+    }
+  | {
+      /**
+       * Wide banner:
+       *  'finder'   → "Quelle coque pour votre téléphone ?" + search + brand chips
+       *  'services' → delivery by city, order tracking, buying guides
+       */
+      type: 'wide-banner';
+      id: string;
+      enabled?: boolean;
+      variant: 'finder' | 'services';
+      /** Parent category whose sub-categories feed the brand chips (finder) */
+      categorySlug?: string;
+      act?: 1 | 2 | 3 | 4 | 5 | 6;
     }
   | {
       /** Coloured banner + a row of products (e.g. "Petits prix") */
@@ -317,6 +333,15 @@ export const homepageSections: HomepageSection[] = [
     limit: 8,
     href: '/category/protection?max=50',
   },
+
+  // 7c. Model finder — wide banner with search, after "Petits prix" (Act IV)
+  { id: 'model-finder', type: 'wide-banner', variant: 'finder', categorySlug: 'protection', act: 4 },
+
+  // 7d. Brand banners, second row — sub-categories #5 and #6, after "Nouveautés" (Act V)
+  { id: 'brand-banners-2', type: 'brand-banners', categorySlug: 'protection', offset: 4, act: 5 },
+
+  // 7e. Services — delivery by city, order tracking, guides — just before the FAQ
+  { id: 'services', type: 'wide-banner', variant: 'services', act: 6 },
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   //  ACTE III — DISCOVERY & FRESHNESS

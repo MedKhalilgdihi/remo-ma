@@ -84,6 +84,14 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
     weight:       60,
     minProducts:  0,
   },
+  // Wide banners ('finder' / 'services') — act usually pinned in the config
+  'wide-banner': {
+    visualType:  'immersive',
+    act:          4,
+    paceRole:    'breath',
+    weight:       66,
+    minProducts:  0,
+  },
   // Act III (was II): opens the discovery act, so it always separates the
   // best-sellers grid (Act II) from the new-arrivals grid (Act III).
   'trust-bar': {
@@ -243,6 +251,16 @@ export function getSectionWeight(section: HomepageSection): SectionWeight {
   if (section.type === 'product-grid') {
     const src = section.source;
     return { ...base, act: getProductGridAct(src) };
+  }
+
+  // Services banner: a quiet editorial row that closes the page (before FAQ)
+  if (section.type === 'wide-banner' && section.variant === 'services') {
+    return { ...base, visualType: 'editorial', weight: 50, act: section.act ?? 6 };
+  }
+
+  // Config may pin a banner to an act (keeps banners spread across the page)
+  if ((section.type === 'brand-banners' || section.type === 'wide-banner') && section.act) {
+    return { ...base, act: section.act };
   }
 
   return base;

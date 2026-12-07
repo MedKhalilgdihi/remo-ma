@@ -21,6 +21,12 @@ import {
   SITE_URL,
 } from '@/lib/seo/schemas';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
 // Rendered on each request — see product/[slug]/page.tsx: the locale comes
 // from request headers (next-intl), so on-demand static generation fails.
@@ -62,6 +68,50 @@ const PER_PAGE = 24;
 
 // sortToWC is imported from @/lib/filters
 
+// ─── Real category facts (SEO / GEO) ──────────────────────────────────────────
+
+interface PriceRange { min: number; max: number }
+
+/**
+ * Lowest and highest real price in a category — two tiny cached requests
+ * (1 product each). Shared by generateMetadata and the page: Next.js
+ * de-duplicates identical fetches within one request.
+ */
+async function getPriceRange(categoryId: string): Promise<PriceRange | null> {
+  try {
+    const [cheapest, dearest] = await Promise.all([
+      getProductsByCategory(categoryId, { per_page: 1, orderby: 'price', order: 'asc',  status: 'publish' }, { revalidate: 3600 }),
+      getProductsByCategory(categoryId, { per_page: 1, orderby: 'price', order: 'desc', status: 'publish' }, { revalidate: 3600 }),
+    ]);
+    const min = cheapest[0]?.price ?? 0;
+    const max = dearest[0]?.price ?? 0;
+    return min > 0 && max > 0 ? { min, max } : null;
+  } catch {
+    return null;
+  }
+}
+
+function dh(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
+}
+
+/**
+ * One factual sentence about the category ("En bref"): real count, real
+ * price range, delivery / payment / returns from lib/geo/facts.ts. Used as
+ * meta description and shown on the page — answer-first for AI engines.
+ */
+function categorySummary(name: string, count: number | undefined, range: PriceRange | null, isAr: boolean): string {
+  const t = DELIVERY_DAYS_TYPICAL;
+  if (isAr) {
+    const what  = count ? `${name}: ${count} منتج` : name;
+    const price = range ? ` من ${dh(range.min)} إلى ${dh(range.max)} درهماً` : '';
+    return `${what}${price}. توصيل لكل المدن المغربية خلال ${t.min} إلى ${t.max} أيام، الدفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`;
+  }
+  const what  = count ? `${name} au Maroc : ${count} produit${count > 1 ? 's' : ''}` : `${name} au Maroc`;
+  const price = range ? ` de ${dh(range.min)} à ${dh(range.max)} DH` : '';
+  return `${what}${price}. Livraison en ${t.min} à ${t.max} jours partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
+}
+
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -71,19 +121,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!category) return { title: isAr ? 'الفئة غير موجودة' : 'Catégorie introuvable' };
 
-  const name = isAr ? category.name.ar : category.name.fr;
-  const desc = category.description
-    ? (isAr ? category.description.ar : category.description.fr)
-    : undefined;
+  const name  = isAr ? category.name.ar : category.name.fr;
+  const range = await getPriceRange(category.id);
 
   return {
     // The root layout template appends " | Remo.ma"
     title: isAr ? `${name} في المغرب` : `${name} au Maroc`,
-    description: desc?.replace(/<[^>]+>/g, '').slice(0, 160) ??
-      (isAr
-        ? `تسوق ${name} بأفضل الأسعار في المغرب — Remo.ma`
-        : `Découvrez notre sélection ${name} aux meilleurs prix au Maroc — Remo.ma`
-      ),
+    description: categorySummary(name, category.productCount, range, isAr),
     alternates: {
       canonical: `https://remo.ma/${locale}/category/${slug}`,
       languages: { fr: `/fr/category/${slug}`, ar: `/ar/category/${slug}` },
@@ -97,6 +141,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 function CategoryHero({
   name,
   description,
+  summary,
   imageUrl,
   isRTL,
   productCount,
@@ -104,6 +149,8 @@ function CategoryHero({
 }: {
   name:          string;
   description?:  string;
+  /** "En bref" sentence built from real facts (count, price range, delivery) */
+  summary?:      string;
   imageUrl?:     string;
   isRTL:         boolean;
   productCount?: number;
@@ -135,8 +182,17 @@ function CategoryHero({
             >
               {name}
             </h1>
+            {summary && (
+              <p
+                data-speakable="summary"
+                className="mt-3 max-w-[640px] text-[15px] leading-[1.65] text-[var(--color-text-secondary)]"
+              >
+                <strong className="font-semibold text-[var(--color-text-primary)]">{isRTL ? 'باختصار: ' : 'En bref : '}</strong>
+                {summary}
+              </p>
+            )}
             {cleanDesc && (
-              <p className="mt-3 max-w-[600px] text-[15px] leading-[1.65] text-[var(--color-text-secondary)]">
+              <p className="mt-2 max-w-[600px] text-[14px] leading-[1.6] text-[var(--color-text-muted)]">
                 {cleanDesc}
               </p>
             )}
@@ -272,9 +328,10 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
     order:   wcSort.order as 'asc' | 'desc',
   };
 
-  const [subcategories, products] = await Promise.all([
+  const [subcategories, products, priceRange] = await Promise.all([
     getSubcategoriesByParent(category.id),
     getProductsByCategory(category.id, wcQuery),
+    getPriceRange(category.id),
   ]);
 
   // Determine if there are more pages
@@ -328,6 +385,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       <CategoryHero
         name={categoryName}
         description={categoryDesc}
+        summary={categorySummary(categoryName, category.productCount, priceRange, isAr)}
         imageUrl={category.imageUrl || undefined}
         isRTL={isAr}
         productCount={category.productCount}

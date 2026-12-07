@@ -35,6 +35,12 @@ import {
 } from '@/lib/retrieval';
 import { detectNamedDevice, deviceBrandName, isAccessoryProduct } from '@/lib/geo/devices';
 import { getProductInternalLinks } from '@/lib/linking';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 import { RelatedLinksBar }       from '@/components/linking';
 import { PRERENDER_CATALOG }     from '@/lib/build-flags';
 
@@ -81,16 +87,25 @@ export async function generateMetadata({
   }
 
   const name  = isAr ? product.name.ar  : product.name.fr;
-  const desc  = isAr ? product.description.ar : product.description.fr;
 
   const loc       = isAr ? 'ar' : 'fr';
   const socialMeta = buildProductSocialMeta(product, loc);
   const twitterMeta = buildTwitterCardMeta(product, loc);
-  const cleanDesc  = desc.replace(/<[^>]+>/g, '').slice(0, 160);
+
+  // Meta description from real facts (price, delivery, payment, returns —
+  // lib/geo/facts.ts) instead of the first 160 characters of the supplier
+  // text: clearer in Google results and consistent across 600+ products.
+  const price   = Number.isInteger(product.price) ? String(product.price) : product.price.toFixed(2);
+  const t       = DELIVERY_DAYS_TYPICAL;
+  const inStock = product.status !== 'out_of_stock' && product.stock > 0;
+  const shortName = name.length > 70 ? `${name.slice(0, 69).trimEnd()}…` : name;
+  const cleanDesc = isAr
+    ? `${shortName} بسعر ${price} درهم${inStock ? '' : ' (غير متوفر حالياً)'}. توصيل لكل المدن المغربية خلال ${t.min} إلى ${t.max} أيام، الدفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+    : `${shortName} à ${price} DH${inStock ? '' : ' (bientôt de retour)'}. Livraison partout au Maroc en ${t.min} à ${t.max} jours, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
 
   return {
     // The root layout template already appends " | Remo.ma"
-    title:       `${name} — ${product.price} MAD`,
+    title:       `${name} — ${price} DH`,
     description: cleanDesc,
     keywords:    [
       name,
@@ -102,7 +117,7 @@ export async function generateMetadata({
       `acheter ${name}`,
     ].filter(Boolean),
     openGraph: {
-      title:       `${name} — ${product.price} MAD`,
+      title:       `${name} — ${price} DH`,
       description: cleanDesc,
       images:      socialMeta.images,
       type:        'website',

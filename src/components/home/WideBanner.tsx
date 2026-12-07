@@ -1,0 +1,178 @@
+/**
+ * WideBanner — two full-width banner styles for the homepage.
+ *
+ *  'finder'   → "Quelle coque pour votre téléphone ?": a model search (plain
+ *               GET form to /search, works without JavaScript) + chips for
+ *               the real phone sub-categories.
+ *  'services' → three service cards that link to real pages: delivery by
+ *               city (fees from lib/geo/facts.ts), order tracking, guides.
+ *
+ * RSC, no claims beyond what the store actually offers.
+ */
+
+import Link from 'next/link';
+import { ArrowRight, BookOpen, PackageSearch, Search, Truck } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { SectionShell } from '@/components/ui/commerce';
+import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
+import { SHIPPING_FEE_MIN, SHIPPING_FEE_MAX } from '@/lib/geo/facts';
+import type { Category } from '@/types';
+
+interface WideBannerProps {
+  locale:          string;
+  variant:         'finder' | 'services';
+  /** Real sub-categories for the finder chips */
+  phoneCategories?: Category[];
+}
+
+export default function WideBanner({ locale, variant, phoneCategories = [] }: WideBannerProps) {
+  return variant === 'finder'
+    ? <FinderBanner locale={locale} phoneCategories={phoneCategories} />
+    : <ServicesBanner locale={locale} />;
+}
+
+// ─── Finder ─────────────────────────────────────────────────────────────────
+
+function FinderBanner({ locale, phoneCategories }: { locale: string; phoneCategories: Category[] }) {
+  const isAr  = locale === 'ar';
+  const chips = withProducts(phoneCategories).slice(0, 6);
+
+  return (
+    <SectionShell tier="sm" bg="white" dir={isAr ? 'rtl' : 'ltr'} label={isAr ? 'ابحث عن هاتفك' : 'Trouver la bonne coque'}>
+      <div className="relative overflow-hidden rounded-[28px] bg-[#F5F1EA] px-6 py-10 sm:px-12 sm:py-14">
+        {/* Soft decorative circles — brand colour, very light */}
+        <span className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-[var(--color-brand-soft)]" aria-hidden="true" />
+        <span className="pointer-events-none absolute -bottom-20 end-24 h-40 w-40 rounded-full bg-[var(--color-brand-soft)]/70" aria-hidden="true" />
+
+        <div className="relative mx-auto max-w-[720px] text-center">
+          <p className="text-[13px] font-semibold text-[var(--color-primary)]">
+            {isAr ? 'إيجاد الغطاء المناسب' : 'Trouver la bonne coque'}
+          </p>
+          <h2 className="mt-2 text-[clamp(1.6rem,3.4vw,2.4rem)] font-extrabold leading-[1.15] tracking-[-0.025em] text-[var(--color-text-primary)]">
+            {isAr ? 'ما هو هاتفك؟' : 'Quelle coque pour votre téléphone ?'}
+          </h2>
+          <p className="mx-auto mt-3 max-w-[520px] text-[15px] leading-[1.6] text-[var(--color-text-secondary)]">
+            {isAr
+              ? 'اكتب طراز هاتفك لترى الأغطية والحافظات المتوفرة له.'
+              : 'Tapez le modèle de votre téléphone pour voir les coques et pochettes disponibles.'}
+          </p>
+
+          <form action={`/${locale}/search`} method="get" role="search" className="mx-auto mt-7 max-w-[560px]">
+            <label htmlFor="finder-search" className="sr-only">
+              {isAr ? 'طراز الهاتف' : 'Modèle de téléphone'}
+            </label>
+            <div className="flex h-[56px] items-center gap-2 rounded-full border border-[var(--color-surface-border)] bg-white pe-1.5 ps-5 shadow-[0_8px_30px_rgba(0,0,0,0.06)] transition-colors focus-within:border-[var(--color-primary)]">
+              <Search size={19} strokeWidth={2} className="flex-none text-[var(--color-text-muted)]" aria-hidden="true" />
+              <input
+                id="finder-search"
+                type="search"
+                name="q"
+                required
+                minLength={2}
+                autoComplete="off"
+                placeholder={isAr ? 'مثال: iPhone 15 Pro أو Galaxy A55' : 'Ex. : iPhone 15 Pro, Galaxy A55, Redmi Note 13'}
+                className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)]"
+              />
+              <button
+                type="submit"
+                className="h-[44px] flex-none rounded-full bg-[var(--color-cta)] px-6 text-[14.5px] font-semibold text-white transition-colors hover:bg-[var(--color-cta-hover)]"
+              >
+                {isAr ? 'بحث' : 'Chercher'}
+              </button>
+            </div>
+          </form>
+
+          {chips.length > 0 && (
+            <ul className="mt-5 flex flex-wrap justify-center gap-2" aria-label={isAr ? 'الماركات' : 'Marques'}>
+              {chips.map(cat => (
+                <li key={cat.id}>
+                  <Link
+                    href={`/${locale}/category/${cat.slug}`}
+                    className="inline-flex h-9 items-center rounded-full border border-[var(--color-surface-border)] bg-white px-4 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                  >
+                    {phoneCategoryLabel(cat, locale).title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </SectionShell>
+  );
+}
+
+// ─── Services ───────────────────────────────────────────────────────────────
+
+interface ServiceCard {
+  Icon:  LucideIcon;
+  title: string;
+  text:  string;
+  cta:   string;
+  href:  string;
+}
+
+function ServicesBanner({ locale }: { locale: string }) {
+  const isAr = locale === 'ar';
+
+  const cards: ServiceCard[] = [
+    {
+      Icon:  Truck,
+      title: isAr ? 'التوصيل إلى مدينتك' : 'Livraison dans votre ville',
+      text:  isAr
+        ? `الآجال والرسوم حسب المدينة، من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً.`
+        : `Délais et frais selon la ville, de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH.`,
+      cta:   isAr ? 'رسوم التوصيل' : 'Voir les frais',
+      href:  `/${locale}/livraison`,
+    },
+    {
+      Icon:  PackageSearch,
+      title: isAr ? 'تتبع طلبك' : 'Suivi de commande',
+      text:  isAr ? 'تابع حالة طلبك برقم الطلب.' : 'Suivez votre colis avec votre numéro de commande.',
+      cta:   isAr ? 'تتبع طلبي' : 'Suivre ma commande',
+      href:  `/${locale}/track-order`,
+    },
+    {
+      Icon:  BookOpen,
+      title: isAr ? 'أدلة الشراء' : "Guides d'achat",
+      text:  isAr ? 'نصائح لاختيار الإكسسوار المناسب لهاتفك.' : 'Nos conseils pour bien choisir vos accessoires.',
+      cta:   isAr ? 'قراءة الأدلة' : 'Lire les guides',
+      href:  `/${locale}/guide`,
+    },
+  ];
+
+  return (
+    <SectionShell tier="sm" bg="white" dir={isAr ? 'rtl' : 'ltr'} label={isAr ? 'خدماتنا' : 'Nos services'}>
+      <ul className="grid gap-3 sm:gap-4 md:grid-cols-3">
+        {cards.map(({ Icon, title, text, cta, href }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              className={cn(
+                'group flex h-full items-start gap-4 rounded-[22px] bg-[var(--color-brand-soft)] p-5 sm:p-6',
+                'transition-transform duration-300 hover:-translate-y-0.5',
+              )}
+            >
+              <span className="flex h-12 w-12 flex-none items-center justify-center rounded-full bg-white text-[var(--color-primary)]">
+                <Icon size={21} strokeWidth={1.75} aria-hidden="true" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[16px] font-bold text-[var(--color-text-primary)]">{title}</span>
+                <span className="mt-1 block text-[13.5px] leading-[1.55] text-[var(--color-text-secondary)]">{text}</span>
+                <span className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--color-primary)]">
+                  {cta}
+                  <ArrowRight
+                    size={14}
+                    className={cn('transition-transform', isAr ? 'rotate-180 group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5')}
+                    aria-hidden="true"
+                  />
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </SectionShell>
+  );
+}

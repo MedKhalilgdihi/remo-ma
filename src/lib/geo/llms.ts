@@ -12,7 +12,7 @@
  */
 
 import 'server-only';
-import { getBestSellers, getTopLevelCategories } from '@/lib/woocommerce.server';
+import { getBestSellers, getCategories } from '@/lib/woocommerce.server';
 import { getAllGuides } from '@/lib/eeat/guides';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
@@ -46,9 +46,16 @@ async function safeBestSellers(limit: number): Promise<Product[]> {
   }
 }
 
+/**
+ * Every category that actually holds products (top-level AND sub-categories
+ * such as "Coques iPhone"), biggest first. Empty categories (Smartphones,
+ * Audio…) used to be listed — an agent would have sent shoppers to empty pages.
+ */
 async function safeCategories(): Promise<Category[]> {
   try {
-    return (await getTopLevelCategories(20, REVALIDATE)).filter(c => c.slug !== 'uncategorized');
+    return (await getCategories({ per_page: 100 }, REVALIDATE))
+      .filter(c => c.slug !== 'uncategorized' && (c.productCount ?? 0) > 0)
+      .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0));
   } catch {
     return [];
   }
@@ -64,7 +71,8 @@ function header(): string {
   return [
     `# ${STORE_IDENTITY.name}`,
     '',
-    `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les accessoires et appareils mobiles : coques et protections, chargeurs et câbles, écouteurs, smartphones (Samsung, Apple, Xiaomi…). Livraison dans tout le Maroc, paiement à la livraison. Site bilingue français (/fr) et arabe (/ar).`,
+    // Matches the real catalogue: almost only phone cases and pouches (no phones, no earphones)
+    `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo, Realme, OnePlus, Google Pixel…), avec quelques accessoires de charge, gaming et bureau. Livraison dans tout le Maroc, paiement à la livraison. Site bilingue français (/fr) et arabe (/ar).`,
     '',
     `Faits vérifiés (synchronisés avec le checkout le ${FACTS_SYNCED_AT}) :`,
     `- Livraison : ${deliverySentence('fr')}`,
@@ -126,7 +134,7 @@ function categoriesSection(categories: Category[]): string {
   if (!categories.length) return '';
   return [
     '## Catégories',
-    ...categories.map(c => `- [${c.name.fr}](${SITE_URL}/fr/category/${c.slug})`),
+    ...categories.map(c => `- [${c.name.fr}](${SITE_URL}/fr/category/${c.slug}): ${c.productCount} produit${(c.productCount ?? 0) > 1 ? 's' : ''}`),
   ].join('\n');
 }
 

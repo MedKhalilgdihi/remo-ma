@@ -149,6 +149,9 @@ export async function fetchHomepageData(
     if (section.type === 'brand-banners') {
       subcategoryParentSet.add(section.categorySlug);
     }
+    if (section.type === 'wide-banner' && section.categorySlug) {
+      subcategoryParentSet.add(section.categorySlug);
+    }
   }
   const subcategoryParentSlugs = [...subcategoryParentSet];
 

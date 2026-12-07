@@ -30,6 +30,7 @@ import BrandsRail            from './BrandsRail';
 import ProductGridSection    from './ProductGridSection';
 import BrandBanners          from './BrandBanners';
 import PriceBlock            from './PriceBlock';
+import WideBanner            from './WideBanner';
 import { withProducts, roundedCatalogSize } from '@/lib/catalog/phone-brands';
 
 /** Products shown by a grid section (more are fetched to survive de-duplication). */
@@ -108,6 +109,16 @@ export default function SectionRenderer({
         subcategories={data.subcategoriesMap?.[section.categorySlug] ?? []}
         productsBySlug={data.subcategoryProducts ?? {}}
         offset={section.offset}
+      />
+    );
+  }
+
+  if (section.type === 'wide-banner') {
+    return (
+      <WideBanner
+        locale={locale}
+        variant={section.variant}
+        phoneCategories={section.categorySlug ? (data.subcategoriesMap?.[section.categorySlug] ?? []) : []}
       />
     );
   }
