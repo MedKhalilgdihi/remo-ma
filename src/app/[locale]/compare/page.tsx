@@ -71,7 +71,7 @@ export default function ComparePage() {
     return (
       <div dir={isRTL ? 'rtl' : 'ltr'} className="container-remo py-20 flex flex-col items-center gap-5 min-h-[60vh]">
         <GitCompareArrows size={52} strokeWidth={1.2} className="text-[var(--color-surface-border)]" />
-        <h1 className="text-[var(--text-section-sm)] font-black text-[var(--color-text-primary)]">
+        <h1 className="text-[length:var(--text-section-sm)] font-black text-[var(--color-text-primary)]">
           {isRTL ? 'لا توجد منتجات للمقارنة' : 'Aucun produit à comparer'}
         </h1>
         <p className="text-[13.5px] text-[var(--color-text-muted)] text-center max-w-[280px]">
@@ -104,7 +104,7 @@ export default function ComparePage() {
         <div className={cn('flex items-center gap-3', isRTL && 'flex-row-reverse')}>
           <GitCompareArrows size={22} strokeWidth={1.75} className="text-[var(--color-text-primary)]" />
           <div>
-            <h1 className="text-[var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
+            <h1 className="text-[length:var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
               {isRTL ? 'مقارنة المنتجات' : 'Comparateur de produits'}
             </h1>
             <p className="text-[12.5px] text-[var(--color-text-muted)]">

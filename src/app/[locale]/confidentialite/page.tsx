@@ -196,7 +196,7 @@ export default async function PrivacyPage({
 
   return (
     <div dir={isAr ? 'rtl' : 'ltr'} className="bg-white">
-      <div className="border-b border-[var(--color-surface-border)] bg-gradient-to-b from-[var(--color-surface-warm)] to-white">
+      <div className="border-b border-[var(--color-surface-border)] bg-gradient-to-b from-[var(--color-surface-warm)] to-[var(--color-bg)]">
         <div className="container-remo py-10 sm:py-14">
           <nav aria-label={isAr ? 'مسار التنقل' : "Fil d'Ariane"} className="text-[12.5px] text-[var(--color-text-muted)]">
             <Link href={`/${locale}`} className="hover:text-[var(--color-text-primary)]">

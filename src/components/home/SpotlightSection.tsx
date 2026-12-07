@@ -78,7 +78,7 @@ export default function SpotlightSection({
               >
                 {isRTL ? 'وصل للتو' : 'Tout juste arrivé'}
               </p>
-              <h2 className="text-[var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
+              <h2 className="text-[length:var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
                 {title}
               </h2>
             </div>
@@ -265,7 +265,7 @@ function HeroCard({
           {name}
         </h3>
         <div className={cn('flex items-center gap-3', isRTL && 'flex-row-reverse justify-end')}>
-          <span className="text-[var(--text-section-md)] font-black text-[var(--color-text-primary)]">
+          <span className="text-[length:var(--text-section-md)] font-black text-[var(--color-text-primary)]">
             {formatPrice(product.price)}
           </span>
           {isOnSale && (

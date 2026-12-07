@@ -88,7 +88,7 @@ export function CollectionStrip({
 
           {/* Headline */}
           <h3 className={cn(
-            'text-[var(--text-section-sm)] sm:text-[var(--text-section-md)] font-bold tracking-[-0.02em] leading-[1.2]',
+            'text-[length:var(--text-section-sm)] sm:text-[length:var(--text-section-md)] font-bold tracking-[-0.02em] leading-[1.2]',
             'text-[var(--color-text-primary)]',
           )}>
             {headline}
@@ -208,7 +208,7 @@ export function EditorialPause({ line, subline, isRTL }: EditorialPauseProps) {
       <div className="w-8 h-px bg-[var(--color-surface-border)] mb-3" aria-hidden="true" />
 
       <p className={cn(
-        'text-[var(--text-section-sm)] sm:text-[var(--text-section-sm)] font-bold tracking-[-0.02em] leading-[1.3]',
+        'text-[length:var(--text-section-sm)] sm:text-[length:var(--text-section-sm)] font-bold tracking-[-0.02em] leading-[1.3]',
         'text-[var(--color-text-primary)]',
         'max-w-[340px] text-center',
         isRTL && 'text-right',

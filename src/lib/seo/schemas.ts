@@ -45,6 +45,22 @@ export function buildMerchantReturnPolicy() {
   };
 }
 
+// ── Social profiles (sameAs) ─────────────────────────────────────────────────
+// Read from the environment (NEXT_PUBLIC_INSTAGRAM_URL, _FACEBOOK_URL,
+// _TIKTOK_URL, _YOUTUBE_URL) so only profiles the shop really owns are
+// published — the same variables show the icons in the footer.
+
+const SOCIAL_URL = /^https:\/\/(www\.)?(instagram|facebook|tiktok|youtube)\.com\/[^\s]+$/i;
+
+export function socialProfiles(): string[] {
+  return [
+    process.env.NEXT_PUBLIC_INSTAGRAM_URL,
+    process.env.NEXT_PUBLIC_FACEBOOK_URL,
+    process.env.NEXT_PUBLIC_TIKTOK_URL,
+    process.env.NEXT_PUBLIC_YOUTUBE_URL,
+  ].filter((url): url is string => !!url && SOCIAL_URL.test(url));
+}
+
 // ── Organization ─────────────────────────────────────────────────────────────
 // One canonical entity for the business. OnlineStore is the most specific
 // schema.org type (OnlineStore → OnlineBusiness → Organization) and is the
@@ -70,8 +86,8 @@ export function buildOrganizationSchema(locale: string) {
     },
     image: SITE_LOGO,
     description: isAr
-      ? 'ريمو.ما — متجر إلكتروني مغربي متخصص في الهواتف الذكية والإكسسوارات التقنية بأفضل الأسعار.'
-      : 'Remo.ma — Boutique en ligne marocaine spécialisée en smartphones, coques, chargeurs et accessoires tech.',
+      ? 'ريمو.ما — متجر إلكتروني مغربي لأغطية وحافظات وإكسسوارات الهواتف الذكية، مع التوصيل لكل المدن والدفع عند الاستلام.'
+      : 'Remo.ma — Boutique en ligne marocaine de coques, pochettes et accessoires pour smartphones, livrés partout au Maroc avec paiement à la livraison.',
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -94,14 +110,13 @@ export function buildOrganizationSchema(locale: string) {
       name: isAr ? 'المغرب' : 'Maroc',
       identifier: 'MA',
     },
-    sameAs: [
-      'https://www.instagram.com/remo.ma',
-      'https://www.facebook.com/remo.ma',
-      'https://www.tiktok.com/@remo.ma',
-    ],
+    // Official profiles only — set in the hosting environment. The old list
+    // named accounts nobody had checked; a wrong sameAs ties the shop to
+    // someone else's page in Google's Knowledge Graph and in AI answers.
+    ...(socialProfiles().length ? { sameAs: socialProfiles() } : {}),
     knowsAbout: isAr
-      ? ['الهواتف الذكية', 'أغطية الهاتف', 'الشواحن', 'السماعات', 'الأجهزة اللوحية', 'إكسسوارات التقنية']
-      : ['Smartphones', 'Coques & Protection', 'Chargeurs', 'Audio & Écouteurs', 'Tablettes', 'Accessoires Tech'],
+      ? ['الهواتف الذكية', 'أغطية الهاتف', 'حافظات الهاتف', 'إكسسوارات الشحن']
+      : ['Smartphones', 'Coques & Protection', 'Pochettes de téléphone', 'Accessoires de charge'],
   };
 }
 

@@ -52,7 +52,7 @@ function EmptyCart({ locale, isRTL }: { locale: string; isRTL: boolean }) {
       <div className="w-20 h-20 rounded-full bg-[var(--color-surface-muted)] flex items-center justify-center mb-6">
         <ShoppingBag size={32} strokeWidth={1.5} className="text-[var(--color-text-muted)]" />
       </div>
-      <h1 className="text-[var(--text-section-sm)] font-bold text-[var(--color-text-primary)] mb-2">
+      <h1 className="text-[length:var(--text-section-sm)] font-bold text-[var(--color-text-primary)] mb-2">
         {isRTL ? 'سلة التسوق فارغة' : 'Votre panier est vide'}
       </h1>
       <p className="text-[14px] text-[var(--color-text-muted)] mb-8 max-w-[280px]">
@@ -276,7 +276,7 @@ function OrderSummary({
           <span className="text-[15px] font-bold text-[var(--color-text-primary)]">
             {isRTL ? 'المجموع' : 'Total'}
           </span>
-          <span className="text-[var(--text-price-lg)] font-black tabular-nums text-[var(--color-text-primary)]">
+          <span className="text-[length:var(--text-price-lg)] font-black tabular-nums text-[var(--color-text-primary)]">
             {formatPrice(subtotal - discount)}
           </span>
         </div>
@@ -403,7 +403,7 @@ export default function CartPage() {
           >
             {isRTL ? <ChevronRight size={20} /> : <ArrowLeft size={20} />}
           </Link>
-          <h1 className="text-[var(--text-section-lg)] sm:text-[var(--text-section-xl)] font-black text-[var(--color-text-primary)]">
+          <h1 className="text-[length:var(--text-section-lg)] sm:text-[length:var(--text-section-xl)] font-black text-[var(--color-text-primary)]">
             {isRTL ? 'سلة التسوق' : 'Mon panier'}
           </h1>
           <span className="text-[13px] text-[var(--color-text-muted)] font-medium">

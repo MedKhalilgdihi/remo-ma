@@ -124,7 +124,7 @@ function HeroTile({ product, locale, isRTL }: HeroTileProps) {
           >
             {/* Name */}
             <p className={cn(
-              'text-white font-semibold text-[16px] sm:text-[var(--text-section-md)] leading-tight tracking-[-0.01em] line-clamp-2 mb-1.5',
+              'text-white font-semibold text-[16px] sm:text-[length:var(--text-section-md)] leading-tight tracking-[-0.01em] line-clamp-2 mb-1.5',
               isRTL && 'text-right',
             )}>
               {name}
@@ -132,7 +132,7 @@ function HeroTile({ product, locale, isRTL }: HeroTileProps) {
 
             {/* Price row */}
             <div className={cn('flex items-baseline gap-2 mb-4', isRTL && 'flex-row-reverse')}>
-              <span className="text-white font-bold text-[var(--text-section-md)] tracking-[-0.02em]">
+              <span className="text-white font-bold text-[length:var(--text-section-md)] tracking-[-0.02em]">
                 {formatPrice(product.price)}
               </span>
               {isOnSale && (

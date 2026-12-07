@@ -9,7 +9,8 @@ import Analytics           from '@/components/analytics/Analytics';
 import SiteSchemas from '@/components/seo/SiteSchemas';
 import ToastContainer from '@/components/ui/ToastContainer';
 import WebVitalsReporter from './web-vitals';
-import { getNavCategories } from '@/lib/woocommerce.server';
+import { getCategories, getNavCategories } from '@/lib/woocommerce.server';
+import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
 import type { Category } from '@/types';
 
 interface LocaleLayoutProps {
@@ -50,10 +51,18 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   // Fetch nav categories — two-step: parent:0 first, slug fallback if insufficient.
   // Fallback resolved HERE on the server so SSR HTML == RSC payload → no hydration mismatch.
-  const navCategories: Category[] = await getNavCategories(undefined, { revalidate: 3600 })
-    .then((cats) => withStock(cats))
-    .then((cats) => cats.length > 0 ? cats : FALLBACK_NAV)
-    .catch(() => FALLBACK_NAV);
+  const [navCategories, allCategories] = await Promise.all([
+    getNavCategories(undefined, { revalidate: 3600 })
+      .then((cats) => withStock(cats))
+      .then((cats) => cats.length > 0 ? cats : FALLBACK_NAV)
+      .catch(() => FALLBACK_NAV),
+    getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
+  ]);
+
+  // Footer "Par marque": every phone-brand category that holds products —
+  // a link to each brand hub from every page of the site
+  const brandCategories = withProducts(allCategories)
+    .filter(cat => phoneCategoryLabel(cat, 'fr').isPhoneBrand);
 
   return (
     <NextIntlClientProvider messages={messages}>
@@ -76,7 +85,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <TrustBar />
         <Header locale={locale} navCategories={navCategories} />
         <main id="main-content" className="flex-1 pb-[72px] md:pb-0">{children}</main>
-        <Footer locale={locale} />
+        <Footer locale={locale} brandCategories={brandCategories} />
         <MobileBottomNav />
         <FloatingCartButton />
         <CompareBar />

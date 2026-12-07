@@ -62,7 +62,7 @@ export default function SectionHeader({
           <span
             className={cn(
               'inline-flex items-center mb-2.5',
-              'text-[var(--text-label,0.6875rem)] font-black uppercase tracking-[0.12em]',
+              'text-[length:var(--text-label,0.6875rem)] font-black uppercase tracking-[0.12em]',
               isDark
                 ? 'text-white/50'
                 : 'text-[var(--color-text-muted)]',
@@ -84,10 +84,10 @@ export default function SectionHeader({
             className={cn(
               'font-black tracking-tight leading-[1.1]',
               isEditorial
-                ? 'text-[var(--text-section-xl)] tracking-[-0.04em]'
+                ? 'text-[length:var(--text-section-xl)] tracking-[-0.04em]'
                 : isCompact
-                  ? 'text-[var(--text-section-sm)] tracking-[-0.01em]'
-                  : 'text-[var(--text-section-lg)] tracking-[-0.03em]',
+                  ? 'text-[length:var(--text-section-sm)] tracking-[-0.01em]'
+                  : 'text-[length:var(--text-section-lg)] tracking-[-0.03em]',
               isDark
                 ? 'text-white'
                 : 'text-[var(--color-text-heading)]',

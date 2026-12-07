@@ -53,7 +53,7 @@ export default async function BrandsPage({ params }: Props) {
     <main className="min-h-screen bg-white" dir={isAr ? 'rtl' : 'ltr'}>
 
       {/* Header */}
-      <div className="bg-gradient-to-b from-gray-50 to-white border-b border-gray-100 pt-10 pb-8 px-4">
+      <div className="bg-gradient-to-b from-gray-50 to-[var(--color-bg)] border-b border-gray-100 pt-10 pb-8 px-4">
         <div className="max-w-6xl mx-auto text-center">
           <p className="text-xs font-semibold tracking-widest text-[var(--color-primary)] uppercase mb-3">
             {isAr ? 'الماركات' : 'Marques'}

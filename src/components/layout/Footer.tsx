@@ -18,9 +18,13 @@ import {
   daysFr,
   withinDaysAr,
 } from '@/lib/geo/facts';
+import { phoneCategoryLabel } from '@/lib/catalog/phone-brands';
+import type { Category } from '@/types';
 
 interface FooterProps {
   locale: string;
+  /** Phone-brand categories that hold products (from the layout), biggest first */
+  brandCategories?: Category[];
 }
 
 interface FooterLink {
@@ -31,11 +35,17 @@ interface FooterLink {
 
 // Category slugs verified against WooCommerce (Dec 2026).
 const SHOP_LINKS: FooterLink[] = [
-  { href: '/category/coques-iphone',   fr: 'Coques iPhone',          ar: 'أغطية آيفون' },
-  { href: '/category/coques-samsung',  fr: 'Coques Samsung',         ar: 'أغطية سامسونج' },
-  { href: '/category/pochette-xiaomi', fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي' },
-  { href: '/category/protection',      fr: 'Toutes les protections', ar: 'كل منتجات الحماية' },
-  { href: '/deals',                    fr: 'Promotions',             ar: 'العروض' },
+  { href: '/category/protection',          fr: 'Toutes les protections', ar: 'كل منتجات الحماية' },
+  { href: '/category/charge-connectivite', fr: 'Charge & Connectivité',  ar: 'الشحن والاتصال' },
+  { href: '/deals',                        fr: 'Promotions',             ar: 'العروض' },
+  { href: '/plan-du-site',                 fr: 'Plan du site',           ar: 'خريطة الموقع' },
+];
+
+/** Used when WooCommerce is unreachable — slugs verified Dec 2026 */
+const FALLBACK_BRANDS: FooterLink[] = [
+  { href: '/category/coques-iphone',   fr: 'Coques iPhone',    ar: 'أغطية آيفون' },
+  { href: '/category/coques-samsung',  fr: 'Coques Samsung',   ar: 'أغطية سامسونج' },
+  { href: '/category/pochette-xiaomi', fr: 'Pochette Xiaomi',  ar: 'حافظات شاومي' },
 ];
 
 const HELP_LINKS: FooterLink[] = [
@@ -53,10 +63,18 @@ function validUrl(value: string | undefined): string | null {
   return /^https:\/\/(www\.)?(instagram|facebook)\.com\/[^/\s]+/i.test(value) ? value : null;
 }
 
-export default function Footer({ locale }: FooterProps) {
+export default function Footer({ locale, brandCategories = [] }: FooterProps) {
   const isAr = locale === 'ar';
   const year = new Date().getFullYear();
   const t    = DELIVERY_DAYS_TYPICAL;
+
+  const brandLinks: FooterLink[] = brandCategories.length
+    ? brandCategories.slice(0, 16).map(cat => ({
+        href: `/category/${cat.slug}`,
+        fr:   phoneCategoryLabel(cat, 'fr').title,
+        ar:   phoneCategoryLabel(cat, 'ar').title,
+      }))
+    : FALLBACK_BRANDS;
 
   const whatsapp  = getPublicWhatsAppNumber();
   const instagram = validUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL);
@@ -71,7 +89,7 @@ export default function Footer({ locale }: FooterProps) {
       className="mt-auto border-t border-[var(--color-surface-border)] bg-[var(--color-surface-warm)]"
     >
       <div className="container-remo pb-10 pt-12 sm:pt-14">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] lg:gap-12">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.2fr_1.5fr_1fr_1fr_1fr] lg:gap-10">
 
           {/* Brand + promise */}
           <div className="max-w-[340px]">
@@ -86,6 +104,20 @@ export default function Footer({ locale }: FooterProps) {
                 : `Coques, pochettes et accessoires pour smartphone, livrés partout au Maroc en ${t.min} à ${t.max} jours, paiement à la livraison.`}
             </p>
           </div>
+
+          {/* Brands — one link per phone-brand category that holds products */}
+          <nav aria-label={isAr ? 'حسب الماركة' : 'Par marque'}>
+            <p className={headClass}>{isAr ? 'حسب الماركة' : 'Par marque'}</p>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
+              {brandLinks.map(link => (
+                <li key={link.href}>
+                  <Link href={`/${locale}${link.href}`} className={linkClass}>
+                    {isAr ? link.ar : link.fr}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
 
           {/* Shop */}
           <nav aria-label={isAr ? 'المتجر' : 'Boutique'}>

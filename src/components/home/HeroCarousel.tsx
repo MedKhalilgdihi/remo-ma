@@ -46,7 +46,7 @@ const ICONS = { truck: Truck, tag: Tag, banknote: Banknote } as const;
 const SLIDE_TONES: Record<HeroSlide['tone'], string> = {
   deep: 'bg-gradient-to-br from-[#064E3B] via-[#065F46] to-[#047857] text-white',
   soft: 'bg-[var(--color-brand-soft)] text-[var(--color-text-primary)]',
-  sand: 'bg-[#F5F1EA] text-[var(--color-text-primary)]',
+  sand: 'bg-[var(--color-surface-sand)] text-[var(--color-text-primary)]',
 };
 
 const AUTOPLAY_MS = 6000;
@@ -136,7 +136,7 @@ export default function HeroCarousel({
                   className={cn(
                     'h-2 rounded-full transition-all duration-300',
                     i === active ? 'w-6' : 'w-2 opacity-50 hover:opacity-80',
-                    slides[active].tone === 'deep' ? 'bg-white' : 'bg-[var(--color-primary)]',
+                    slides[active].tone === 'deep' ? 'keep-light bg-white' : 'bg-[var(--color-primary)]',
                   )}
                 />
               ))}
@@ -211,7 +211,7 @@ function SlideView({ slide, priority, isRTL }: { slide: HeroSlide; priority: boo
             className={cn(
               'inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-semibold transition-colors',
               deep
-                ? 'bg-white text-[var(--color-primary)] hover:bg-[var(--color-brand-soft)]'
+                ? 'keep-light bg-white text-[var(--color-primary)] hover:bg-[var(--color-brand-soft)]'
                 : 'bg-[var(--color-cta)] text-white hover:bg-[var(--color-cta-hover)]',
             )}
           >
@@ -263,7 +263,7 @@ function ProductStage({
       href={image.href}
       tabIndex={-1}
       aria-hidden="true"
-      className={cn('relative block overflow-hidden rounded-[20px] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.12)] transition-transform duration-300 hover:-translate-y-1', className)}
+      className={cn('photo-tile relative block overflow-hidden rounded-[20px] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.12)] transition-transform duration-300 hover:-translate-y-1', className)}
     >
       <Image
         src={image.src}

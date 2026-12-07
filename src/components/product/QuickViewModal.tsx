@@ -227,7 +227,7 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
 
                   {/* Price */}
                   <div className={cn('flex items-baseline gap-3', isRTL && 'flex-row-reverse')}>
-                    <span className="text-[var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
+                    <span className="text-[length:var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
                       {formatPrice(product.price)}
                     </span>
                     {isOnSale && (

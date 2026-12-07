@@ -477,7 +477,7 @@ export default function ProductInfo({
               className={cn(
                 'text-[14px] leading-[1.7] text-[var(--color-text-secondary)]',
                 '[&_p]:mb-2 [&_ul]:list-disc [&_ul]:ps-5 [&_li]:mb-1',
-                longShort && 'relative max-h-[8.5em] overflow-hidden after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-gradient-to-t after:from-white after:to-transparent',
+                longShort && 'relative max-h-[8.5em] overflow-hidden after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-10 after:bg-gradient-to-t after:from-[var(--color-bg)] after:to-transparent',
               )}
               dangerouslySetInnerHTML={{ __html: shortDesc }}
             />

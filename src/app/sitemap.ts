@@ -101,6 +101,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   entries.push(...localized('/livraison',   { changeFrequency: 'monthly', priority: 0.75 }));
   entries.push(...localized('/track-order', { changeFrequency: 'yearly',  priority: 0.3 }));
   entries.push(...localized('/confidentialite', { changeFrequency: 'yearly', priority: 0.2 }));
+  entries.push(...localized('/plan-du-site', { lastModified: now, changeFrequency: 'daily', priority: 0.4 }));
   // /search and /wishlist are intentionally excluded: internal search results
   // and per-user lists are not indexable content.
 

@@ -63,7 +63,7 @@ export default function CuratedCollection({
               <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[var(--color-text-muted)] mb-0.5">
                 {tag}
               </span>
-              <h2 className="text-[var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
+              <h2 className="text-[length:var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
                 {title}
               </h2>
             </div>
@@ -201,7 +201,7 @@ function ProductTile({
           {name}
         </h3>
         <div className={cn('flex items-baseline gap-2', isRTL && 'flex-row-reverse')}>
-          <span className={cn('font-bold text-[var(--color-text-primary)]', size === 'large' ? 'text-[var(--text-section-md)]' : 'text-[14px]')}>
+          <span className={cn('font-bold text-[var(--color-text-primary)]', size === 'large' ? 'text-[length:var(--text-section-md)]' : 'text-[14px]')}>
             {formatPrice(product.price)}
           </span>
           {isOnSale && (

@@ -72,7 +72,7 @@ export default function MerchandisingBanner({ locale, variant = 'dark' }: Mercha
             )}
             style={{ animationDelay: `${(i * 0.06).toFixed(2)}s`, animationFillMode: 'both' }}
           >
-            <span className="text-[var(--text-section-xl)] group-hover:scale-110 transition-transform duration-200 leading-none">
+            <span className="text-[length:var(--text-section-xl)] group-hover:scale-110 transition-transform duration-200 leading-none">
               {tile.emoji}
             </span>
             <span className={cn(

@@ -149,7 +149,7 @@ export default function CollectionStory({
           </p>
           <h2
             data-speakable="true"
-            className="text-[var(--text-section-lg)] font-black text-[var(--color-text-heading)] tracking-[-0.03em] leading-[1.08]"
+            className="text-[length:var(--text-section-lg)] font-black text-[var(--color-text-heading)] tracking-[-0.03em] leading-[1.08]"
           >
             {title}
           </h2>

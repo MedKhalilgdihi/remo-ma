@@ -83,7 +83,9 @@ export async function generateMetadata({
   const descAr   = `اكتشف أفضل الأغطية والواقيات والشواحن والإكسسوارات المتوافقة مع هاتف ${name} في المغرب. توصيل سريع ودفع عند الاستلام.`;
 
   return {
-    title:       isAr ? titleAr : titleFr,
+    // absolute: the titles already end with the site name (the layout
+    // template used to add a second "| Remo.ma")
+    title:       { absolute: isAr ? titleAr : titleFr },
     description: isAr ? descAr : descFr,
     keywords: isAr
       ? [name, `إكسسوارات ${name}`, `غطاء ${name}`, 'المغرب', 'ريمو']
@@ -235,7 +237,7 @@ export default async function CompatibilityDevicePage({
             data-speakable="intro"
             className={cn(
               'rounded-[var(--radius-xl)] overflow-hidden mb-8',
-              'bg-gradient-to-br from-[var(--color-surface-warm)] to-white',
+              'bg-gradient-to-br from-[var(--color-surface-warm)] to-[var(--color-bg)]',
               'border border-[var(--color-surface-border)]',
               'p-6 sm:p-10',
             )}

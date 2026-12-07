@@ -18,12 +18,12 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: 'Remo.ma — Smartphones, coques & accessoires tech au Maroc',
+    default: 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
     template: '%s | Remo.ma',
   },
   description:
-    'Remo.ma — Coques, chargeurs, écouteurs, smartphones Samsung, Apple, Xiaomi. Paiement à la livraison dans tout le Maroc.',
-  keywords: ['coque telephone maroc', 'accessoires telephone maroc', 'smartphone maroc', 'chargeur maroc', 'remo.ma'],
+    'Coques et pochettes pour iPhone, Samsung, Xiaomi, Honor, Oppo et autres smartphones. Livraison partout au Maroc, paiement à la livraison.',
+  keywords: ['coque telephone maroc', 'pochette telephone maroc', 'coque iphone maroc', 'coque samsung maroc', 'remo.ma'],
   metadataBase: new URL('https://remo.ma'),
   openGraph: {
     type: 'website',
@@ -31,13 +31,13 @@ export const metadata: Metadata = {
     alternateLocale: 'ar_MA',
     siteName: 'Remo.ma',
     url: 'https://remo.ma',
-    title: 'Remo.ma — Smartphones & Accessoires Tech Maroc',
-    description: 'Smartphones, coques, chargeurs, écouteurs — tech & mobile au Maroc.',
+    title: 'Remo.ma — Coques et pochettes smartphone au Maroc',
+    description: 'Coques et pochettes pour iPhone, Samsung, Xiaomi et autres smartphones. Livraison partout au Maroc, paiement à la livraison.',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Remo.ma',
-    description: 'Coques, chargeurs, écouteurs, smartphones — livraison Maroc',
+    description: 'Coques et pochettes smartphone — livraison partout au Maroc, paiement à la livraison.',
   },
   robots: {
     index: true,
@@ -53,6 +53,11 @@ export const metadata: Metadata = {
 const GOOGLE_SITE_VERIFICATION = 'HRIyC0fe5PWvGYi9Ak-R4LCwV0FHVyWdlkeAL1yGlLA';
 /** Google AdSense publisher (also in public/ads.txt) */
 const ADSENSE_CLIENT = 'ca-pub-4515113715860261';
+
+/** Applies the saved theme (ThemeToggle) before the first paint — no white flash.
+ *  Light is the default; dark only when the visitor chose it. */
+const THEME_SCRIPT =
+  "(function(){try{if(localStorage.getItem('remo-theme')==='dark'){var r=document.documentElement;r.classList.add('dark');r.style.colorScheme='dark';}}catch(e){}})();";
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -71,6 +76,7 @@ export default function RootLayout({
   return (
     <html className={`${inter.variable} h-full`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
         <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
         {/* Google AdSense — async, does not block rendering.
@@ -81,9 +87,8 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
       </head>
-      {/* White page. (bg-surface-muted used to be hidden by an unlayered
-          body rule; once the CSS layers were fixed it turned pages grey.) */}
-      <body className="min-h-full flex flex-col bg-white">
+      {/* Page background follows the theme (--color-bg: white / near-black) */}
+      <body className="min-h-full flex flex-col bg-[var(--color-bg)]">
         {children}
       </body>
     </html>

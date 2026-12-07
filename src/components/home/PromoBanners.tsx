@@ -95,7 +95,7 @@ function BannerCard({ category, index, locale, isRTL, size }: BannerCardProps) {
         <h3
           className={cn(
             'text-white font-black leading-tight tracking-tight',
-            size === 'large' ? 'text-[var(--text-section-lg)]' : 'text-[15px] sm:text-[var(--text-section-md)]',
+            size === 'large' ? 'text-[length:var(--text-section-lg)]' : 'text-[15px] sm:text-[length:var(--text-section-md)]',
           )}
         >
           {name}
@@ -143,7 +143,7 @@ export default function PromoBanners({ categories, locale, className }: PromoBan
             isRTL && 'flex-row-reverse',
           )}
         >
-          <h2 className="text-[var(--text-section-sm)] sm:text-[var(--text-section-lg)] font-black tracking-[-0.02em] text-[var(--color-text-primary)]">
+          <h2 className="text-[length:var(--text-section-sm)] sm:text-[length:var(--text-section-lg)] font-black tracking-[-0.02em] text-[var(--color-text-primary)]">
             {isRTL ? titleAr : titleFr}
           </h2>
           <Link

@@ -5,6 +5,7 @@ import {
   getRelatedProducts,
   getProductReviews,
   getProductsByCategory,
+  getCategories,
   searchProducts,
 } from '@/lib/woocommerce.server';
 import ProductGallery from '@/components/product/ProductGallery';
@@ -13,7 +14,7 @@ import ProductTabs    from '@/components/product/ProductTabs';
 import Breadcrumb     from '@/components/ui/Breadcrumb';
 import ProductGridSection from '@/components/home/ProductGridSection';
 import JsonLd from '@/components/seo/JsonLd';
-import type { Product } from '@/types';
+import type { Category, Product } from '@/types';
 import ImageJsonLd from '@/components/seo/ImageJsonLd';
 import { getAllGuides, getGuidesByCategory } from '@/lib/eeat/guides';
 import { GuideCard }    from '@/components/eeat';
@@ -33,8 +34,9 @@ import {
 import {
   buildProductAnswerSurface,
 } from '@/lib/retrieval';
-import { detectNamedDevice, deviceBrandName, isAccessoryProduct } from '@/lib/geo/devices';
-import { getProductInternalLinks } from '@/lib/linking';
+import { isAccessoryProduct } from '@/lib/geo/devices';
+import { getProductCatalogLinks } from '@/lib/linking';
+import { extractModels, namesModel, type DeviceModel } from '@/lib/catalog/models';
 import {
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
@@ -127,7 +129,7 @@ export async function generateMetadata({
     twitter: twitterMeta,
     alternates: {
       canonical: `https://remo.ma/${locale}/product/${slug}`,
-      languages: { fr: `/fr/product/${slug}`, ar: `/ar/product/${slug}` },
+      languages: { fr: `/fr/product/${slug}`, ar: `/ar/product/${slug}`, 'x-default': `/fr/product/${slug}` },
       // Markdown twin for AI agents (src/app/md/[locale]/[type]/[file]/route.ts)
       types: { 'text/markdown': `https://remo.ma/md/${locale}/product/${slug}.md` },
     },
@@ -146,29 +148,47 @@ export async function generateMetadata({
 // WooCommerce "related_ids" are drawn from the whole parent category, which
 // showed Huawei or Moto cases under an iPhone case. Priority instead:
 //   1. other products naming the SAME phone model ("iPhone 16e")
-//   2. the product's own category, best sellers first
-//   3. WooCommerce related products (last resort)
+//   2. the same series from the catalogue search ("Redmi Note 13 Pro" next
+//      to "Redmi Note 13")
+//   3. the product's own category, best sellers first
+//   4. WooCommerce related products (last resort)
+// Products for one model now link to each other — internal linking that
+// matches how people search ("coque redmi note 13").
 
 const SIMILAR_LIMIT = 8;
 
-async function getSimilarProducts(product: Product, deviceName?: string): Promise<Product[]> {
-  const usable = (list: Product[]) =>
-    list.filter(p => p.id !== product.id && p.status !== 'out_of_stock' && !!p.images[0]?.url);
+async function getSimilarProducts(
+  product: Product,
+  model: DeviceModel | undefined,
+): Promise<{ products: Product[]; sameModel: number }> {
+  const picked: Product[] = [];
+  const add = (list: Product[]) => {
+    for (const p of list) {
+      if (picked.length >= SIMILAR_LIMIT) return;
+      if (p.id === product.id || p.status === 'out_of_stock' || !p.images[0]?.url) continue;
+      if (!picked.some(x => x.id === p.id)) picked.push(p);
+    }
+  };
 
-  if (deviceName) {
-    const byDevice = usable(await searchProducts(deviceName, { per_page: 16 }).catch(() => [] as Product[]));
-    if (byDevice.length >= 4) return byDevice.slice(0, SIMILAR_LIMIT);
+  let sameModel = 0;
+  if (model) {
+    const found = await searchProducts(model.query, { per_page: 24 }).catch(() => [] as Product[]);
+    const exact = found.filter(p => namesModel(p.name.fr, model));
+    add(exact);
+    sameModel = picked.length;
+    add(found);
   }
 
-  if (product.categoryId) {
-    const byCategory = usable(
-      await getProductsByCategory(product.categoryId, { per_page: 16, orderby: 'popularity', order: 'desc' })
-        .catch(() => [] as Product[]),
-    );
-    if (byCategory.length >= 4) return byCategory.slice(0, SIMILAR_LIMIT);
+  if (picked.length < SIMILAR_LIMIT && product.categoryId) {
+    add(await getProductsByCategory(product.categoryId, { per_page: 16, orderby: 'popularity', order: 'desc' })
+      .catch(() => [] as Product[]));
   }
 
-  return usable(await getRelatedProducts(product.id, SIMILAR_LIMIT).catch(() => [] as Product[]));
+  if (picked.length < 4) {
+    add(await getRelatedProducts(product.id, SIMILAR_LIMIT).catch(() => [] as Product[]));
+  }
+
+  return { products: picked, sameModel };
 }
 
 // ── Page ───────────────────────────────────────────────────────────────────────
@@ -185,20 +205,25 @@ export default async function ProductPage({
   const product = await getProduct(slug);
   if (!product) notFound();
 
-  // Phone model named in the title (e.g. "iPhone 16e") — drives "similar products"
-  const titleDevice = detectNamedDevice(product.name.fr);
+  // Phone models named in the title ("iPhone 15 Plus et 14 Plus") —
+  // drive "similar products" and the structured-data device fit
+  const titleModels = extractModels(product.name.fr);
+  const titleModel  = titleModels[0];
 
-  const [similar, reviews] = await Promise.all([
-    getSimilarProducts(product, titleDevice?.nameFr),
+  const [similarResult, reviews, categories] = await Promise.all([
+    getSimilarProducts(product, titleModel),
     getProductReviews(product.id, 3),
+    getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
   ]);
+  const similar = similarResult.products;
+  // Title "Autres produits pour iPhone 16e" only when that is what we show
+  const similarModel = titleModel && similarResult.sameModel >= 2 ? titleModel : undefined;
 
   // AI Retrieval Layer — server-side, zero client cost
   const answerSurface = buildProductAnswerSurface(product, locale);
 
-  
-  // Phase 7 Internal Linking Engine — semantic contextual links
-  const internalLinks = getProductInternalLinks(product, locale);
+  // Internal links — real categories only (own, same brand, parent, delivery)
+  const internalLinks = getProductCatalogLinks(product, categories);
 
   // Related buying guides (matched by category)
   const relatedGuides = product.category
@@ -220,11 +245,11 @@ export default async function ProductPage({
     { label: name },
   ];
 
-  // Device fit — only when an accessory's title explicitly names the device
+  // Device fit — only the models an accessory's title explicitly names
   // (precision-first; brand-level inference was removed as unreliable)
-  const namedDevice = isAccessoryProduct(product.name.fr, product.category?.slug)
-    ? detectNamedDevice(product.name.fr)
-    : undefined;
+  const namedDevices = isAccessoryProduct(product.name.fr, product.category?.slug)
+    ? titleModels.slice(0, 4)
+    : [];
 
   // ItemPage — ties the URL to the Product and exposes the REAL modification
   // date from WooCommerce (honest freshness signal for AI engines)
@@ -243,7 +268,8 @@ export default async function ProductPage({
     description: isAr ? product.description.ar : product.description.fr,
     images: product.images.map(img => img.url),
     sku: product.sku,
-    brand: product.brand,
+    // Brand of the accessory itself (attribute « Marque »): Google lists it as recommended
+    brand: product.manufacturer ?? product.brand,
     price: product.price,
     originalPrice: product.originalPrice,
     availability: product.status === 'out_of_stock' ? 'OutOfStock' : 'InStock',
@@ -254,8 +280,8 @@ export default async function ProductPage({
       ? (isAr ? product.category.name.ar : product.category.name.fr)
       : undefined,
     // → isAccessoryOrSparePartFor (schema.org) — explicit title match only
-    compatibleDevices: namedDevice
-      ? [{ name: namedDevice.nameFr, brand: deviceBrandName(namedDevice) }]
+    compatibleDevices: namedDevices.length
+      ? namedDevices.map(d => ({ name: d.label, brand: d.brand }))
       : undefined,
   });
 
@@ -356,14 +382,14 @@ export default async function ProductPage({
               />
             </div>
 
-            {/* Internal links (guides, compatibility, delivery) */}
+            {/* Internal links — the product's real categories + delivery */}
             {internalLinks.length > 0 && (
               <RelatedLinksBar
                 links={internalLinks}
                 locale={locale}
                 isRTL={isAr}
                 className="mt-8 max-w-[820px]"
-                label={{ fr: 'En savoir plus', ar: 'اقرأ أيضاً' }}
+                label={{ fr: 'Voir aussi', ar: 'تصفح أيضاً' }}
               />
             )}
           </section>
@@ -375,14 +401,14 @@ export default async function ProductPage({
         <ProductGridSection
           locale={locale}
           title={
-            titleDevice
-              ? (isAr ? `منتجات أخرى لـ ${titleDevice.nameFr}` : `Autres produits pour ${titleDevice.nameFr}`)
+            similarModel
+              ? (isAr ? `منتجات أخرى لـ ${similarModel.label}` : `Autres produits pour ${similarModel.label}`)
               : (isAr ? 'قد يعجبك أيضاً' : 'Vous aimerez aussi')
           }
           products={similar}
           href={
-            titleDevice
-              ? `/${locale}/search?q=${encodeURIComponent(titleDevice.nameFr)}`
+            similarModel
+              ? `/${locale}/search?q=${encodeURIComponent(similarModel.query)}`
               : product.category ? `/${locale}/category/${product.category.slug}` : undefined
           }
           limit={8}

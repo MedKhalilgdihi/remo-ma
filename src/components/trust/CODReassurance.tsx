@@ -31,8 +31,8 @@ export default function CODReassurance({
       className={cn(
         variant === 'card' && [
           'rounded-[var(--radius-lg)]',
-          'border border-emerald-100',
-          'bg-gradient-to-br from-emerald-50/80 to-white',
+          'border border-[var(--color-surface-border)]',
+          'bg-gradient-to-br from-[var(--color-brand-soft)] to-[var(--color-bg)]',
           'p-4',
         ],
         className,

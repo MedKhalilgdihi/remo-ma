@@ -146,7 +146,7 @@ export default function ReviewsSection({ locale = 'fr' }: ReviewsSectionProps) {
           {/* Aggregate rating */}
           <div className={cn('flex-none flex flex-col items-center gap-1', isRTL && 'items-start')}>
             <div className={cn('flex items-center gap-1.5', isRTL && 'flex-row-reverse')}>
-              <span className="text-[var(--text-section-xl)] font-black tracking-tight text-[var(--color-text-primary)] leading-none tabular-nums">
+              <span className="text-[length:var(--text-section-xl)] font-black tracking-tight text-[var(--color-text-primary)] leading-none tabular-nums">
                 {RATING_AVG}
               </span>
               <div className="flex flex-col gap-0.5">

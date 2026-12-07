@@ -65,6 +65,8 @@ export interface Product {
   categoryId: string;
   category?: Category;
   brand?: string;
+  /** Maker of the accessory itself (WooCommerce attribute « Marque », e.g. Avizar) — structured data only */
+  manufacturer?: string;
   sku: string;
   stock: number;
   status: ProductStatus;

@@ -434,8 +434,8 @@ export default function FacetedFilterBar({
           <div
             className={cn('absolute top-0 bottom-0 w-8 pointer-events-none z-10', isRTL ? 'left-0' : 'right-0')}
             style={{ background: isRTL
-              ? 'linear-gradient(to right, rgba(255,255,255,0.95) 0%, transparent 100%)'
-              : 'linear-gradient(to left, rgba(255,255,255,0.95) 0%, transparent 100%)'
+              ? 'linear-gradient(to right, var(--color-bg) 0%, transparent 100%)'
+              : 'linear-gradient(to left, var(--color-bg) 0%, transparent 100%)'
             }}
             aria-hidden="true"
           />

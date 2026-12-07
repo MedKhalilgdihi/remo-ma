@@ -68,7 +68,7 @@ export default function DealsClient({ products }: { products: Product[] }) {
               {isRTL ? 'عروض محدودة' : 'Offres limitées'}
             </span>
           </div>
-          <h1 className="text-[var(--text-section-xl)] md:text-[clamp(2rem,4vw,2.5rem)] font-black tracking-tight leading-tight">
+          <h1 className="text-[length:var(--text-section-xl)] md:text-[clamp(2rem,4vw,2.5rem)] font-black tracking-tight leading-tight">
             {isRTL ? 'العروض والتخفيضات' : 'Offres & Promotions'}
           </h1>
           <p className="text-[13.5px] text-white/60 max-w-[400px]">

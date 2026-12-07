@@ -30,7 +30,7 @@ interface BrandBannersProps {
 
 const TONES = [
   { box: 'bg-[var(--color-brand-soft)]', chip: 'bg-white text-[var(--color-primary)]' },
-  { box: 'bg-[#F5F1EA]',                 chip: 'bg-white text-[var(--color-text-primary)]' },
+  { box: 'bg-[var(--color-surface-sand)]', chip: 'bg-white text-[var(--color-text-primary)]' },
 ] as const;
 
 export default function BrandBanners({
@@ -65,7 +65,9 @@ export default function BrandBanners({
               key={cat.id}
               href={`/${locale}/category/${cat.slug}`}
               className={cn(
-                'group relative flex min-h-[240px] flex-col justify-between gap-6 overflow-hidden rounded-[24px] p-6 sm:flex-row sm:items-center sm:p-8',
+                // Side by side when the banner is wide (one column on sm, two
+                // columns from xl); stacked in the narrow two-column range (md–lg)
+                'group relative flex min-h-[240px] flex-col justify-between gap-6 overflow-hidden rounded-[24px] p-6 sm:flex-row sm:items-center sm:p-8 md:flex-col md:items-start xl:flex-row xl:items-center',
                 tone.box,
               )}
             >
@@ -88,7 +90,7 @@ export default function BrandBanners({
                   <span
                     key={p.id}
                     className={cn(
-                      'relative block overflow-hidden rounded-[18px] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.10)] transition-transform duration-500',
+                      'photo-tile relative block overflow-hidden rounded-[18px] bg-white shadow-[0_8px_24px_rgba(0,0,0,0.10)] transition-transform duration-500',
                       idx === 0
                         ? 'h-[150px] w-[120px] group-hover:-translate-y-1.5'
                         : 'hidden h-[112px] w-[90px] sm:block group-hover:-translate-y-1',

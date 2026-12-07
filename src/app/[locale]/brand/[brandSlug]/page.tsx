@@ -56,7 +56,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const entity: ResolvedEntity = { type: 'brand', id: brand.id, brand };
   const meta = buildTaxonomyMetadata(entity);
-  return toNextMetadata(meta, entity, locale as 'fr' | 'ar');
+  const metadata = toNextMetadata(meta, entity, locale as 'fr' | 'ar');
+
+  // A brand with no product in the shop (Dell, HP…) is a thin page: keep it
+  // out of Google (same cached request as the page itself)
+  const products = await fetchBrandBestSellers(brand.name, 8).catch(() => []);
+  if (products.length === 0) metadata.robots = { index: false, follow: true };
+  return metadata;
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────

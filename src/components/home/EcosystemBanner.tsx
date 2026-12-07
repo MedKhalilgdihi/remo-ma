@@ -89,7 +89,7 @@ export default function EcosystemBanner({
             )}
 
             <h2
-              className="text-[var(--text-section-xl)] font-black text-white tracking-[-0.03em] leading-[1.06] mb-4"
+              className="text-[length:var(--text-section-xl)] font-black text-white tracking-[-0.03em] leading-[1.06] mb-4"
             >
               {title}
             </h2>

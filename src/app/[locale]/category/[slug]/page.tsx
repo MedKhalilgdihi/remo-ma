@@ -4,10 +4,12 @@ import Image           from 'next/image';
 import Link            from 'next/link';
 import { cn }          from '@/lib/utils';
 import {
+  getCategories,
   getCategoryBySlug,
   getProductsByCategory,
   getSubcategoriesByParent,
 } from '@/lib/woocommerce.server';
+import { getSiblingCategories } from '@/lib/linking';
 import type { WCProductsQuery } from '@/types/woocommerce';
 import type { Category }        from '@/types';
 import CategoryFiltersClient from '@/components/category/CategoryFiltersClient';
@@ -114,9 +116,10 @@ function categorySummary(name: string, count: number | undefined, range: PriceRa
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { locale, slug } = await params;
-  const isAr    = locale === 'ar';
+  const sp       = await searchParams;
+  const isAr     = locale === 'ar';
   const category = await getCategoryBySlug(slug);
 
   if (!category) return { title: isAr ? 'الفئة غير موجودة' : 'Catégorie introuvable' };
@@ -124,13 +127,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const name  = isAr ? category.name.ar : category.name.fr;
   const range = await getPriceRange(category.id);
 
+  // Each results page is its own canonical page (?page=3), so Google keeps
+  // crawling the products listed beyond page 1. Sort and filter parameters
+  // are dropped: they only reorder the same products.
+  const rawPage = Array.isArray(sp.page) ? sp.page[0] : sp.page;
+  const page    = Math.max(1, parseInt(rawPage || '1', 10) || 1);
+  const suffix  = page > 1 ? `?page=${page}` : '';
+  const pageFr  = page > 1 ? ` – Page ${page}` : '';
+  const pageAr  = page > 1 ? ` – صفحة ${page}` : '';
+
   return {
     // The root layout template appends " | Remo.ma"
-    title: isAr ? `${name} في المغرب` : `${name} au Maroc`,
+    title: isAr ? `${name} في المغرب${pageAr}` : `${name} au Maroc${pageFr}`,
     description: categorySummary(name, category.productCount, range, isAr),
     alternates: {
-      canonical: `https://remo.ma/${locale}/category/${slug}`,
-      languages: { fr: `/fr/category/${slug}`, ar: `/ar/category/${slug}` },
+      canonical: `https://remo.ma/${locale}/category/${slug}${suffix}`,
+      languages: {
+        fr:          `/fr/category/${slug}${suffix}`,
+        ar:          `/ar/category/${slug}${suffix}`,
+        'x-default': `/fr/category/${slug}${suffix}`,
+      },
     },
   };
 }
@@ -164,7 +180,7 @@ function CategoryHero({
     <section
       dir={isRTL ? 'rtl' : 'ltr'}
       aria-labelledby="category-title"
-      className="border-b border-[var(--color-surface-border)] bg-gradient-to-b from-[var(--color-surface-warm)] to-white"
+      className="border-b border-[var(--color-surface-border)] bg-gradient-to-b from-[var(--color-surface-warm)] to-[var(--color-bg)]"
     >
       <div className="container-remo pb-8 pt-5 sm:pb-10 sm:pt-6">
         {breadcrumb}
@@ -328,15 +344,40 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
     order:   wcSort.order as 'asc' | 'desc',
   };
 
-  const [subcategories, products, priceRange] = await Promise.all([
+  const [subcategories, products, priceRange, allCategories] = await Promise.all([
     getSubcategoriesByParent(category.id),
     getProductsByCategory(category.id, wcQuery),
     getPriceRange(category.id),
+    getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
   ]);
 
-  // Determine if there are more pages
-  const hasNextPage = products.length === PER_PAGE;
+  // Parent (breadcrumb) and the other categories under it ("Voir aussi dans …")
+  const parent   = category.parentId ? allCategories.find(c => c.id === category.parentId) : undefined;
+  const siblings = getSiblingCategories(category, allCategories);
+
+  // Numbered pages when the total is known (no filter applied): every page
+  // is one click from page 1, so Google reaches every product quickly.
+  const filtered   = Boolean(minPrice || maxPrice || onSale || tags.length > 0);
+  const totalPages = !filtered && category.productCount
+    ? Math.max(1, Math.ceil(category.productCount / PER_PAGE))
+    : undefined;
+  const hasNextPage = totalPages ? currentPage < totalPages : products.length === PER_PAGE;
   const hasPrevPage = currentPage > 1;
+
+  // 1 2 … 7 8 [9] 10 11 … 27 28 — all pages when there are few
+  const pageItems: (number | 'gap')[] = [];
+  if (totalPages && totalPages > 1) {
+    const shown = new Set<number>();
+    for (let p = 1; p <= totalPages; p++) {
+      if (totalPages <= 12 || p <= 2 || p > totalPages - 2 || Math.abs(p - currentPage) <= 2) shown.add(p);
+    }
+    let previous = 0;
+    for (const p of [...shown].sort((a, b) => a - b)) {
+      if (p - previous > 1) pageItems.push('gap');
+      pageItems.push(p);
+      previous = p;
+    }
+  }
 
   // Pagination keeps the active sort/filters (e.g. ?sort=bestsellers from
   // the homepage "Voir tout"); they used to be dropped on page 2.
@@ -352,8 +393,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   // ── JSON-LD schemas ───────────────────────────────────────────────────────
   const categoryUrl = `${SITE_URL}/${locale}/category/${slug}`;
 
+  const parentName = parent ? (isAr ? parent.name.ar : parent.name.fr) : undefined;
+
   const breadcrumbJsonLd = buildBreadcrumbSchema([
     { name: isAr ? 'الرئيسية' : 'Accueil', url: `${SITE_URL}/${locale}` },
+    ...(parent && parentName
+      ? [{ name: parentName, url: `${SITE_URL}/${locale}/category/${parent.slug}` }]
+      : []),
     { name: categoryName, url: categoryUrl },
   ]);
 
@@ -394,6 +440,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             isRTL={isAr}
             items={[
               { label: isAr ? 'الرئيسية' : 'Accueil', href: `/${locale}` },
+              ...(parent && parentName
+                ? [{ label: parentName, href: `/${locale}/category/${parent.slug}` }]
+                : []),
               { label: categoryName },
             ]}
           />
@@ -429,7 +478,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       {(hasPrevPage || hasNextPage) && (
         <nav
           aria-label={isAr ? 'التنقل بين الصفحات' : 'Pagination'}
-          className="container-remo py-8 flex items-center justify-center gap-3"
+          className="container-remo py-8 flex flex-wrap items-center justify-center gap-3"
           dir={isAr ? 'rtl' : 'ltr'}
         >
           {hasPrevPage && (
@@ -441,9 +490,36 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
               {isAr ? 'الصفحة السابقة' : 'Page précédente'}
             </Link>
           )}
-          <span className="text-[13px] text-[var(--color-text-muted)] tabular-nums px-3">
-            {isAr ? `صفحة ${currentPage}` : `Page ${currentPage}`}
-          </span>
+          {pageItems.length > 0 ? (
+            <ol className="flex flex-wrap items-center justify-center gap-1.5">
+              {pageItems.map((page, i) => (
+                <li key={page === 'gap' ? `gap-${i}` : page}>
+                  {page === 'gap' ? (
+                    <span className="px-1 text-[13px] text-[var(--color-text-muted)]" aria-hidden="true">…</span>
+                  ) : page === currentPage ? (
+                    <span
+                      aria-current="page"
+                      className="inline-flex h-10 min-w-[40px] items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-text-primary)] px-3 text-[13px] font-semibold tabular-nums text-[var(--color-bg)]"
+                    >
+                      {page}
+                    </span>
+                  ) : (
+                    <Link
+                      href={pageHref(page)}
+                      aria-label={isAr ? `صفحة ${page}` : `Page ${page}`}
+                      className="inline-flex h-10 min-w-[40px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-surface-border)] px-3 text-[13px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                    >
+                      {page}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <span className="text-[13px] text-[var(--color-text-muted)] tabular-nums px-3">
+              {isAr ? `صفحة ${currentPage}` : `Page ${currentPage}`}
+            </span>
+          )}
           {hasNextPage && (
             <Link
               href={pageHref(currentPage + 1)}
@@ -454,6 +530,45 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             </Link>
           )}
         </nav>
+      )}
+
+      {/* 6. SAME PARENT — "Voir aussi dans Protection": every brand category
+          links to the others (internal linking between category hubs) */}
+      {siblings.length > 0 && parent && parentName && (
+        <section
+          dir={isAr ? 'rtl' : 'ltr'}
+          aria-labelledby="related-categories"
+          className="border-t border-[var(--color-surface-border)]"
+        >
+          <div className="container-remo py-8 sm:py-10">
+            <h2 id="related-categories" className="text-[17px] font-bold text-[var(--color-text-primary)]">
+              {isAr ? `المزيد في ${parentName}` : `Voir aussi dans ${parentName}`}
+            </h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {siblings.map(sib => (
+                <li key={sib.id}>
+                  <Link
+                    href={`/${locale}/category/${sib.slug}`}
+                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--color-surface-border)] bg-white pe-2 ps-4 text-[13.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                  >
+                    {isAr ? sib.name.ar : sib.name.fr}
+                    <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[var(--color-surface-muted)] px-1.5 text-[11.5px] font-semibold tabular-nums">
+                      {sib.productCount}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link
+                  href={`/${locale}/category/${parent.slug}`}
+                  className="inline-flex h-10 items-center rounded-full px-4 text-[13.5px] font-semibold text-[var(--color-primary)] hover:underline"
+                >
+                  {isAr ? `كل ${parentName}` : `Tout ${parentName}`}
+                </Link>
+              </li>
+            </ul>
+          </div>
+        </section>
       )}
     </>
   );

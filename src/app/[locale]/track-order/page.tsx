@@ -197,7 +197,7 @@ export default function TrackOrderPage() {
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-[var(--radius-lg)] bg-[var(--color-surface-muted)] mb-4">
           <Package size={22} strokeWidth={1.8} className="text-[var(--color-text-primary)]" />
         </div>
-        <h1 className="text-[var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
+        <h1 className="text-[length:var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
           {isRTL ? 'تتبع طلبك' : 'Suivi de commande'}
         </h1>
         <p className="text-[13.5px] text-[var(--color-text-muted)] mt-1.5">

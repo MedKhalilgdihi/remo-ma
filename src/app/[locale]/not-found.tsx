@@ -49,7 +49,7 @@ export default function NotFound() {
       </p>
 
       <div className="flex flex-col gap-3 mt-2 max-w-[340px]">
-        <h1 className="text-[var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-[-0.02em]">
+        <h1 className="text-[length:var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-[-0.02em]">
           {isAr ? 'الصفحة غير موجودة' : 'Page introuvable'}
         </h1>
         <p className="text-[14px] text-[var(--color-text-muted)] leading-relaxed">

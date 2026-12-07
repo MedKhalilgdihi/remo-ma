@@ -37,6 +37,10 @@ const PHONE_BRANDS: readonly PhoneBrand[] = [
   { key: 'tecno',    fr: 'Tecno',        ar: 'تكنو',       color: '#0057B8' },
   { key: 'infinix',  fr: 'Infinix',      ar: 'إنفينكس',    color: '#2B2B2B' },
   { key: 'nothing',  fr: 'Nothing',      ar: 'نوثينغ',     color: '#2B2B2B' },
+  { key: 'sony',     fr: 'Sony',         ar: 'سوني',       color: '#1D1D1F' },
+  { key: 'nokia',    fr: 'Nokia',        ar: 'نوكيا',      color: '#124191' },
+  { key: 'asus',     fr: 'Asus',         ar: 'أسوس',       color: '#00539B' },
+  { key: 'tcl',      fr: 'TCL',          ar: 'تي سي إل',   color: '#E4002B' },
 ];
 
 const CASE_TYPES: readonly { key: string; fr: string; ar: string }[] = [

@@ -78,7 +78,7 @@ export default function RankedProductGrid({
               >
                 {isRTL ? 'الأكثر مبيعاً' : 'Classement'}
               </p>
-              <h2 className="text-[var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
+              <h2 className="text-[length:var(--text-section-lg)] font-black tracking-[-0.025em] text-[var(--color-text-primary)]">
                 {title}
               </h2>
             </div>
@@ -250,7 +250,7 @@ function RankedCard({
           </p>
         )}
 
-        <h3 className="text-[12px] sm:text-[var(--text-product-name-lg)] font-semibold text-[var(--color-text-primary)] leading-snug line-clamp-2 mb-2 flex-1">
+        <h3 className="text-[12px] sm:text-[length:var(--text-product-name-lg)] font-semibold text-[var(--color-text-primary)] leading-snug line-clamp-2 mb-2 flex-1">
           {name}
         </h3>
 

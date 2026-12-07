@@ -362,7 +362,7 @@ export default function SocialProofSection() {
             <span className="w-[5px] h-[5px] rounded-full bg-emerald-400 animate-pulse flex-none" />
             {isRTL ? 'آراء حقيقية' : 'Avis vérifiés'}
           </span>
-          <h2 className="text-[var(--text-section-xl)] font-black text-white leading-[1.08] tracking-[-0.03em] mb-4">
+          <h2 className="text-[length:var(--text-section-xl)] font-black text-white leading-[1.08] tracking-[-0.03em] mb-4">
             {isRTL
               ? <>50,000+ عميل<br /><span className="text-white/40">يثقون في رمو</span></>
               : <>50 000+ clients<br /><span className="text-white/40">nous font confiance</span></>
@@ -386,7 +386,7 @@ export default function SocialProofSection() {
               key={s.frLabel}
               className="flex flex-col items-center justify-center py-7 px-4 bg-[var(--color-surface-ink)] gap-1"
             >
-              <p className="text-[var(--text-section-xl)] font-black text-white tracking-[-0.03em] tabular-nums leading-none">
+              <p className="text-[length:var(--text-section-xl)] font-black text-white tracking-[-0.03em] tabular-nums leading-none">
                 {s.static
                   ? s.prefix
                   : <AnimatedCounter to={s.to} suffix={s.suffix} duration={2000} format={s.to >= 1000} />

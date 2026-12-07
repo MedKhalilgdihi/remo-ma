@@ -41,7 +41,7 @@ export default function PriceBlock({ locale, title, sub, products, href }: Price
           {href && (
             <Link
               href={href}
-              className="inline-flex h-11 w-fit items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-brand-soft)]"
+              className="keep-light inline-flex h-11 w-fit items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-brand-soft)]"
             >
               {isAr ? 'عرض الكل' : 'Voir tout'}
               <ArrowRight size={16} className={cn(isAr && 'rotate-180')} aria-hidden="true" />

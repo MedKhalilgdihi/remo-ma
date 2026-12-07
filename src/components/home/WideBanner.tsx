@@ -40,7 +40,7 @@ function FinderBanner({ locale, phoneCategories }: { locale: string; phoneCatego
 
   return (
     <SectionShell tier="sm" bg="white" dir={isAr ? 'rtl' : 'ltr'} label={isAr ? 'ابحث عن هاتفك' : 'Trouver la bonne coque'}>
-      <div className="relative overflow-hidden rounded-[28px] bg-[#F5F1EA] px-6 py-10 sm:px-12 sm:py-14">
+      <div className="relative overflow-hidden rounded-[28px] bg-[var(--color-surface-sand)] px-6 py-10 sm:px-12 sm:py-14">
         {/* Soft decorative circles — brand colour, very light */}
         <span className="pointer-events-none absolute -end-16 -top-16 h-56 w-56 rounded-full bg-[var(--color-brand-soft)]" aria-hidden="true" />
         <span className="pointer-events-none absolute -bottom-20 end-24 h-40 w-40 rounded-full bg-[var(--color-brand-soft)]/70" aria-hidden="true" />

@@ -224,7 +224,8 @@ export default function ProductGallery({
                     onClick={() => setActiveIndex(i)}
                     className={cn(
                       'rounded-full transition-all duration-200',
-                      i === activeIndex ? 'w-4 h-[5px] bg-[var(--color-text-primary)]' : 'w-[5px] h-[5px] bg-black/25',
+                      // On the light photo tile in both themes: always dark dots
+                      i === activeIndex ? 'w-4 h-[5px] bg-[var(--color-ink)]' : 'w-[5px] h-[5px] bg-black/25',
                     )}
                   />
                 ))}

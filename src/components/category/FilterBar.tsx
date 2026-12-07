@@ -139,7 +139,7 @@ function ActiveChip({ label, onRemove }: { label: string; onRemove: () => void }
         'h-7 px-2.5 rounded-full',
         'bg-[var(--color-surface-muted)] border border-[var(--color-surface-border)]',
         'text-[11.5px] font-medium text-[var(--color-text-primary)]',
-        'hover:bg-[#EAEAEA] transition-colors duration-150',
+        'hover:bg-[var(--color-surface-border)] transition-colors duration-150',
       )}
     >
       {label}
@@ -225,7 +225,7 @@ export default function FilterBar({ isRTL, total }: FilterBarProps) {
           {/* Scroll hint — right fade (hidden once count label is visible) */}
           <div
             className="absolute right-0 top-0 bottom-0 w-8 pointer-events-none z-10"
-            style={{ background: 'linear-gradient(to left, rgba(255,255,255,0.95) 0%, transparent 100%)' }}
+            style={{ background: 'linear-gradient(to left, var(--color-bg) 0%, transparent 100%)' }}
             aria-hidden="true"
           />
         <div className={cn(

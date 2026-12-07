@@ -29,10 +29,10 @@ export async function generateMetadata({
       : 'Coques et pochettes pour iPhone, Samsung, Xiaomi, Honor, Oppo, et accessoires de charge — livraison en 2 à 4 jours, paiement à la livraison.',
     alternates: {
       canonical: `https://remo.ma/${locale}`,
-      languages: { fr: '/fr', ar: '/ar' },
+      languages: { fr: '/fr', ar: '/ar', 'x-default': '/fr' },
     },
     openGraph: {
-      siteName: 'Remo.ma — Mobile & Tech',
+      siteName: 'Remo.ma',
       locale: locale === 'ar' ? 'ar_MA' : 'fr_MA',
     },
   };

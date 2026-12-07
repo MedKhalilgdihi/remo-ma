@@ -71,7 +71,7 @@ export default function ProductSection({
               aria-hidden="true"
             />
           )}
-          <h2 className="text-[var(--text-section-sm)] sm:text-[var(--text-section-lg)] font-black tracking-[-0.02em] text-[var(--color-text-primary)]">
+          <h2 className="text-[length:var(--text-section-sm)] sm:text-[length:var(--text-section-lg)] font-black tracking-[-0.02em] text-[var(--color-text-primary)]">
             {title}
           </h2>
         </div>

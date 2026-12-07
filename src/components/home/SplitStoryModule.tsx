@@ -108,7 +108,7 @@ export default function SplitStoryModule({
           {/* Product name as headline */}
           <h2
             className={cn(
-              'text-[var(--text-section-xl)] font-black text-white leading-[1.05] tracking-[-0.03em] mb-3',
+              'text-[length:var(--text-section-xl)] font-black text-white leading-[1.05] tracking-[-0.03em] mb-3',
               isRTL && 'text-right',
             )}
             style={{ maxWidth: '520px' }}

@@ -119,7 +119,7 @@ export default function EditorialBreak({
           {/* Headline */}
           <h2
             data-speakable="true"
-            className="text-[var(--text-section-xl)] font-black text-white tracking-[-0.03em] leading-[1.05] mb-5"
+            className="text-[length:var(--text-section-xl)] font-black text-white tracking-[-0.03em] leading-[1.05] mb-5"
           >
             {title}
           </h2>

@@ -37,7 +37,7 @@ export default function WishlistPage() {
         <div className={cn('flex items-center gap-3', isRTL && 'flex-row-reverse')}>
           <Heart size={22} strokeWidth={1.75} className="text-[var(--color-primary)]" />
           <div>
-            <h1 className="text-[var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
+            <h1 className="text-[length:var(--text-section-lg)] font-black text-[var(--color-text-primary)] tracking-tight">
               {isRTL ? 'المفضلة' : 'Mes favoris'}
             </h1>
             <p className="text-[12.5px] text-[var(--color-text-muted)] mt-0.5">

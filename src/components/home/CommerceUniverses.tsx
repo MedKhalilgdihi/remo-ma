@@ -126,7 +126,7 @@ export default function CommerceUniverses({ locale, categories, className }: Com
         'container-remo flex items-baseline gap-3 mb-5',
         isRTL && 'flex-row-reverse',
       )}>
-        <h2 className="text-[var(--text-section-sm)] font-black uppercase tracking-[0.14em] text-[var(--color-text-primary)]">
+        <h2 className="text-[length:var(--text-section-sm)] font-black uppercase tracking-[0.14em] text-[var(--color-text-primary)]">
           {isRTL ? 'اكتشف عوالمنا' : 'Nos univers'}
         </h2>
         <span className="text-[11px] text-[var(--color-text-muted)] font-medium">

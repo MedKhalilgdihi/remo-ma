@@ -27,30 +27,31 @@ const TYPE_CONFIG: Record<LinkType, {
   bgClass: string;
   textClass: string;
 }> = {
+  // Theme tokens only, so the chips follow light / dark mode
   guide: {
-    icon:      <BookOpen size={11} aria-hidden="true" />,
-    bgClass:   'bg-emerald-50 border-emerald-200',
-    textClass: 'text-emerald-800',
+    icon:      <BookOpen size={13} aria-hidden="true" />,
+    bgClass:   'bg-[var(--color-brand-soft)] border-[var(--color-surface-border)]',
+    textClass: 'text-[var(--color-brand-ink)]',
   },
   compatibility: {
-    icon:      <Smartphone size={11} aria-hidden="true" />,
-    bgClass:   'bg-blue-50 border-blue-200',
-    textClass: 'text-blue-800',
+    icon:      <Smartphone size={13} aria-hidden="true" />,
+    bgClass:   'bg-[var(--color-info-bg)] border-[var(--color-info-border)]',
+    textClass: 'text-[var(--color-info-text)]',
   },
   category: {
-    icon:      <LayoutGrid size={11} aria-hidden="true" />,
-    bgClass:   'bg-[var(--color-surface-muted)] border-[var(--color-surface-border)]',
-    textClass: 'text-[var(--color-text-muted)]',
+    icon:      <LayoutGrid size={13} aria-hidden="true" />,
+    bgClass:   'bg-[var(--color-surface)] border-[var(--color-surface-border)] hover:border-[var(--color-primary)]',
+    textClass: 'text-[var(--color-text-primary)]',
   },
   brand: {
-    icon:      <Star size={11} aria-hidden="true" />,
-    bgClass:   'bg-amber-50 border-amber-200',
-    textClass: 'text-amber-800',
+    icon:      <Star size={13} aria-hidden="true" />,
+    bgClass:   'bg-[var(--color-warning-bg)] border-[var(--color-warning-border)]',
+    textClass: 'text-[var(--color-scarcity)]',
   },
   collection: {
-    icon:      <LayoutGrid size={11} aria-hidden="true" />,
-    bgClass:   'bg-[var(--color-surface-muted)] border-[var(--color-surface-border)]',
-    textClass: 'text-[var(--color-text-muted)]',
+    icon:      <LayoutGrid size={13} aria-hidden="true" />,
+    bgClass:   'bg-[var(--color-surface)] border-[var(--color-surface-border)] hover:border-[var(--color-primary)]',
+    textClass: 'text-[var(--color-text-primary)]',
   },
 };
 
@@ -89,12 +90,8 @@ export default function RelatedLinksBar({
         </p>
       )}
 
-      <div
-        className={cn(
-          'flex flex-wrap gap-2',
-          isAr && 'justify-end',
-        )}
-      >
+      {/* dir="rtl" already starts the row on the right in Arabic */}
+      <div className="flex flex-wrap gap-2">
         {links.map((link, idx) => {
           const cfg    = TYPE_CONFIG[link.type];
           const anchor = isAr ? link.anchorAr : link.anchorFr;
@@ -105,17 +102,16 @@ export default function RelatedLinksBar({
               key={idx}
               href={href}
               className={cn(
-                'inline-flex items-center gap-1.5',
-                'px-2.5 py-1.5 rounded-lg',
-                'border text-[11.5px] font-medium leading-none',
-                'transition-all duration-150',
-                'hover:opacity-80 hover:shadow-sm',
+                'inline-flex items-center gap-2',
+                'h-9 px-3.5 rounded-full',
+                'border text-[13px] font-medium leading-none',
+                'transition-colors duration-150',
                 cfg.bgClass,
                 cfg.textClass,
               )}
             >
-              <span className="flex-none">{cfg.icon}</span>
-              <span className="truncate max-w-[180px]">{anchor}</span>
+              <span className="flex-none opacity-70">{cfg.icon}</span>
+              <span className="truncate max-w-[240px]">{anchor}</span>
             </Link>
           );
         })}

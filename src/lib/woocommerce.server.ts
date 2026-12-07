@@ -278,7 +278,9 @@ function sanitizeDescription(raw: string): string {
 function usefulAlt(alt: string | undefined, productName: string): string {
   const name  = decodeEntities(productName).trim();
   const clean = decodeEntities(alt ?? '').trim();
-  return clean.length >= 20 ? clean : name;
+  // Same rule as the WordPress catalog tool: a real phrase, not a file name
+  const isFileName = !/\s/.test(clean) || /\.(jpe?g|png|webp|gif|avif)$/i.test(clean);
+  return clean.length >= 20 && !isFileName ? clean : name;
 }
 
 export function transformProduct(p: WCProduct): Product {
@@ -319,6 +321,9 @@ export function transformProduct(p: WCProduct): Product {
     categoryId: primaryCat ? String(primaryCat.id) : '',
     category,
     brand: p.meta_data.find((m) => m.key === '_brand')?.value as string | undefined,
+    manufacturer: (p.attributes ?? [])
+      .find((a) => /^(marque|brand|fabricant)$/i.test(a.name.trim()))
+      ?.options?.[0]?.trim() || undefined,
     sku: p.sku,
     stock: p.stock_quantity ?? (p.stock_status === 'instock' ? 99 : 0),
     status: p.status === 'publish'
@@ -455,6 +460,42 @@ export async function searchProducts(
   filters: WCProductsQuery = {}
 ): Promise<Product[]> {
   return getProducts({ search: query, status: 'publish', per_page: 24, ...filters });
+}
+
+export interface ProductLink {
+  id:          string;
+  name:        string;
+  slug:        string;
+  categoryIds: string[];
+}
+
+/**
+ * Every published product as { name, slug, categories } — a light request
+ * (WordPress `_fields`), for the HTML site map. Cached one hour.
+ */
+export async function getProductLinks(options: FetchOptions = {}): Promise<ProductLink[]> {
+  type Row = { id: number; name: string; slug: string; categories?: { id: number }[] };
+  const PER_PAGE = 100;
+  const all: ProductLink[] = [];
+
+  for (let page = 1; page <= 20; page++) {
+    const batch = await wcFetch<Row[]>(
+      '/products',
+      { per_page: PER_PAGE, page, status: 'publish', orderby: 'title', order: 'asc', _fields: 'id,name,slug,categories' },
+      { revalidate: 3600, ...options },
+    );
+    for (const p of batch) {
+      if (!p.slug) continue;
+      all.push({
+        id:          String(p.id),
+        name:        decodeEntities(p.name),
+        slug:        p.slug,
+        categoryIds: (p.categories ?? []).map(c => String(c.id)),
+      });
+    }
+    if (batch.length < PER_PAGE) break;
+  }
+  return all;
 }
 
 // ── Categories ────────────────────────────────────────────────────────────────

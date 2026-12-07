@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @source "../";
 
+/* `dark:` utilities follow the .dark class on <html> (ThemeToggle), not the OS setting */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ============================================================
    REMO.MA — Global Design System v2
    Editorial premium e-commerce. Apple Store / Aesop standard.
@@ -37,6 +40,7 @@
   --color-surface-border:  #E8E6E1; /* ghost divider — warm, not clinical */
   --color-surface-hover:   #F5F3EF;
   --color-surface-product: #F4F4F2; /* product image tiles — images use mix-blend-multiply */
+  --color-surface-sand:    #F5F1EA; /* banner background (hero, finder, collections) */
 
   /* ── Text ────────────────────────────────────────────────── */
   --color-text-primary:    #0F0F0F;
@@ -188,7 +192,7 @@
   }
 
   body {
-    background-color: #FFFFFF;
+    background-color: var(--color-bg);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     font-size: 15px;
@@ -847,4 +851,151 @@ input[type="button"] {
   [style*="background: #0"] *:focus-visible {
     outline-color: #FFFFFF;
   }
+}
+
+/* ============================================================
+   DARK MODE — <html class="dark">
+   ─────────────────────────────────────────────────────────────
+   Switched by ThemeToggle (header); the choice is stored in
+   localStorage "remo-theme" and applied before paint by the inline
+   script in app/layout.tsx. Light stays the default.
+
+   1. Tokens — components read var(--color-*), re-valued here.
+   2. Tailwind neutrals (gray, neutral, zinc, stone, slate): scale
+      flipped, so text-gray-900 turns light and bg-gray-100 dark.
+   3. A few light-only utilities (bg-white…) mapped to dark surfaces.
+
+   Product photos are shot on white and drawn with mix-blend-multiply:
+   they keep a light tile (--color-surface-product, .photo-tile).
+   .keep-light keeps a white button on the emerald banners.
+   ============================================================ */
+
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --color-bg:              #0E0F10;
+  --section-bg-white:      #0E0F10;
+  --color-surface:         #161718;
+  --color-surface-warm:    #18191B;
+  --color-surface-alt:     #1A1B1D;
+  --color-surface-muted:   #222326;
+  --color-surface-border:  #2D2F32;
+  --color-surface-hover:   #1F2022;
+  --color-surface-product: #E9E9E5;
+  --color-surface-sand:    #1E1C18;
+  --color-deal-bg:         #1F1B15;
+
+  /* Text */
+  --color-text-primary:    #F2F2EF;
+  --color-text-secondary:  #CDCDC8;
+  --color-text-muted:      #A29E98;
+  --color-text-subtle:     #77736E;
+  --color-text-heading:    #F7F7F4;
+
+  /* Brand — emerald stays the only colour */
+  --color-primary:         #059669;
+  --color-primary-light:   #34D399;
+  --color-primary-dark:    #047857;
+  --color-accent:          #34D399;
+  --color-brand:           #10B981;
+  --color-brand-soft:      #0F2A22;
+  --color-brand-ink:       #6EE7B7;
+  --color-cta:             #047857;
+  --color-cta-hover:       #059669;
+
+  /* Status */
+  --color-sale:            #EF4444;
+  --color-sale-bg:         #2A1415;
+  --color-success:         #34D399;
+  --color-error:           #F87171;
+  --color-error-bg:        #2A1415;
+  --color-error-border:    rgba(248, 113, 113, 0.3);
+  --color-warning:         #E0A96D;
+  --color-warning-bg:      #241D12;
+  --color-warning-border:  #5C4718;
+  --color-info:            #7FB3D5;
+  --color-info-bg:         #101C28;
+  --color-info-border:     #1E3A5F;
+  --color-info-text:       #93C5FD;
+  --color-scarcity:        #F2C05A;
+  --color-scarcity-bg:     #241D12;
+
+  /* Shadows read on dark only when deeper */
+  --shadow-card:   0 1px 3px rgba(0,0,0,.45), 0 4px 16px rgba(0,0,0,.35);
+  --shadow-lifted: 0 6px 28px rgba(0,0,0,.55);
+  --shadow-modal:  0 16px 56px rgba(0,0,0,.65);
+  --shadow-sticky: 0 1px 0 rgba(255,255,255,.06);
+
+  /* Tailwind neutral scales, light ↔ dark */
+  --color-gray-50:  #17181A; --color-gray-100: #1D1F21; --color-gray-200: #2A2C2F;
+  --color-gray-300: #3B3E42; --color-gray-400: #6B6F75; --color-gray-500: #8E9298;
+  --color-gray-600: #A9ADB2; --color-gray-700: #C4C7CB; --color-gray-800: #DCDEE1;
+  --color-gray-900: #ECEDEF; --color-gray-950: #F6F7F8;
+
+  --color-neutral-50:  #17181A; --color-neutral-100: #1D1F21; --color-neutral-200: #2A2C2F;
+  --color-neutral-300: #3B3E42; --color-neutral-400: #6B6F75; --color-neutral-500: #8E9298;
+  --color-neutral-600: #A9ADB2; --color-neutral-700: #C4C7CB; --color-neutral-800: #DCDEE1;
+  --color-neutral-900: #ECEDEF; --color-neutral-950: #F6F7F8;
+
+  --color-zinc-50:  #17181A; --color-zinc-100: #1D1F21; --color-zinc-200: #2A2C2F;
+  --color-zinc-300: #3B3E42; --color-zinc-400: #6B6F75; --color-zinc-500: #8E9298;
+  --color-zinc-600: #A9ADB2; --color-zinc-700: #C4C7CB; --color-zinc-800: #DCDEE1;
+  --color-zinc-900: #ECEDEF; --color-zinc-950: #F6F7F8;
+
+  --color-stone-50:  #17181A; --color-stone-100: #1D1F21; --color-stone-200: #2A2C2F;
+  --color-stone-300: #3B3E42; --color-stone-400: #6B6F75; --color-stone-500: #8E9298;
+  --color-stone-600: #A9ADB2; --color-stone-700: #C4C7CB; --color-stone-800: #DCDEE1;
+  --color-stone-900: #ECEDEF; --color-stone-950: #F6F7F8;
+
+  --color-slate-50:  #17181A; --color-slate-100: #1D1F21; --color-slate-200: #2A2C2F;
+  --color-slate-300: #3B3E42; --color-slate-400: #6B6F75; --color-slate-500: #8E9298;
+  --color-slate-600: #A9ADB2; --color-slate-700: #C4C7CB; --color-slate-800: #DCDEE1;
+  --color-slate-900: #ECEDEF; --color-slate-950: #F6F7F8;
+}
+
+/* White CTA on the emerald banners keeps its light look */
+.dark .keep-light {
+  --color-primary:      #047857;
+  --color-brand-soft:   #ECFDF5;
+  --color-text-primary: #0F0F0F;
+}
+
+.dark ::-webkit-scrollbar-thumb       { background: #3A3C40; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #4A4D52; }
+
+/* Utility remaps. Same layer as Tailwind's utilities and placed after
+   them; :where() keeps the specificity of a plain class, so hover and
+   state utilities on the same element still win. */
+@layer utilities {
+  :where(.dark) .bg-white     { background-color: var(--color-surface); }
+  :where(.dark) .bg-white\/70 { background-color: rgb(22 23 24 / 0.70); }
+  :where(.dark) .bg-white\/80 { background-color: rgb(22 23 24 / 0.80); }
+  :where(.dark) .bg-white\/90 { background-color: rgb(22 23 24 / 0.90); }
+  :where(.dark) .bg-white\/95 { background-color: rgb(22 23 24 / 0.95); }
+  :where(.dark) .bg-white\/96 { background-color: rgb(22 23 24 / 0.96); }
+  :where(.dark) .bg-white\/97 { background-color: rgb(22 23 24 / 0.97); }
+  :where(.dark) .hover\:bg-white:hover     { background-color: var(--color-surface-hover); }
+  :where(.dark) .hover\:bg-white\/90:hover { background-color: rgb(31 32 34 / 0.90); }
+
+  /* Exceptions: white button on emerald, light tile behind product photos */
+  :where(.dark) :where(.keep-light).bg-white { background-color: #FFFFFF; }
+  :where(.dark) .photo-tile                  { background-color: var(--color-surface-product); }
+
+  /* "Ink" pills (bg = text colour + white text) invert with the theme */
+  :where(.dark) .bg-\[var\(--color-text-primary\)\].text-white { color: var(--color-bg); }
+  :where(.dark) .hover\:bg-\[var\(--color-text-primary\)\].hover\:text-white:hover { color: var(--color-bg); }
+  :where(.dark) .hover\:bg-\[\#1a1a1a\]:hover { background-color: var(--color-text-secondary); }
+
+  /* Faint black tints → faint white tints */
+  :where(.dark) .text-black\/35  { color: rgb(255 255 255 / 0.42); }
+  :where(.dark) .text-black\/45  { color: rgb(255 255 255 / 0.55); }
+  :where(.dark) .text-black\/55  { color: rgb(255 255 255 / 0.66); }
+  :where(.dark) .border-black\/8  { border-color: rgb(255 255 255 / 0.10); }
+  :where(.dark) .border-black\/15 { border-color: rgb(255 255 255 / 0.18); }
+  :where(.dark) .ring-black\/5    { --tw-ring-color: rgb(255 255 255 / 0.08); }
+  :where(.dark) .bg-black\/\[0\.07\] { background-color: rgb(255 255 255 / 0.08); }
+  :where(.dark) .hover\:bg-black\/\[0\.11\]:hover { background-color: rgb(255 255 255 / 0.12); }
+  :where(.dark) .ring-offset-1,
+  :where(.dark) .ring-offset-2 { --tw-ring-offset-color: var(--color-bg); }
 }

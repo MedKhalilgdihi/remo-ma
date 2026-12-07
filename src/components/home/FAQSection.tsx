@@ -42,7 +42,7 @@ function FAQItem({
   onToggle: () => void;
 }) {
   return (
-    <div className="border-b border-black/8 last:border-0">
+    <div className="border-b border-[var(--color-surface-border)] last:border-0">
       <button
         onClick={onToggle}
         className={cn(
@@ -58,7 +58,7 @@ function FAQItem({
         {/* Plus / minus icon */}
         <span
           className={cn(
-            'flex-shrink-0 w-6 h-6 rounded-full border border-black/15',
+            'flex-shrink-0 w-6 h-6 rounded-full border border-[var(--color-surface-border)]',
             'flex items-center justify-center transition-all duration-200',
             isOpen && 'bg-[var(--color-primary)] border-[var(--color-primary)]',
           )}
@@ -67,7 +67,7 @@ function FAQItem({
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
             <path
               d="M5 1v8M1 5h8"
-              stroke={isOpen ? '#fff' : 'var(--color-surface-ink)'}
+              stroke={isOpen ? '#fff' : 'var(--color-text-primary)'}
               strokeWidth="1.5"
               strokeLinecap="round"
               className={cn('transition-transform duration-200', isOpen && 'origin-center rotate-45')}
@@ -86,7 +86,7 @@ function FAQItem({
           isOpen ? 'max-h-96 pb-5' : 'max-h-0',
         )}
       >
-        <p className="text-[14.5px] text-black/55 leading-[1.75]">
+        <p className="text-[14.5px] text-[var(--color-text-secondary)] leading-[1.75]">
           {entry.answer}
         </p>
       </div>
@@ -116,15 +116,15 @@ export default function FAQSection({ locale = 'fr', className, id }: FAQSectionP
 
         {/* Header */}
         <div className={cn('mb-10', isRTL ? 'text-right' : 'text-left')}>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-black/35 mb-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--color-text-subtle)] mb-3">
             {isRTL ? 'مساعدة' : 'Aide'}
           </p>
           <h2
-            className="text-[var(--text-section-lg)] font-black text-[var(--color-text-heading)] tracking-[-0.03em] leading-[1.1]"
+            className="text-[length:var(--text-section-lg)] font-black text-[var(--color-text-heading)] tracking-[-0.03em] leading-[1.1]"
           >
             {isRTL ? 'الأسئلة الشائعة' : 'Questions fréquentes'}
           </h2>
-          <p className="text-[14px] text-black/45 mt-2">
+          <p className="text-[14px] text-[var(--color-text-muted)] mt-2">
             {isRTL
               ? 'كل ما تحتاج معرفته قبل الطلب'
               : 'Tout ce que vous devez savoir avant de commander'}
@@ -132,7 +132,7 @@ export default function FAQSection({ locale = 'fr', className, id }: FAQSectionP
         </div>
 
         {/* Accordion */}
-        <div className="divide-y divide-black/8">
+        <div className="divide-y divide-[var(--color-surface-border)]">
           {items.map((entry, i) => (
             <FAQItem
               key={i}
@@ -147,10 +147,10 @@ export default function FAQSection({ locale = 'fr', className, id }: FAQSectionP
         {/* Contact CTA — only when a real WhatsApp number is configured */}
         {whatsapp && (
         <div className={cn(
-          'mt-10 pt-8 border-t border-black/8',
+          'mt-10 pt-8 border-t border-[var(--color-surface-border)]',
           'flex flex-col sm:flex-row items-start sm:items-center gap-3',
         )}>
-          <p className="text-[13.5px] text-black/45 flex-1">
+          <p className="text-[13.5px] text-[var(--color-text-muted)] flex-1">
             {isRTL
               ? 'لم تجد إجابتك؟ راسلنا عبر واتساب.'
               : 'Vous n\'avez pas trouvé votre réponse ? Écrivez-nous sur WhatsApp.'}

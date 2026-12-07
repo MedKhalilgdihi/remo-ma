@@ -16,6 +16,7 @@ const SearchCombobox = dynamic(
 );
 import dynamic from 'next/dynamic';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
+import ThemeToggle from '@/components/layout/ThemeToggle';
 import type { Category } from '@/types';
 
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), { ssr: false });
@@ -33,7 +34,7 @@ function Logo({ locale }: { locale: string }) {
       className="flex-shrink-0 flex items-center select-none"
       aria-label="Remo.ma — Accueil"
     >
-      <span className="text-[var(--text-section-lg)] sm:text-[var(--text-section-lg)] font-black tracking-[-0.04em] leading-none text-[var(--color-text-primary)]">
+      <span className="text-[20px] sm:text-[22px] font-black tracking-[-0.04em] leading-none text-[var(--color-text-primary)]">
         remo<span className="text-[var(--color-accent)]">.ma</span>
       </span>
     </Link>
@@ -110,6 +111,8 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
 
               {/* Language: here from sm up; in the drawer on small phones */}
               <LanguageSwitcher className="hidden sm:inline-flex" />
+
+              <ThemeToggle locale={locale} />
 
               <Link
                 href={`/${locale}/cart`}
@@ -258,6 +261,12 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
                   {isRTL ? 'اللغة' : 'Langue'}
                 </span>
                 <LanguageSwitcher />
+              </div>
+              <div className="flex items-center justify-between gap-2.5 px-3 py-1">
+                <span className="text-[12.5px] text-[var(--color-text-muted)]">
+                  {isRTL ? 'المظهر' : 'Affichage'}
+                </span>
+                <ThemeToggle locale={locale} showLabel />
               </div>
             </div>
           </div>

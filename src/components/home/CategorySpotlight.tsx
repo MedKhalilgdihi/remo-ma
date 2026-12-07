@@ -124,8 +124,8 @@ function SpotlightCard({ category, index, locale, isRTL, size }: SpotlightCardPr
             className={cn(
               'block text-white leading-tight font-bold tracking-[-0.01em]',
               size === 'featured'
-                ? 'text-[var(--text-section-lg)] sm:text-[var(--text-section-xl)] lg:text-[clamp(1.75rem,2.5vw,2rem)]'
-                : 'text-[15px] sm:text-[var(--text-section-md)]',
+                ? 'text-[length:var(--text-section-lg)] sm:text-[length:var(--text-section-xl)] lg:text-[clamp(1.75rem,2.5vw,2rem)]'
+                : 'text-[15px] sm:text-[length:var(--text-section-md)]',
             )}
           >
             {name}

@@ -36,11 +36,13 @@ export function buildTaxonomyMetadata(entity: ResolvedEntity): TaxonomyMetadata 
 
     // ── Brand page ──────────────────────────────────────────────────────────
     case 'brand': {
+      // Remo.ma sells cases and accessories, not phones: titles say so.
+      // No "| Remo.ma" here — the root layout template appends it once.
       return {
-        title:          `${brand.name} au Maroc — Smartphones, Tablettes, Accessoires | ${SITE_NAME}`,
-        titleAr:        `${brand.nameAr ?? brand.name} في المغرب — هواتف وأجهزة لوحية | ${SITE_NAME}`,
-        description:    `Découvrez toute la gamme ${brand.name} au Maroc. Prix en MAD, livraison rapide, paiement à la livraison. Smartphones, tablettes, wearables ${brand.name}.`,
-        descriptionAr:  `اكتشف جميع منتجات ${brand.nameAr ?? brand.name} في المغرب. أسعار بالدرهم، توصيل سريع، دفع عند الاستلام.`,
+        title:          `Coques et accessoires ${brand.name} au Maroc`,
+        titleAr:        `أغطية وإكسسوارات ${brand.nameAr ?? brand.name} في المغرب`,
+        description:    `Coques, pochettes et accessoires pour ${brand.name} au Maroc. Prix en dirhams, livraison partout au Maroc, paiement à la livraison.`,
+        descriptionAr:  `أغطية وحافظات وإكسسوارات لهواتف ${brand.nameAr ?? brand.name} في المغرب. أسعار بالدرهم، توصيل لكل المدن، الدفع عند الاستلام.`,
         keywords:       buildBrandKeywords(brand.name),
         canonicalPath:  `/brand/${brand.slug}`,
         ogType:         'website',
@@ -51,10 +53,10 @@ export function buildTaxonomyMetadata(entity: ResolvedEntity): TaxonomyMetadata 
     case 'series': {
       const series = entity.series!;
       return {
-        title:          `${brand.name} ${series.name} — Prix Maroc, Avis | ${SITE_NAME}`,
-        titleAr:        `${brand.nameAr ?? brand.name} ${series.nameAr ?? series.name} — أسعار المغرب | ${SITE_NAME}`,
-        description:    `Comparez tous les modèles ${brand.name} ${series.name} disponibles au Maroc. Meilleurs prix en MAD, fiche technique, avis clients. Livraison Casablanca, Rabat, Marrakech.`,
-        descriptionAr:  `قارن جميع موديلات ${brand.nameAr ?? brand.name} ${series.nameAr ?? series.name} المتوفرة في المغرب. أفضل الأسعار، مواصفات، تقييمات. توصيل الدار البيضاء، الرباط.`,
+        title:          `Coques ${brand.name} ${series.name} au Maroc`,
+        titleAr:        `أغطية ${brand.nameAr ?? brand.name} ${series.nameAr ?? series.name} في المغرب`,
+        description:    `Coques et pochettes pour ${brand.name} ${series.name} disponibles au Maroc. Prix en dirhams, livraison partout au Maroc, paiement à la livraison.`,
+        descriptionAr:  `أغطية وحافظات لهواتف ${brand.nameAr ?? brand.name} ${series.nameAr ?? series.name} المتوفرة في المغرب. أسعار بالدرهم، توصيل لكل المدن، الدفع عند الاستلام.`,
         keywords:       buildSeriesKeywords(brand.name, series.name),
         canonicalPath:  `/brand/${brand.slug}/${series.slug}`,
         ogType:         'website',
@@ -66,8 +68,8 @@ export function buildTaxonomyMetadata(entity: ResolvedEntity): TaxonomyMetadata 
       const device = entity.device!;
       const series = entity.series;
       return {
-        title:          `${brand.name} ${device.name} — Prix Maroc ${device.year ?? ''} | ${SITE_NAME}`,
-        titleAr:        `${brand.nameAr ?? brand.name} ${device.nameAr ?? device.name} — سعر المغرب | ${SITE_NAME}`,
+        title:          `Coques ${brand.name} ${device.name} au Maroc`,
+        titleAr:        `أغطية ${brand.nameAr ?? brand.name} ${device.nameAr ?? device.name} في المغرب`,
         description:    buildDeviceDescription(brand.name, device.name, device.year, series?.name),
         descriptionAr:  buildDeviceDescriptionAr(
           brand.nameAr ?? brand.name,
@@ -233,7 +235,8 @@ function buildDeviceDescription(
 ): string {
   const yearStr = year ? ` (${year})` : '';
   const serStr  = series ? ` de la série ${series}` : '';
-  return `Achetez le ${brand} ${device}${yearStr}${serStr} au Maroc. Meilleur prix en MAD, livraison rapide à Casablanca, Rabat, Marrakech et partout au Maroc. Paiement à la livraison disponible.`;
+  // Cases and accessories for the phone — Remo.ma does not sell the phone itself
+  return `Coques et pochettes pour ${brand} ${device}${yearStr}${serStr} au Maroc. Prix en dirhams, livraison partout au Maroc, paiement à la livraison.`;
 }
 
 function buildDeviceDescriptionAr(
@@ -242,5 +245,5 @@ function buildDeviceDescriptionAr(
   year?: number,
 ): string {
   const yearStr = year ? ` (${year})` : '';
-  return `اشتر ${brand} ${device}${yearStr} في المغرب. أفضل سعر بالدرهم، توصيل سريع للدار البيضاء والرباط ومراكش وجميع أنحاء المغرب. الدفع عند الاستلام متاح.`;
+  return `أغطية وحافظات لهاتف ${brand} ${device}${yearStr} في المغرب. أسعار بالدرهم، توصيل لكل المدن، الدفع عند الاستلام.`;
 }

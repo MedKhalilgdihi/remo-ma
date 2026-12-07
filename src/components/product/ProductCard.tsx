@@ -406,7 +406,7 @@ export default function ProductCard({
             'absolute bottom-2.5 z-20 hidden md:flex items-center gap-[5px]',
             isRTL ? 'right-2.5' : 'left-2.5',
             'h-[28px] px-2.5 rounded-full',
-            'bg-white/90 backdrop-blur-[6px] text-[#444]',
+            'bg-white/90 backdrop-blur-[6px] text-[var(--color-text-secondary)]',
             'text-[10px] font-semibold',
             'shadow-[0_2px_8px_rgba(0,0,0,0.14)]',
             'opacity-0 translate-y-1',

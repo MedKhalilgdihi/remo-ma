@@ -119,7 +119,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const meta = buildTaxonomyMetadata(entity);
-  return toNextMetadata(meta, entity, locale as 'fr' | 'ar');
+  const metadata = toNextMetadata(meta, entity, locale as 'fr' | 'ar');
+
+  // No product for this series / phone in the shop → thin page, kept out
+  // of Google (same cached request as the page itself)
+  const { products } = await fetchProductsForEntity(entity, { perPage: 12 })
+    .catch(() => ({ products: [] as unknown[] }));
+  if (products.length === 0) metadata.robots = { index: false, follow: true };
+  return metadata;
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
