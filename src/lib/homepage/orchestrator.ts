@@ -60,6 +60,16 @@ function checkDataStatus(
     return { isRenderable: subs.length > 0, productCount: subs.length };
   }
 
+  if (section.type === 'brand-banners') {
+    // Needs two sub-categories (after the offset) that have product photos
+    const subs = (data.subcategoriesMap?.[section.categorySlug] ?? [])
+      .filter(c => (c.productCount ?? 0) > 0)
+      .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
+      .slice(section.offset ?? 0)
+      .filter(c => (data.subcategoryProducts?.[c.slug] ?? []).length > 0);
+    return { isRenderable: subs.length >= 2, productCount: subs.length };
+  }
+
   if (section.type === 'reviews') {
     return { isRenderable: true, productCount: 0 };
   }

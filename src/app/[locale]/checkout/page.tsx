@@ -232,7 +232,7 @@ function OrderSummary({
             <div className="relative w-12 h-12 rounded-[var(--radius-md)] overflow-hidden bg-[var(--color-surface-secondary)] flex-none border border-[var(--color-surface-border)]">
               {item.product.images[0] ? (
                 <Image
-              unoptimized src={item.product.images[0].url} alt={item.product.name.fr} fill quality={60} className="object-contain p-1" sizes="48px" />
+              src={item.product.images[0].url} alt={item.product.name.fr} fill quality={60} className="object-contain p-1" sizes="48px" />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-lg">🛍️</div>
               )}

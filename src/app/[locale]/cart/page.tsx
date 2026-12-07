@@ -135,7 +135,6 @@ function CartItemRow({ item, isRTL, locale, onRemove, onUpdateQty }: CartItemRow
         <div className="w-[80px] h-[80px] sm:w-[100px] sm:h-[100px] rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] overflow-hidden">
           {image ? (
             <Image
-              unoptimized
               src={image.url}
               alt={image.alt || name}
               width={100}

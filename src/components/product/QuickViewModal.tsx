@@ -134,7 +134,6 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
                   <div className="relative" style={{ aspectRatio: '1/1' }}>
                     {images.length > 0 ? (
                       <Image
-              unoptimized
                         src={images[imgIdx]?.url ?? ''}
                         alt={name}
                         fill

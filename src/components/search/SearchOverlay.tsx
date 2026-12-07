@@ -247,7 +247,7 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
                       <div className="w-12 h-12 flex-none rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] overflow-hidden border border-[var(--color-surface-border)]">
                         {p.imageUrl ? (
                           <Image
-              unoptimized src={p.imageUrl} alt={name} width={48} height={48} quality={60} className="object-contain w-full h-full p-1" />
+              src={p.imageUrl} alt={name} width={48} height={48} quality={60} className="object-contain w-full h-full p-1" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-xl">🛍️</div>
                         )}

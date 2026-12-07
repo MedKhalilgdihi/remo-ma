@@ -33,7 +33,9 @@ export type ProductSource =
   | 'featured'
   | `category:${string}`
   | `tag:${string}`
-  | `ids:${string}`;
+  | `ids:${string}`
+  /** 'under:50' → products at 50 DH or less, best sellers first */
+  | `under:${number}`;
 
 // ── Types des sections disponibles ───────────────────────────────────────────
 
@@ -189,6 +191,29 @@ export type HomepageSection =
       enabled?: boolean;
     }
   | {
+      /** Two large banners for sub-categories of `categorySlug`, with real product photos */
+      type: 'brand-banners';
+      id: string;
+      enabled?: boolean;
+      categorySlug: string;
+      /** Rank of the first sub-category shown (0 = biggest). The hero slides use 0 and 1. */
+      offset?: number;
+    }
+  | {
+      /** Coloured banner + a row of products (e.g. "Petits prix") */
+      type: 'price-block';
+      id: string;
+      enabled?: boolean;
+      titleFr: string;
+      titleAr: string;
+      subFr?: string;
+      subAr?: string;
+      source: ProductSource;
+      limit?: number;
+      /** "Voir tout" target — the locale is added automatically */
+      href?: string;
+    }
+  | {
       type: 'subcategories-strip';
       id: string;
       enabled?: boolean;
@@ -269,12 +294,29 @@ export const homepageSections: HomepageSection[] = [
     href: '/category/protection?sort=bestsellers',
   },
 
+  // 5b. Brand banners — sub-categories #3 and #4 (the hero slides show #1 and #2)
+  { id: 'brand-banners', type: 'brand-banners', categorySlug: 'protection', offset: 2 },
+
   // 6. Trust — store guarantees from lib/geo/facts.ts. Listed before
   //    "Nouveautés" so it sits between the two product grids.
   { id: 'trust-bar', type: 'trust-bar' },
 
   // 7. Promotions — only real discounts, no countdown (12 fetched → 8 shown)
   { id: 'flash-deals', type: 'flash-deals', limit: 12 },
+
+  // 7b. Petits prix — banner + products at 50 DH or less (real prices).
+  //     After the promotions so discounted items stay in "Promotions".
+  {
+    id: 'small-prices',
+    type: 'price-block',
+    titleFr: 'Petits prix',
+    titleAr: 'أسعار صغيرة',
+    subFr: 'Des coques et accessoires à 50 DH ou moins.',
+    subAr: 'أغطية وإكسسوارات بـ 50 درهماً أو أقل.',
+    source: 'under:50',
+    limit: 8,
+    href: '/category/protection?max=50',
+  },
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   //  ACTE III — DISCOVERY & FRESHNESS

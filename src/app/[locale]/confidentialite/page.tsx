@@ -1,0 +1,238 @@
+/**
+ * /[locale]/confidentialite — Privacy policy (FR / AR).
+ *
+ * Required by Google AdSense (disclosure of advertising cookies) and by the
+ * Moroccan law n° 09-08 on personal data. Contact e-mail comes from
+ * lib/geo/facts.ts (STORE_IDENTITY).
+ */
+
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { STORE_IDENTITY } from '@/lib/geo/facts';
+
+const UPDATED_FR = '7 décembre 2026';
+const UPDATED_AR = '7 دجنبر 2026';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const isAr = locale === 'ar';
+  return {
+    title: isAr ? 'سياسة الخصوصية' : 'Politique de confidentialité',
+    description: isAr
+      ? 'كيف يجمع ريمو.ما بياناتك الشخصية ويستعملها ويحميها، وملفات تعريف الارتباط والإعلانات، وحقوقك.'
+      : 'Comment Remo.ma collecte, utilise et protège vos données personnelles, les cookies et la publicité, et vos droits.',
+    alternates: {
+      canonical: `https://remo.ma/${locale}/confidentialite`,
+      languages: { fr: '/fr/confidentialite', ar: '/ar/confidentialite' },
+    },
+  };
+}
+
+interface PolicySection {
+  title: string;
+  paragraphs?: string[];
+  items?: string[];
+}
+
+function sectionsFr(email: string): PolicySection[] {
+  return [
+    {
+      title: '1. Qui sommes-nous ?',
+      paragraphs: [
+        `Remo.ma (https://remo.ma) est une boutique en ligne marocaine de coques, pochettes et accessoires pour smartphone. Pour toute question sur vos données : ${email}.`,
+        "Cette politique s'applique au site remo.ma. Elle est établie conformément à la loi n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel.",
+      ],
+    },
+    {
+      title: '2. Les données que nous collectons',
+      items: [
+        'Quand vous commandez : nom, numéro de téléphone, adresse et ville de livraison, e-mail si vous le donnez, articles commandés et montant.',
+        'Quand vous naviguez : données techniques (adresse IP, type d’appareil et de navigateur, pages consultées) et cookies (voir la section 5).',
+        'Nous ne conservons pas les données de votre carte bancaire.',
+      ],
+    },
+    {
+      title: '3. Pourquoi nous les utilisons',
+      items: [
+        'Traiter et livrer votre commande, et vous contacter à son sujet (confirmation, livraison).',
+        'Répondre à vos questions et traiter les retours.',
+        'Améliorer le site et mesurer sa fréquentation.',
+        'Afficher des publicités (voir la section 5).',
+        'Nous ne vendons pas vos données personnelles.',
+      ],
+    },
+    {
+      title: '4. Avec qui nous les partageons',
+      items: [
+        'La société de livraison : nom, téléphone et adresse, uniquement pour livrer votre colis.',
+        'Nos prestataires techniques : hébergement du site et logiciel de boutique, qui traitent les données pour notre compte.',
+        'Google : mesure d’audience et publicité (section 5).',
+        'Les autorités, lorsque la loi l’exige.',
+      ],
+    },
+    {
+      title: '5. Cookies et publicité',
+      items: [
+        'Cookies nécessaires : votre panier et votre langue sont enregistrés dans votre navigateur pour que le site fonctionne.',
+        'Mesure d’audience : nous pouvons utiliser Google Analytics pour comprendre comment le site est utilisé.',
+        'Publicité : ce site utilise Google AdSense. Google et ses partenaires utilisent des cookies pour diffuser des annonces basées sur vos visites précédentes sur ce site ou sur d’autres sites.',
+        'Vous pouvez désactiver la publicité personnalisée dans les paramètres des annonces Google (adssettings.google.com) ou sur www.aboutads.info. Plus d’informations : policies.google.com/technologies/ads.',
+        'Vous pouvez aussi bloquer ou supprimer les cookies dans les réglages de votre navigateur.',
+      ],
+    },
+    {
+      title: '6. Combien de temps nous les gardons',
+      paragraphs: [
+        'Les données d’une commande sont conservées le temps nécessaire à son traitement, au service après-vente et à nos obligations légales et comptables, puis supprimées ou rendues anonymes.',
+      ],
+    },
+    {
+      title: '7. Sécurité',
+      paragraphs: [
+        'Le site utilise une connexion chiffrée (HTTPS). L’accès aux données de commande est limité aux personnes qui en ont besoin pour traiter votre commande.',
+      ],
+    },
+    {
+      title: '8. Vos droits',
+      paragraphs: [
+        `Vous pouvez demander l’accès à vos données, leur rectification ou leur suppression, et vous opposer à leur traitement, en écrivant à ${email}. Vous pouvez aussi saisir la CNDP (Commission nationale de contrôle de la protection des données à caractère personnel, www.cndp.ma).`,
+      ],
+    },
+    {
+      title: '9. Modifications',
+      paragraphs: [
+        `Nous pouvons mettre à jour cette politique. La date de dernière mise à jour figure en haut de la page.`,
+      ],
+    },
+  ];
+}
+
+function sectionsAr(email: string): PolicySection[] {
+  return [
+    {
+      title: '1. من نحن؟',
+      paragraphs: [
+        `ريمو.ما (https://remo.ma) متجر مغربي على الإنترنت لأغطية وحافظات وإكسسوارات الهواتف الذكية. لأي سؤال حول بياناتك: ${email}.`,
+        'تنطبق هذه السياسة على موقع remo.ma، وهي معدّة طبقاً للقانون رقم 09-08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي.',
+      ],
+    },
+    {
+      title: '2. البيانات التي نجمعها',
+      items: [
+        'عند الطلب: الاسم، رقم الهاتف، عنوان ومدينة التوصيل، البريد الإلكتروني إن أدخلته، المنتجات المطلوبة والمبلغ.',
+        'عند التصفح: بيانات تقنية (عنوان IP، نوع الجهاز والمتصفح، الصفحات التي زرتها) وملفات تعريف الارتباط (انظر الفقرة 5).',
+        'لا نحتفظ ببيانات بطاقتك البنكية.',
+      ],
+    },
+    {
+      title: '3. لماذا نستعملها',
+      items: [
+        'معالجة طلبك وتوصيله، والتواصل معك بشأنه (التأكيد، التوصيل).',
+        'الإجابة عن أسئلتك ومعالجة الإرجاع.',
+        'تحسين الموقع وقياس عدد زواره.',
+        'عرض الإعلانات (انظر الفقرة 5).',
+        'لا نبيع بياناتك الشخصية.',
+      ],
+    },
+    {
+      title: '4. مع من نشاركها',
+      items: [
+        'شركة التوصيل: الاسم والهاتف والعنوان، فقط لإيصال طردك.',
+        'مزوّدونا التقنيون: استضافة الموقع وبرنامج المتجر، ويعالجون البيانات لحسابنا.',
+        'Google: قياس الزيارات والإعلانات (الفقرة 5).',
+        'السلطات، عندما يفرض القانون ذلك.',
+      ],
+    },
+    {
+      title: '5. ملفات تعريف الارتباط والإعلانات',
+      items: [
+        'ملفات ضرورية: سلتك ولغتك تُحفظان في متصفحك ليعمل الموقع.',
+        'قياس الزيارات: قد نستعمل Google Analytics لفهم طريقة استعمال الموقع.',
+        'الإعلانات: يستعمل هذا الموقع Google AdSense. تستعمل Google وشركاؤها ملفات تعريف الارتباط لعرض إعلانات مبنية على زياراتك السابقة لهذا الموقع أو لمواقع أخرى.',
+        'يمكنك إيقاف الإعلانات المخصصة من إعدادات إعلانات Google (adssettings.google.com) أو عبر www.aboutads.info. للمزيد: policies.google.com/technologies/ads.',
+        'يمكنك أيضاً منع ملفات تعريف الارتباط أو حذفها من إعدادات متصفحك.',
+      ],
+    },
+    {
+      title: '6. مدة الاحتفاظ بها',
+      paragraphs: [
+        'نحتفظ ببيانات الطلب المدة اللازمة لمعالجته ولخدمة ما بعد البيع ولالتزاماتنا القانونية والمحاسبية، ثم تُحذف أو تُجعل مجهولة الهوية.',
+      ],
+    },
+    {
+      title: '7. الأمان',
+      paragraphs: [
+        'يستعمل الموقع اتصالاً مشفّراً (HTTPS)، والوصول إلى بيانات الطلبات مقتصر على من يحتاجها لمعالجة طلبك.',
+      ],
+    },
+    {
+      title: '8. حقوقك',
+      paragraphs: [
+        `يمكنك طلب الاطلاع على بياناتك أو تصحيحها أو حذفها، والاعتراض على معالجتها، بالكتابة إلى ${email}. ويمكنك أيضاً اللجوء إلى اللجنة الوطنية لمراقبة حماية المعطيات ذات الطابع الشخصي (www.cndp.ma).`,
+      ],
+    },
+    {
+      title: '9. التعديلات',
+      paragraphs: [
+        'قد نحدّث هذه السياسة، وتاريخ آخر تحديث مذكور أعلى الصفحة.',
+      ],
+    },
+  ];
+}
+
+export default async function PrivacyPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const isAr = locale === 'ar';
+  const email = STORE_IDENTITY.email;
+  const sections = isAr ? sectionsAr(email) : sectionsFr(email);
+
+  return (
+    <div dir={isAr ? 'rtl' : 'ltr'} className="bg-white">
+      <div className="border-b border-[var(--color-surface-border)] bg-gradient-to-b from-[var(--color-surface-warm)] to-white">
+        <div className="container-remo py-10 sm:py-14">
+          <nav aria-label={isAr ? 'مسار التنقل' : "Fil d'Ariane"} className="text-[12.5px] text-[var(--color-text-muted)]">
+            <Link href={`/${locale}`} className="hover:text-[var(--color-text-primary)]">
+              {isAr ? 'الرئيسية' : 'Accueil'}
+            </Link>
+            <span className="mx-1.5 opacity-50">/</span>
+            <span className="text-[var(--color-text-primary)]">
+              {isAr ? 'سياسة الخصوصية' : 'Politique de confidentialité'}
+            </span>
+          </nav>
+          <h1 className="mt-4 text-[clamp(1.75rem,4vw,2.5rem)] font-extrabold tracking-[-0.025em] text-[var(--color-text-primary)]">
+            {isAr ? 'سياسة الخصوصية' : 'Politique de confidentialité'}
+          </h1>
+          <p className="mt-2 text-[14px] text-[var(--color-text-secondary)]">
+            {isAr ? `آخر تحديث: ${UPDATED_AR}` : `Dernière mise à jour : ${UPDATED_FR}`}
+          </p>
+        </div>
+      </div>
+
+      <div className="container-remo py-10 sm:py-14">
+        <div className="max-w-[760px] space-y-9">
+          {sections.map(section => (
+            <section key={section.title}>
+              <h2 className="text-[19px] font-bold text-[var(--color-text-primary)]">{section.title}</h2>
+              {section.paragraphs?.map(p => (
+                <p key={p} className="mt-3 text-[15px] leading-[1.8] text-[var(--color-text-secondary)]">{p}</p>
+              ))}
+              {section.items && (
+                <ul className="mt-3 list-disc space-y-2 ps-5 text-[15px] leading-[1.75] text-[var(--color-text-secondary)] marker:text-[var(--color-primary)]">
+                  {section.items.map(item => <li key={item}>{item}</li>)}
+                </ul>
+              )}
+            </section>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

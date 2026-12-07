@@ -67,12 +67,22 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
   },
 
   // -- Act II: Commerce urgency ------------------------------------------------
+  // Promotions open Act III (Dec 2026) so Act II reads: best sellers, then
+  // the brand banners — a visual break between product grids.
   'flash-deals': {
     visualType:  'commerce-action',
-    act:          2,
+    act:          3,
     paceRole:    'climax',
     weight:       90,
     minProducts:  2,
+  },
+  // Large photo banners for sub-categories — editorial break after best sellers
+  'brand-banners': {
+    visualType:  'editorial',
+    act:          2,
+    paceRole:    'breath',
+    weight:       60,
+    minProducts:  0,
   },
   // Act III (was II): opens the discovery act, so it always separates the
   // best-sellers grid (Act II) from the new-arrivals grid (Act III).
@@ -108,6 +118,14 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
   },
 
   // -- Act IV: Trust -----------------------------------------------------------
+  // "Petits prix": banner + products — its own act, after trust (Act III)
+  'price-block': {
+    visualType:  'commerce-action',
+    act:          4,
+    paceRole:    'beat',
+    weight:       70,
+    minProducts:  2,
+  },
   'social-proof': {
     visualType:  'trust',
     act:          4,
@@ -205,7 +223,8 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
 export function getProductGridAct(source: ProductSource): Act {
   if (source === 'best-sellers') return 2;
   if (source === 'on-sale')      return 2;
-  if (source === 'new-arrivals') return 3;
+  // Act V (Dec 2026): after "Petits prix" (Act IV), so two grids never touch
+  if (source === 'new-arrivals') return 5;
   if (source === 'featured')     return 5;
   return 3;
 }

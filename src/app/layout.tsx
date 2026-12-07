@@ -45,6 +45,15 @@ export const metadata: Metadata = {
   },
 };
 
+// ── Google — public identifiers (not secrets) ───────────────────────────────
+// Rendered as plain tags in <head> (not through the Metadata API): metadata
+// can be streamed into <body> for some user agents, and both Google
+// verifiers require these tags in <head>.
+/** Google Search Console ownership — "Balise HTML" method */
+const GOOGLE_SITE_VERIFICATION = 'HRIyC0fe5PWvGYi9Ak-R4LCwV0FHVyWdlkeAL1yGlLA';
+/** Google AdSense publisher (also in public/ads.txt) */
+const ADSENSE_CLIENT = 'ca-pub-4515113715860261';
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -61,6 +70,17 @@ export default function RootLayout({
   // This prevents Arabic pages from being announced as French by screen readers
   return (
     <html className={`${inter.variable} h-full`} suppressHydrationWarning>
+      <head>
+        <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
+        <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
+        {/* Google AdSense — async, does not block rendering.
+            Its domains are allowed in the CSP (src/middleware.ts). */}
+        <script
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+          crossOrigin="anonymous"
+        />
+      </head>
       {/* White page. (bg-surface-muted used to be hidden by an unlayered
           body rule; once the CSS layers were fixed it turned pages grey.) */}
       <body className="min-h-full flex flex-col bg-white">

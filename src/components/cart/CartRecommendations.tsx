@@ -98,7 +98,6 @@ function RecoProductCard({
         <div className="w-14 h-14 rounded-[var(--radius-md)] overflow-hidden bg-[var(--color-surface-warm)] border border-[var(--color-surface-border)] relative flex-none">
           {image ? (
             <Image
-              unoptimized
               src={image}
               alt={name}
               fill

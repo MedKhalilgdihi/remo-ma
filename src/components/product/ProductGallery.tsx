@@ -59,7 +59,6 @@ function Lightbox({
         onClick={e => e.stopPropagation()}
       >
         <Image
-              unoptimized
           src={image.url}
           alt={buildGalleryAltFromName(name, 0, 'fr', image.alt)}
           fill
@@ -130,7 +129,6 @@ export default function ProductGallery({
                 )}
               >
                 <Image
-              unoptimized
                   src={img.url}
                   alt={buildGalleryAltFromName(productName, i, isRTL ? 'ar' : 'fr', img.alt)}
                   fill
@@ -166,7 +164,6 @@ export default function ProductGallery({
                   className="absolute inset-0"
                 >
                   <Image
-              unoptimized
                     src={activeImage.url}
                     alt={buildGalleryAltFromName(productName, activeIndex, isRTL ? 'ar' : 'fr', activeImage.alt)}
                     fill
@@ -251,7 +248,6 @@ export default function ProductGallery({
                   )}
                 >
                   <Image
-              unoptimized
                     src={img.url}
                     alt={buildGalleryAltFromName(productName, i, isRTL ? 'ar' : 'fr', img.alt)}
                     fill

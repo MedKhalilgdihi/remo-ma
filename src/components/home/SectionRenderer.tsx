@@ -28,6 +28,8 @@ import dynamic from 'next/dynamic';
 import LiveOrdersFeedWrapper from './LiveOrdersFeedWrapper';
 import BrandsRail            from './BrandsRail';
 import ProductGridSection    from './ProductGridSection';
+import BrandBanners          from './BrandBanners';
+import PriceBlock            from './PriceBlock';
 import { withProducts, roundedCatalogSize } from '@/lib/catalog/phone-brands';
 
 /** Products shown by a grid section (more are fetched to survive de-duplication). */
@@ -92,7 +94,33 @@ export default function SectionRenderer({
         locale={locale}
         products={section.source ? (data.productsMap[section.source] ?? []) : []}
         phoneCategories={withProducts(heroParent ? (data.subcategoriesMap?.[heroParent] ?? []) : [])}
+        productsBySlug={data.subcategoryProducts ?? {}}
         catalogSize={roundedCatalogSize(data.categories)}
+        maxDiscountPct={data.maxDiscountPct ?? 0}
+      />
+    );
+  }
+
+  if (section.type === 'brand-banners') {
+    return (
+      <BrandBanners
+        locale={locale}
+        subcategories={data.subcategoriesMap?.[section.categorySlug] ?? []}
+        productsBySlug={data.subcategoryProducts ?? {}}
+        offset={section.offset}
+      />
+    );
+  }
+
+  if (section.type === 'price-block') {
+    const isAr = locale === 'ar';
+    return (
+      <PriceBlock
+        locale={locale}
+        title={isAr ? section.titleAr : section.titleFr}
+        sub={isAr ? (section.subAr ?? section.subFr) : (section.subFr ?? section.subAr)}
+        products={data.productsMap[section.source] ?? []}
+        href={section.href ? `/${locale}${section.href}` : undefined}
       />
     );
   }
@@ -356,7 +384,9 @@ export default function SectionRenderer({
         subFr={section.subFr}
         subAr={section.subAr}
         subcategories={subcategories}
+        productsBySlug={data.subcategoryProducts ?? {}}
         href={`/${locale}/category/${section.categorySlug}`}
+        id={section.id}
       />
     );
   }

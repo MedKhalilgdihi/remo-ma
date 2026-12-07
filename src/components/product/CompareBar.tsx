@@ -62,7 +62,7 @@ export default function CompareBar() {
                       <div className="w-11 h-11 rounded-[var(--radius-md)] border border-[var(--color-surface-border)] bg-[var(--color-surface-warm)] overflow-hidden flex items-center justify-center">
                         {img ? (
                           <Image
-              unoptimized src={img} alt={name} width={44} height={44} quality={60} className="object-contain p-1" />
+              src={img} alt={name} width={44} height={44} quality={60} className="object-contain p-1" />
                         ) : (
                           <span className="text-lg">📦</span>
                         )}

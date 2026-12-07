@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import SectionRenderer from '@/components/home/SectionRenderer';
 import { homepageSections } from '@/config/homepage.config';
-import { fetchHomepageData } from '@/lib/homepage.server';
+import { fetchHomepageData, type HomepageData } from '@/lib/homepage.server';
 import { orchestrateHomepage } from '@/lib/homepage/orchestrator';
 import HomepageSchemas from '@/components/seo/HomepageSchemas';
 
@@ -48,10 +48,12 @@ export default async function HomePage({
   const { locale } = await params;
 
   // Fetch all data the config needs in one parallel call
-  const data = await fetchHomepageData(homepageSections).catch(() => ({
-    categories:       [] as import('@/types').Category[],
-    productsMap:      {} as Record<string, import('@/types').Product[]>,
-    subcategoriesMap: {} as Record<string, import('@/types').Category[]>,
+  const data: HomepageData = await fetchHomepageData(homepageSections).catch(() => ({
+    categories:          [] as import('@/types').Category[],
+    productsMap:         {} as Record<string, import('@/types').Product[]>,
+    subcategoriesMap:    {} as Record<string, import('@/types').Category[]>,
+    subcategoryProducts: {} as Record<string, import('@/types').Product[]>,
+    maxDiscountPct:      0,
   }));
 
 

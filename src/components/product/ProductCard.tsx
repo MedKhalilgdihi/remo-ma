@@ -199,9 +199,13 @@ export default function ProductCard({
   }, [quickAdded, isSoldOut, addItem, product, pushToast, name, locale]);
 
   return (
+    // Card: white tile with a hairline border that lifts on hover — gives
+    // every grid a clear, "shop" structure.
     <article
       className={cn(
-        'group relative flex flex-col',
+        'group relative flex h-full flex-col rounded-[18px] border border-[var(--color-surface-border)] bg-white p-2 sm:p-2.5',
+        'transition-all duration-300 ease-out',
+        'hover:-translate-y-[2px] hover:border-transparent hover:shadow-[0_6px_16px_rgba(0,0,0,0.06),0_18px_40px_rgba(0,0,0,0.08)]',
         isSoldOut && 'opacity-55',
         className,
       )}
@@ -209,15 +213,7 @@ export default function ProductCard({
 
       {/* ── IMAGE FRAME ──────────────────────────────────────────────────── */}
       <div
-        className={cn(
-          'relative overflow-hidden rounded-[var(--radius-lg)]',
-          'border border-transparent',
-          // Premium layered hover elevation
-          'transition-all duration-300 ease-out',
-          'group-hover:border-[var(--color-surface-border)]',
-          'group-hover:shadow-[0_4px_8px_rgba(0,0,0,0.04),0_10px_28px_rgba(0,0,0,0.07),0_20px_48px_rgba(0,0,0,0.05)]',
-          'group-hover:-translate-y-[2px]',
-        )}
+        className="relative overflow-hidden rounded-[12px]"
         style={{ backgroundColor: 'var(--color-surface-product, #F4F4F2)' }}
       >
 
@@ -234,11 +230,10 @@ export default function ProductCard({
           >
             {hasImage ? (
               <Image
-                unoptimized
                 src={image1.url}
                 alt={buildProductGalleryAlt(product, 0, locale === 'ar' ? 'ar' : 'fr', image1.alt)}
                 fill
-                sizes="(max-width: 639px) 50vw, (max-width: 1023px) 33vw, 280px"
+                sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 280px"
                 quality={70}
                 className="object-contain p-3 sm:p-4 mix-blend-multiply transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                 priority={priority}
@@ -252,16 +247,6 @@ export default function ProductCard({
               />
             )}
 
-            {/* Bottom vignette on hover */}
-            <div
-              className={cn(
-                'absolute inset-x-0 bottom-0 pointer-events-none rounded-b-[18px]',
-                'h-[45%] opacity-0 group-hover:opacity-100',
-                'transition-opacity duration-[var(--duration-panel)]',
-              )}
-              style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.14) 0%, transparent 100%)' }}
-              aria-hidden="true"
-            />
           </Link>
         </div>
 
@@ -446,7 +431,7 @@ export default function ProductCard({
       {/* ── INFO AREA ─────────────────────────────────────────────────────── */}
       {/* Direction comes from the page `dir` — no items-end/row-reverse hacks
           (they pushed Arabic text to the wrong side). */}
-      <div className="mt-3 flex flex-col gap-[5px]">
+      <div className="mt-2.5 flex flex-1 flex-col gap-[5px] px-1 pb-1">
 
         {/* Rank */}
         {rank && (

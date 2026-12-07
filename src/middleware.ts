@@ -27,6 +27,22 @@ const intlMiddleware = createMiddleware({
 
 // ── Security headers (edge — applied before RSC render) ───────────────────────
 
+/**
+ * Google AdSense: script, ad requests, ad iframes, consent messages (Funding
+ * Choices on *.google.com) and invalid-traffic checks (*.adtrafficquality.google).
+ * Without these the CSP silently blocked adsbygoogle.js.
+ */
+const GOOGLE_ADS_ORIGINS = [
+  'https://pagead2.googlesyndication.com',
+  'https://*.googlesyndication.com',
+  'https://*.doubleclick.net',
+  'https://*.googleadservices.com',
+  'https://*.googletagservices.com',
+  'https://*.google.com',
+  'https://*.gstatic.com',
+  'https://*.adtrafficquality.google',
+].join(' ');
+
 const SECURITY_HEADERS: [string, string][] = [
   ['X-Content-Type-Options',    'nosniff'],
   ['X-Frame-Options',           'DENY'],
@@ -36,12 +52,13 @@ const SECURITY_HEADERS: [string, string][] = [
   ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload'],
   ['Content-Security-Policy',   [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://connect.facebook.net https://www.google-analytics.com",
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://connect.facebook.net https://www.google-analytics.com ${GOOGLE_ADS_ORIGINS}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' https: data: blob:",
     "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self' https://www.google-analytics.com https://www.facebook.com https://remo.ma https://api.remo.ma https://*.remo.ma",
-    "frame-src 'none'",
+    `connect-src 'self' https://www.google-analytics.com https://www.facebook.com https://remo.ma https://api.remo.ma https://*.remo.ma ${GOOGLE_ADS_ORIGINS}`,
+    // Ads render inside iframes from these origins (was 'none').
+    `frame-src ${GOOGLE_ADS_ORIGINS}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' https://remo.ma",

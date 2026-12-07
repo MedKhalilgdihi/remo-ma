@@ -146,7 +146,6 @@ function CategoryHero({
           {imageUrl && (
             <div className="relative hidden h-[120px] w-[120px] flex-none overflow-hidden rounded-[20px] bg-[var(--color-surface-product)] sm:block">
               <Image
-                unoptimized
                 src={imageUrl}
                 alt={name}
                 fill

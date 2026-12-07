@@ -80,7 +80,6 @@ function ProductRow({
       <div className="w-10 h-10 flex-none rounded-[var(--radius-sm)] bg-[var(--color-surface-muted)] overflow-hidden border border-[var(--color-surface-border)]">
         {product.imageUrl ? (
           <Image
-              unoptimized
             src={product.imageUrl}
             alt={name}
             width={40}

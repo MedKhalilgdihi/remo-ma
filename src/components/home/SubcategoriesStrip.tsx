@@ -7,6 +7,7 @@
  */
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowRight, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
@@ -17,7 +18,7 @@ import {
   productsAr,
 } from '@/lib/catalog/phone-brands';
 import HomeSectionHeading from './HomeSectionHeading';
-import type { Category } from '@/types';
+import type { Category, Product } from '@/types';
 
 interface SubcategoriesStripProps {
   locale:        string;
@@ -26,8 +27,12 @@ interface SubcategoriesStripProps {
   subFr?:        string;
   subAr?:        string;
   subcategories: Category[];
+  /** Real product photos per sub-category slug (tile thumbnail) */
+  productsBySlug?: Record<string, Product[]>;
   /** "Voir tout" target — the parent category page */
   href?:         string;
+  /** Anchor id (the hero button links to #shop-by-phone) */
+  id?:           string;
   className?:    string;
 }
 
@@ -38,7 +43,9 @@ export default function SubcategoriesStrip({
   subFr,
   subAr,
   subcategories,
+  productsBySlug,
   href,
+  id,
   className,
 }: SubcategoriesStripProps) {
   const isRTL = locale === 'ar';
@@ -47,11 +54,12 @@ export default function SubcategoriesStrip({
 
   return (
     <SectionShell
+      id={id}
       tier="base"
       bg="white"
       dir={isRTL ? 'rtl' : 'ltr'}
       label={isRTL ? titleAr : titleFr}
-      className={className}
+      className={cn('scroll-mt-24', className)}
     >
       <HomeSectionHeading
         title={isRTL ? titleAr : titleFr}
@@ -64,6 +72,7 @@ export default function SubcategoriesStrip({
         {items.map(cat => {
           const label = phoneCategoryLabel(cat, locale);
           const count = cat.productCount ?? 0;
+          const photo = productsBySlug?.[cat.slug]?.find(p => !!p.images[0]?.url)?.images[0];
 
           return (
             <li key={cat.id}>
@@ -76,14 +85,26 @@ export default function SubcategoriesStrip({
                   'hover:-translate-y-0.5 hover:border-[var(--color-primary)] hover:shadow-[var(--shadow-card)]',
                 )}
               >
-                {/* One brand colour for every tile (per-brand colours made the
-                    section look like a rainbow). */}
-                <span
-                  className="flex h-11 w-11 flex-none items-center justify-center rounded-full bg-[var(--color-brand-soft)] text-[var(--color-primary)]"
-                  aria-hidden="true"
-                >
-                  <Smartphone size={19} strokeWidth={1.75} />
-                </span>
+                {/* Real product photo of the category; phone icon as fallback.
+                    One brand colour for every tile (no per-brand rainbow). */}
+                {photo ? (
+                  <span className="relative h-16 w-16 flex-none overflow-hidden rounded-[14px] bg-[var(--color-surface-product)]" aria-hidden="true">
+                    <Image
+                      src={photo.url}
+                      alt=""
+                      fill
+                      sizes="64px"
+                      className="object-contain p-1.5 mix-blend-multiply transition-transform duration-300 group-hover:scale-110"
+                    />
+                  </span>
+                ) : (
+                  <span
+                    className="flex h-16 w-16 flex-none items-center justify-center rounded-[14px] bg-[var(--color-brand-soft)] text-[var(--color-primary)]"
+                    aria-hidden="true"
+                  >
+                    <Smartphone size={22} strokeWidth={1.75} />
+                  </span>
+                )}
 
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-semibold text-[var(--color-text-primary)]">

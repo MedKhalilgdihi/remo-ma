@@ -58,6 +58,19 @@ export async function resolveProductSource(
       if (!ids.length) return [];
       return await getProducts({ include: ids });
     }
+
+    // 'under:50' → real prices at or below 50 DH, best sellers first
+    if (source.startsWith('under:')) {
+      const max = parseInt(source.slice('under:'.length), 10);
+      if (!Number.isFinite(max) || max <= 0) return [];
+      return await getProducts({
+        max_price: String(max),
+        per_page:  limit,
+        status:    'publish',
+        orderby:   'popularity',
+        order:     'desc',
+      });
+    }
   } catch (err) {
     console.error(`[homepage] Failed to resolve source "${source}":`, err);
   }
@@ -101,7 +114,18 @@ export interface HomepageData {
   categories:      Category[];
   productsMap:     Record<string, Product[]>;
   subcategoriesMap: Record<string, Category[]>;
+  /**
+   * Real products of the biggest sub-categories, keyed by sub-category slug —
+   * photos for the hero slides, the "Choisissez votre téléphone" tiles and
+   * the brand banners. Banner imagery only: not de-duplicated.
+   */
+  subcategoryProducts: Record<string, Product[]>;
+  /** Biggest real discount among on-sale products (0 when none) */
+  maxDiscountPct: number;
 }
+
+/** How many sub-categories get product photos (tiles show up to 8). */
+const SHOWCASE_SUBCATEGORIES = 8;
 
 // ── Main fetch function ───────────────────────────────────────────────────────
 
@@ -121,6 +145,9 @@ export async function fetchHomepageData(
     }
     if (section.type === 'hero' && section.source?.startsWith('category:')) {
       subcategoryParentSet.add(section.source.slice('category:'.length));
+    }
+    if (section.type === 'brand-banners') {
+      subcategoryParentSet.add(section.categorySlug);
     }
   }
   const subcategoryParentSlugs = [...subcategoryParentSet];
@@ -184,6 +211,29 @@ export async function fetchHomepageData(
     }
   }
 
+  // ── Showcase photos: best sellers of the biggest sub-categories ──────────
+  // Second (small) round of requests, cached 1 h: 4 products × 8 sub-categories.
+  const showcaseCats = Object.values(subcategoriesMap)
+    .flat()
+    .filter(c => (c.productCount ?? 0) > 0)
+    .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
+    .slice(0, SHOWCASE_SUBCATEGORIES);
+
+  const showcase = await Promise.all(
+    showcaseCats.map(cat =>
+      getProductsByCategory(cat.id, { per_page: 4, orderby: 'popularity', order: 'desc' }, { revalidate: 3600 })
+        .then(products => [cat.slug, products.filter(p => !!p.images[0]?.url)] as [string, Product[]])
+        .catch(() => [cat.slug, [] as Product[]] as [string, Product[]]),
+    ),
+  );
+  const subcategoryProducts: Record<string, Product[]> = Object.fromEntries(showcase);
+
+  // Biggest real discount (before de-duplication) — for the promo banner
+  const maxDiscountPct = (productsMap['on-sale'] ?? []).reduce((max, p) => {
+    if (!p.originalPrice || p.originalPrice <= p.price) return max;
+    return Math.max(max, Math.round((1 - p.price / p.originalPrice) * 100));
+  }, 0);
+
   // ── Product deduplication ──────────────────────────────────────────────
   // Priority: sections listed first in config claim products first.
   // A product ID shown in Best Sellers will not appear in Promotions, etc.
@@ -202,5 +252,5 @@ export async function fetchHomepageData(
     productsMap[sk] = dd;
   }
 
-  return { categories, productsMap, subcategoriesMap };
+  return { categories, productsMap, subcategoriesMap, subcategoryProducts, maxDiscountPct };
 }

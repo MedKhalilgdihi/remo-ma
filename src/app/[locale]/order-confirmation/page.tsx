@@ -1,34 +1,43 @@
 'use client';
 
 /**
- * Order Confirmation Page — Remo.ma
+ * Order Confirmation ("thank you") page — Remo.ma
  *
+ * Checkout redirects here with ?id=&number=&total= (checkout/page.tsx).
  * useSearchParams() requires a Suspense boundary in Next.js 15.
- * Pattern: outer default export wraps content in <Suspense>,
- * inner component does the actual search-param reading.
+ *
+ * Every promise on this page comes from lib/geo/facts.ts (delivery days,
+ * return window, payment) — no "confirmation within 24h" or WhatsApp
+ * contact unless a real number is configured.
  */
 
 import { Suspense, useMemo } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
-  CheckCircle2, Package, Truck, Phone, MessageCircle,
-  ShoppingBag, Clock, ArrowRight,
+  CheckCircle2, Package, Truck, Phone, Banknote, ShoppingBag, ArrowRight, Share2,
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  getPublicWhatsAppNumber,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
 // ─── Loading skeleton shown while params resolve ──────────────────────────────
 
 function ConfirmationSkeleton() {
   return (
-    <div className="min-h-screen bg-[var(--color-surface-secondary)] flex items-center justify-center px-4">
+    <div className="min-h-[70vh] bg-[var(--color-surface-warm)] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg">
-        <div className="bg-white rounded-[var(--radius-xl)] border border-[var(--color-surface-border)] overflow-hidden">
-          <div className="bg-[var(--color-success)] h-[200px] animate-pulse" />
+        <div className="bg-white rounded-[24px] border border-[var(--color-surface-border)] overflow-hidden">
+          <div className="bg-[var(--color-primary)] h-[200px] animate-pulse" />
           <div className="p-8 space-y-4">
-            <div className="h-4 bg-gray-100 rounded-full animate-pulse w-3/4" />
-            <div className="h-4 bg-gray-100 rounded-full animate-pulse w-1/2" />
-            <div className="h-4 bg-gray-100 rounded-full animate-pulse w-2/3" />
+            <div className="h-4 bg-[var(--color-surface-muted)] rounded-full animate-pulse w-3/4" />
+            <div className="h-4 bg-[var(--color-surface-muted)] rounded-full animate-pulse w-1/2" />
+            <div className="h-4 bg-[var(--color-surface-muted)] rounded-full animate-pulse w-2/3" />
           </div>
         </div>
       </div>
@@ -46,148 +55,143 @@ function OrderConfirmationContent() {
 
   const orderNumber = searchParams.get('number') ?? '';
   const orderId     = searchParams.get('id')     ?? '';
-  const totalStr    = searchParams.get('total')  ?? '0';
-  const total       = parseFloat(totalStr) || 0;
+  const total       = parseFloat(searchParams.get('total') ?? '0') || 0;
+  const reference   = orderNumber || orderId;
+  const whatsapp    = getPublicWhatsAppNumber();
+  const t           = DELIVERY_DAYS_TYPICAL;
 
-  const hasOrderRef = !!(orderId || orderNumber);
-
-  const whatsAppMsg = useMemo(() => {
+  // Share with friends (generic WhatsApp share sheet — no store number needed)
+  const shareUrl = useMemo(() => {
     const msg = isRTL
-      ? `🛍️ لقد طلبت من Remo.ma!\nطلبية رقم ${orderNumber || orderId} — ${formatPrice(total)}\nwww.remo.ma`
-      : `🛍️ Je viens de commander sur Remo.ma!\nCommande N° ${orderNumber || orderId} — ${formatPrice(total)}\nwww.remo.ma`;
+      ? `طلبت للتو من Remo.ma — أغطية وإكسسوارات الهواتف مع الدفع عند الاستلام: https://remo.ma/ar`
+      : `Je viens de commander sur Remo.ma — coques et accessoires, paiement à la livraison : https://remo.ma/fr`;
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  }, [orderNumber, orderId, total, isRTL]);
+  }, [isRTL]);
+
+  const steps = [
+    { Icon: CheckCircle2, label: isRTL ? 'تم استلام طلبك' : 'Commande reçue', done: true },
+    { Icon: Phone,        label: isRTL ? 'تأكيد الطلب معك' : 'Confirmation de votre commande', done: false },
+    { Icon: Package,      label: isRTL ? 'التحضير والتغليف' : 'Préparation et emballage', done: false },
+    {
+      Icon: Truck,
+      label: isRTL
+        ? `التوصيل خلال ${t.min} إلى ${t.max} أيام عمل`
+        : `Livraison en ${t.min} à ${t.max} jours ouvrés`,
+      done: false,
+    },
+  ];
 
   return (
-    <div dir={isRTL ? 'rtl' : 'ltr'} className="min-h-screen bg-[var(--color-surface-secondary)] flex items-center justify-center px-4 py-12">
+    <div dir={isRTL ? 'rtl' : 'ltr'} className="min-h-[70vh] bg-[var(--color-surface-warm)] flex items-center justify-center px-4 py-10 sm:py-14">
       <div className="w-full max-w-lg">
 
-        {/* ── Success card ── */}
-        <div className="bg-white rounded-[var(--radius-xl)] border border-[var(--color-surface-border)] overflow-hidden shadow-sm">
+        <div className="bg-white rounded-[24px] border border-[var(--color-surface-border)] overflow-hidden shadow-[var(--shadow-card)]">
 
-          {/* Green top bar */}
-          <div className="bg-[var(--color-success)] px-8 py-10 text-center">
-            <div className="w-[72px] h-[72px] rounded-full bg-white/20 flex items-center justify-center mx-auto mb-5">
-              <CheckCircle2 size={38} strokeWidth={2} className="text-white" />
+          {/* Brand header */}
+          <div className="bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] px-8 py-10 text-center">
+            <div className="w-[72px] h-[72px] rounded-full bg-white/15 flex items-center justify-center mx-auto mb-5">
+              <CheckCircle2 size={38} strokeWidth={2} className="text-white" aria-hidden="true" />
             </div>
-            <h1 className="text-[var(--text-section-lg)] font-black text-white tracking-tight">
-              {isRTL ? 'تم تأكيد طلبك! 🎉' : 'Commande confirmée ! 🎉'}
+            <h1 className="text-[26px] font-extrabold text-white tracking-tight">
+              {isRTL ? 'شكراً، تم تسجيل طلبك' : 'Merci, votre commande est enregistrée'}
             </h1>
-            <p className="text-white/80 text-[13.5px] mt-2 leading-relaxed">
+            <p className="text-white/85 text-[14.5px] mt-2 leading-relaxed">
               {isRTL
-                ? 'شكراً لثقتك بنا — سيتصل بك فريقنا قريباً'
-                : 'Merci pour votre confiance — notre équipe vous contacte bientôt'}
+                ? 'سنتصل بك لتأكيد الطلب قبل الشحن.'
+                : 'Nous vous contactons pour confirmer la commande avant l’expédition.'}
             </p>
           </div>
 
-          <div className="px-6 sm:px-8 py-6 space-y-4">
+          <div className="px-6 sm:px-8 py-6 space-y-3">
 
-            {/* Order reference */}
-            {hasOrderRef && (
-              <div className="flex items-center justify-between py-3.5 px-4 bg-[var(--color-surface-secondary)] rounded-[var(--radius-card)]">
-                <div className="flex items-center gap-2.5">
-                  <Package size={15} strokeWidth={1.75} className="text-[var(--color-text-muted)]" />
-                  <span className="text-[12.5px] text-[var(--color-text-muted)]">
-                    {isRTL ? 'رقم الطلبية' : 'N° de commande'}
-                  </span>
-                </div>
-                <span className="text-[15px] font-black text-[var(--color-text-primary)] font-mono">
-                  #{orderNumber || orderId}
+            {reference && (
+              <div className="flex items-center justify-between py-3.5 px-4 bg-[var(--color-surface-warm)] rounded-[14px]">
+                <span className="flex items-center gap-2.5 text-[13px] text-[var(--color-text-secondary)]">
+                  <Package size={16} strokeWidth={1.75} aria-hidden="true" />
+                  {isRTL ? 'رقم الطلب' : 'N° de commande'}
                 </span>
+                <span className="text-[16px] font-bold text-[var(--color-text-primary)] tabular-nums">#{reference}</span>
               </div>
             )}
 
-            {/* Total */}
             {total > 0 && (
-              <div className="flex items-center justify-between py-3.5 px-4 bg-[var(--color-surface-secondary)] rounded-[var(--radius-card)]">
-                <span className="text-[12.5px] text-[var(--color-text-muted)]">
+              <div className="flex items-center justify-between py-3.5 px-4 bg-[var(--color-surface-warm)] rounded-[14px]">
+                <span className="text-[13px] text-[var(--color-text-secondary)]">
                   {isRTL ? 'المبلغ الإجمالي' : 'Montant total'}
                 </span>
-                <span className="text-[17px] font-black text-[var(--color-text-primary)]">
-                  {formatPrice(total)}
-                </span>
+                <span className="text-[18px] font-bold text-[var(--color-text-primary)] tabular-nums">{formatPrice(total)}</span>
               </div>
             )}
 
-            {/* COD reminder */}
-            <div className="flex items-start gap-3 bg-[var(--color-warning-bg)] border border-[var(--color-warning-border)] rounded-[var(--radius-card)] p-4">
-              <Clock size={15} strokeWidth={1.75} className="text-[var(--color-scarcity)] flex-none mt-0.5" />
-              <p className="text-[12.5px] text-[var(--color-scarcity)] leading-relaxed">
+            <div className="flex items-start gap-3 rounded-[14px] bg-[var(--color-brand-soft)] p-4">
+              <Banknote size={18} strokeWidth={1.75} className="text-[var(--color-primary)] flex-none mt-0.5" aria-hidden="true" />
+              <p className="text-[13.5px] text-[var(--color-brand-ink)] leading-relaxed">
                 {isRTL
-                  ? '💵 الدفع عند الاستلام — لا حاجة لأي دفع مسبق'
-                  : '💵 Paiement à la livraison — aucun pré-paiement requis'}
+                  ? `الدفع عند الاستلام، دون أي دفع مسبق. إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+                  : `Paiement à la livraison, sans avance. Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`}
               </p>
             </div>
 
-            {/* What happens next */}
-            <div className="border border-[var(--color-surface-border)] rounded-[var(--radius-card)] overflow-hidden">
-              <div className="px-4 py-3 border-b border-[var(--color-surface-border)] bg-[var(--color-surface-secondary)]">
-                <p className="text-[12px] font-bold uppercase tracking-[0.06em] text-[var(--color-text-muted)]">
-                  {isRTL ? 'الخطوات القادمة' : 'Prochaines étapes'}
-                </p>
-              </div>
-              <div className="divide-y divide-[var(--color-surface-border)]">
-                {[
-                  { Icon: CheckCircle2, color: 'var(--color-success)', labelFr: 'Commande reçue', labelAr: 'تم استلام الطلبية', done: true },
-                  { Icon: Phone,        color: 'var(--color-secondary-light)', labelFr: 'Confirmation sous 24h', labelAr: 'تأكيد خلال 24 ساعة', done: false },
-                  { Icon: Package,      color: 'var(--color-secondary-dark)', labelFr: 'Préparation & emballage', labelAr: 'التحضير والتغليف', done: false },
-                  { Icon: Truck,        color: 'var(--color-gold)', labelFr: 'Livraison 2–5 jours', labelAr: 'التوصيل خلال 2-5 أيام', done: false },
-                ].map(({ Icon, color, labelFr, labelAr, done }) => (
-                  <div key={labelFr} className={cn('flex items-center gap-3 px-4 py-3', done && 'bg-[var(--color-success)]/5')}>
-                    <Icon size={15} strokeWidth={done ? 2.5 : 1.75} style={{ color, flexShrink: 0 }} />
-                    <span className={cn('text-[13px]', done ? 'font-bold text-[var(--color-success)]' : 'text-[var(--color-text-muted)]')}>
-                      {isRTL ? labelAr : labelFr}
-                    </span>
-                    {done && <span className="ml-auto text-[10px] font-bold text-[var(--color-success)] uppercase tracking-wide">✓</span>}
-                  </div>
-                ))}
-              </div>
-            </div>
-
+            {/* Next steps */}
+            <ol className="rounded-[14px] border border-[var(--color-surface-border)] divide-y divide-[var(--color-surface-border)]">
+              {steps.map(({ Icon, label, done }) => (
+                <li key={label} className={cn('flex items-center gap-3 px-4 py-3', done && 'bg-[var(--color-brand-soft)]/60')}>
+                  <Icon
+                    size={16}
+                    strokeWidth={done ? 2.25 : 1.75}
+                    className={cn('flex-none', done ? 'text-[var(--color-primary)]' : 'text-[var(--color-text-muted)]')}
+                    aria-hidden="true"
+                  />
+                  <span className={cn('text-[13.5px]', done ? 'font-semibold text-[var(--color-primary)]' : 'text-[var(--color-text-secondary)]')}>
+                    {label}
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
 
           {/* Actions */}
-          <div className="px-6 sm:px-8 pb-8 space-y-3">
-
-            {/* WhatsApp share — Morocco-specific, high engagement */}
-            <a
-              href={whatsAppMsg}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-center gap-2.5 h-[50px] rounded-[var(--radius-card)] bg-[var(--color-whatsapp)] text-white text-[13.5px] font-bold hover:bg-[var(--color-whatsapp-dark)] transition-colors"
-            >
-              <MessageCircle size={16} strokeWidth={2} />
-              {isRTL ? 'شارك عبر واتساب' : 'Partager sur WhatsApp'}
-            </a>
-
+          <div className="px-6 sm:px-8 pb-8 space-y-2.5">
             <Link
               href={`/${locale}`}
-              className="w-full flex items-center justify-center gap-2.5 h-[50px] rounded-[var(--radius-card)] bg-[var(--color-text-primary)] text-white text-[13.5px] font-bold hover:opacity-90 transition-opacity"
+              className="w-full flex items-center justify-center gap-2 h-[50px] rounded-[14px] bg-[var(--color-cta)] text-white text-[14.5px] font-semibold hover:bg-[var(--color-cta-hover)] transition-colors"
             >
-              <ShoppingBag size={16} strokeWidth={2} />
+              <ShoppingBag size={17} strokeWidth={2} aria-hidden="true" />
               {isRTL ? 'مواصلة التسوق' : 'Continuer mes achats'}
             </Link>
 
             <Link
               href={`/${locale}/track-order`}
-              className={cn(
-                'w-full flex items-center justify-center gap-2 h-[44px] rounded-[var(--radius-card)]',
-                'border border-[var(--color-surface-border)] text-[var(--color-text-muted)]',
-                'text-[12.5px] font-medium hover:bg-[var(--color-surface-secondary)] transition-colors',
-              )}
+              className="w-full flex items-center justify-center gap-2 h-[46px] rounded-[14px] border border-[var(--color-surface-border)] text-[var(--color-text-primary)] text-[14px] font-medium hover:bg-[var(--color-surface-warm)] transition-colors"
             >
-              {isRTL ? 'تتبع طلبيتي' : 'Suivre ma commande'}
-              <ArrowRight size={13} strokeWidth={2} className={isRTL ? 'rotate-180' : ''} />
+              {isRTL ? 'تتبع طلبي' : 'Suivre ma commande'}
+              <ArrowRight size={15} strokeWidth={2} className={isRTL ? 'rotate-180' : ''} aria-hidden="true" />
             </Link>
+
+            <a
+              href={shareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 h-[44px] rounded-[14px] text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors"
+            >
+              <Share2 size={15} strokeWidth={1.75} aria-hidden="true" />
+              {isRTL ? 'شارك ريمو.ما مع أصدقائك' : 'Recommander Remo.ma à un ami'}
+            </a>
           </div>
         </div>
 
-        <p className="text-center text-[11.5px] text-[var(--color-text-subtle)] mt-5">
-          {isRTL
-            ? 'هل لديك سؤال؟ تواصل معنا عبر واتساب'
-            : 'Une question ? Contactez-nous via WhatsApp'}
+        <p className="text-center text-[12.5px] text-[var(--color-text-muted)] mt-5">
+          {isRTL ? 'سؤال حول طلبك؟ ' : 'Une question sur votre commande ? '}
+          {whatsapp ? (
+            <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-[var(--color-primary)] hover:underline">
+              WhatsApp
+            </a>
+          ) : (
+            <a href="mailto:contact@remo.ma" className="font-semibold text-[var(--color-primary)] hover:underline">
+              contact@remo.ma
+            </a>
+          )}
         </p>
-
       </div>
     </div>
   );

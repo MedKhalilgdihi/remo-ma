@@ -134,7 +134,6 @@ export function CollectionStrip({
                 <div className="relative aspect-[3/4] rounded-[var(--radius-md)] overflow-hidden bg-white">
                   {image ? (
                     <Image
-              unoptimized
                       src={image}
                       alt={name}
                       fill
