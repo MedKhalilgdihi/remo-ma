@@ -198,11 +198,9 @@ export function buildComparisonArticleSchema(
  * structured-data spam policy and get repeated by LLMs as facts.
  */
 export function buildEnhancedOrganizationSchema(locale: string) {
-  return {
-    ...buildOrganizationSchema(locale),
-    // Editorial standards — the section exists on /a-propos (#editorial)
-    publishingPrinciples: `${SITE_URL}/${locale}/a-propos#editorial`,
-  };
+  // publishingPrinciples removed Dec 2026: it pointed to an "editorial
+  // charter" on /a-propos that the owner never wrote (section deleted).
+  return buildOrganizationSchema(locale);
 }
 
 // ── ItemList Schema for guide index page ─────────────────────────────────────
@@ -243,8 +241,8 @@ export function buildAboutPageSchema(locale: string) {
     '@id':        `${url}#webpage`,
     name:         isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma',
     description:  isAr
-      ? 'تعرف على فريق Remo.ma — خبراء مغاربة في التكنولوجيا والتجارة الإلكترونية'
-      : "Découvrez l'équipe Remo.ma — experts marocains en tech et e-commerce",
+      ? 'ريمو.ما متجر مغربي على الإنترنت لأغطية وإكسسوارات الهواتف والأجهزة اللوحية، مع التوصيل إلى جميع أنحاء المغرب والدفع عند الاستلام.'
+      : 'Remo.ma, boutique en ligne marocaine de coques et accessoires pour téléphones et tablettes, livrés partout au Maroc avec paiement à la livraison.',
     url,
     inLanguage:   isAr ? 'ar-MA' : 'fr-MA',
     isPartOf: {
@@ -259,7 +257,7 @@ export function buildAboutPageSchema(locale: string) {
     // Speakable for AI/voice search
     speakable: {
       '@type':         'SpeakableSpecification',
-      cssSelector:     ['h1', '.about-intro', '.expert-title'],
+      cssSelector:     ['h1', '.about-intro'],
     },
   };
 }

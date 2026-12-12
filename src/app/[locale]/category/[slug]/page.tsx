@@ -140,6 +140,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     // The root layout template appends " | Remo.ma"
     title: isAr ? `${name} في المغرب${pageAr}` : `${name} au Maroc${pageFr}`,
     description: categorySummary(name, category.productCount, range, isAr),
+    // An empty category ("Aucun produit") is a thin page: keep it out of
+    // Google until it holds products again (WC counts include sub-categories,
+    // and the sitemap already leaves empty categories out).
+    ...(category.productCount === 0 ? { robots: { index: false, follow: true } } : {}),
     alternates: {
       canonical: `https://remo.ma/${locale}/category/${slug}${suffix}`,
       languages: {

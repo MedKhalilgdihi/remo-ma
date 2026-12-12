@@ -47,7 +47,7 @@
     "hero": {
       "badge": "Livraison rapide au Maroc",
       "title": "Tout ce dont vous avez besoin,\nlivré chez vous",
-      "subtitle": "Des milliers de produits de qualité, livrés rapidement partout au Maroc",
+      "subtitle": "Coques et accessoires pour téléphones, livrés partout au Maroc",
       "cta": "Découvrir",
       "ctaSecondary": "Voir les offres"
     },
@@ -57,14 +57,14 @@
     "bestSellers": "Meilleures ventes",
     "whyRemo": "Pourquoi Remo.ma ?",
     "trust": {
-      "delivery": "Livraison rapide",
-      "deliveryDesc": "Partout au Maroc en 2-4 jours",
-      "payment": "Paiement sécurisé",
-      "paymentDesc": "Carte bancaire ou paiement à la livraison",
-      "quality": "Qualité garantie",
-      "qualityDesc": "Tous nos produits sont vérifiés",
+      "delivery": "Livraison partout au Maroc",
+      "deliveryDesc": "Partout au Maroc en 1 à 5 jours en moyenne",
+      "payment": "Paiement à la livraison",
+      "paymentDesc": "Payez en espèces à la réception",
+      "quality": "Compatibilité indiquée",
+      "qualityDesc": "Le modèle compatible est indiqué sur chaque fiche",
       "support": "Support client",
-      "supportDesc": "Disponible 6j/7 pour vous aider"
+      "supportDesc": "Écrivez-nous à contact@remo.ma"
     }
   },
   "product": {
@@ -83,8 +83,8 @@
     "brand": "Marque",
     "discount": "de réduction",
     "originalPrice": "Prix initial",
-    "shippingInfo": "Livraison estimée : 2-4 jours ouvrés",
-    "returnPolicy": "Retour gratuit sous 30 jours",
+    "shippingInfo": "Livraison en 1 à 5 jours en moyenne",
+    "returnPolicy": "Retour gratuit sous 7 jours",
     "addedToCart": "Ajouté au panier !",
     "viewCart": "Voir le panier"
   },
@@ -125,9 +125,7 @@
     "payment": {
       "title": "Mode de paiement",
       "cod": "Paiement à la livraison",
-      "codDesc": "Payez en espèces à la réception",
-      "card": "Carte bancaire",
-      "cardDesc": "Paiement sécurisé en ligne"
+      "codDesc": "Payez en espèces à la réception"
     },
     "placeOrder": "Confirmer la commande",
     "orderPlaced": "Commande confirmée !",

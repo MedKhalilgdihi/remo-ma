@@ -25,7 +25,8 @@ export const whatsappConfig = {
 
 /** Business-day windows per region. Extend with any WooCommerce shipping zone. */
 export const deliveryConfig = {
-  freeShipping: true,
+  /** Checkout charges shipping on every order (lib/geo/facts.ts). */
+  freeShipping: false,
   /** Min order for free shipping (MAD). 0 = always free. */
   freeThreshold: 0,
   zones: {
@@ -150,10 +151,10 @@ export const trustBadges: TrustBadge[] = [
   {
     id:      'secure',
     icon:    'shield',
-    labelFr: 'Paiement sécurisé',
-    labelAr: 'دفع آمن',
-    subFr:   'Transactions 100% protégées',
-    subAr:   'معاملات محمية 100٪',
+    labelFr: 'Site sécurisé',
+    labelAr: 'موقع آمن',
+    subFr:   'Connexion chiffrée (HTTPS)',
+    subAr:   'اتصال مشفر (HTTPS)',
   },
   {
     id:      'returns',

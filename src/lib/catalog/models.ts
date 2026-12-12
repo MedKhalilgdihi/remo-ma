@@ -70,10 +70,10 @@ const FAMILIES: readonly Family[] = [
   { brand: 'HTC',       series: 'HTC',       head: 'htc',                                  core: String.raw`u\d{2}|desire\s*\d{2}` },
 ];
 
-/** Words after the code that make it another phone ("Pro", "Ultra", "2019"…) */
+/** Words after the code that make it another phone ("Pro", "Ultra", "XL", "III", "Core", "2019"…) */
 // Whole words only: "Galaxy A35 Protection" must not read as "A35 Pro".
 const SUFFIX = new RegExp(
-  String.raw`^(?:\s+(?:pro\s+max|pro\s+plus|pro|max|plus|ultra|lite|mini|neo|power|fe|se|edge|play|prime|fusion|smart|compact|active|viii|vii|vi|iv|v|ix|gen\s*\d|20\d\d|[45]g)(?![a-z0-9]))*`,
+  String.raw`^(?:\s+(?:pro\s+max|pro\s+plus|pro|max|plus|ultra|lite\s+(?:5g\s+)?ne|lite\s+e|lite|mini|neo|power|fe|se|edge|play|prime|fusion|smart|compact|active|core|gt|xl|xe|fs|f|nxtpaper|viii|vii|vi|iv|iii|ii|v|ix|gen\s*\d|20\d\d|\d{1,2}[.,]\d|[45]g)(?![a-z0-9]))*`,
   'i',
 );
 /** Bare model code used after "et" / "," ("Note 14 Pro et 14 Pro Plus") */
@@ -98,7 +98,7 @@ function normalize(name: string): string {
 }
 
 function pretty(family: Family, word: string): string {
-  if (/^(se|fe|xr|xs|ii|iii|iv|vi|vii|viii|ix|gt|ce|cmf|rog)$/.test(word)) return word.toUpperCase();
+  if (/^(se|fe|xr|xs|xl|xe|fs|ne|ii|iii|iv|vi|vii|viii|ix|gt|ce|cmf|rog)$/.test(word)) return word.toUpperCase();
   if (/^[a-z]{1,2}\d/.test(word)) return word.toUpperCase();                       // a06 → A06
   if (/^\d+[a-z]+$/.test(word)) {
     // iPhone 16e, Pixel 9a, Phone 2a keep their lower case; 14t → 14T

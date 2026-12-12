@@ -31,8 +31,8 @@ export interface CheckoutFormData {
   city: string;
   region: string;
   postalCode?: string;
-  // Payment
-  paymentMethod: 'cod' | 'card';
+  // Payment: cash on delivery is the only method (owner, 2026-12-12)
+  paymentMethod: 'cod';
   // Order
   notes?: string;
   couponCode?: string;
@@ -86,11 +86,11 @@ async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; nu
   const firstName   = nameParts[0] ?? '';
   const lastName    = nameParts.slice(1).join(' ') || '-';
 
-  // Payment method mapping
-  const paymentId    = formData.paymentMethod === 'cod' ? 'cod' : 'cheque';
-  const paymentTitle = formData.paymentMethod === 'cod'
-    ? 'Paiement à la livraison'
-    : 'Carte bancaire';
+  // Payment: always cash on delivery. Card payment is not offered, so even a
+  // legacy 'card' value from a checkout page opened before the update is
+  // recorded as COD (the order is paid in cash at delivery either way).
+  const paymentId    = 'cod';
+  const paymentTitle = 'Paiement à la livraison';
 
   // Build line items — WC identifies products by their numeric id
   const lineItems = items.map(item => ({
@@ -168,6 +168,7 @@ function validatePayload(body: unknown): body is CheckoutPayload {
     }
   }
 
+  // 'card' is still accepted from checkout pages loaded before COD-only, and recorded as COD.
   if (!['cod', 'card'].includes(fd.paymentMethod as string)) return false;
   if (!Array.isArray(b.items) || (b.items as unknown[]).length === 0)      return false;
   if (typeof b.total !== 'number' || b.total <= 0)                         return false;

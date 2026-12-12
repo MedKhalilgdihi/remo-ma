@@ -50,6 +50,20 @@ const CASE_TYPES: readonly { key: string; fr: string; ar: string }[] = [
   { key: 'verre',    fr: 'Verres trempés', ar: 'زجاج حماية' },
 ];
 
+/**
+ * Arabic name composed from a brand category slug: "coques-samsung" →
+ * "أغطية سامسونج". Null when the slug names no known phone brand.
+ * Used by transformCategory (lib/catalog/category-copy.ts) so every
+ * component gets an Arabic `name.ar`.
+ */
+export function arabicCategoryName(slug: string): string | null {
+  const s     = slug.toLowerCase();
+  const brand = PHONE_BRANDS.find(b => s.includes(b.key));
+  if (!brand) return null;
+  const kind  = CASE_TYPES.find(t => s.includes(t.key));
+  return `${kind ? kind.ar : 'إكسسوارات'} ${brand.ar}`;
+}
+
 export interface PhoneCategoryLabel {
   /** "iPhone", "سامسونج" — falls back to the category name */
   brand: string;

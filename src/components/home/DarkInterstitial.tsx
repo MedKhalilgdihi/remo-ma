@@ -10,6 +10,7 @@
  */
 
 import { cn } from '@/lib/utils';
+import { DELIVERY_DAYS_TYPICAL, SHIPPING_FEE_MIN, SHIPPING_FEE_MAX, RETURN_WINDOW_DAYS } from '@/lib/geo/facts';
 
 interface Stat {
   valueFr: string;
@@ -24,11 +25,13 @@ interface DarkInterstitialProps {
   className?: string;
 }
 
+// Facts only (lib/geo/facts.ts). The old defaults (50K+ clients, 15K+
+// produits, 4.8★) had no source.
 const DEFAULT_STATS: Stat[] = [
-  { valueFr: '50K+',  valueAr: '+50K',  labelFr: 'Clients satisfaits',      labelAr: 'عميل راضٍ' },
-  { valueFr: '15K+',  valueAr: '+15K',  labelFr: 'Produits disponibles',     labelAr: 'منتج متاح' },
-  { valueFr: '2–4j',  valueAr: '2–4 أيام', labelFr: 'Livraison partout au Maroc', labelAr: 'توصيل في كل المغرب' },
-  { valueFr: '4.8★',  valueAr: '4.8★',  labelFr: 'Note moyenne clients',    labelAr: 'تقييم متوسط العملاء' },
+  { valueFr: `${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} j`, valueAr: `${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} أيام`, labelFr: 'Livraison partout au Maroc', labelAr: 'توصيل في كل المغرب' },
+  { valueFr: `${SHIPPING_FEE_MIN}–${SHIPPING_FEE_MAX} DH`, valueAr: `${SHIPPING_FEE_MIN}–${SHIPPING_FEE_MAX} درهم`, labelFr: 'Frais selon la ville', labelAr: 'الرسوم حسب المدينة' },
+  { valueFr: 'COD', valueAr: 'COD', labelFr: 'Paiement à la livraison', labelAr: 'الدفع عند الاستلام' },
+  { valueFr: `${RETURN_WINDOW_DAYS} j`, valueAr: `${RETURN_WINDOW_DAYS} أيام`, labelFr: 'Retour gratuit', labelAr: 'إرجاع مجاني' },
 ];
 
 export default function DarkInterstitial({ stats = DEFAULT_STATS, locale = 'fr', className }: DarkInterstitialProps) {

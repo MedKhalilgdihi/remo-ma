@@ -7,18 +7,19 @@
  *
  * Google and AI engines check that FAQ markup matches the visible text;
  * two diverging copies (as before: 7 vs 14-day returns) erode trust.
- * All numbers come from lib/geo/facts.ts.
+ * All numbers come from lib/geo/facts.ts, which follows the owner's own
+ * pages. Removed (Dec 2026, no source): "100 % authentiques", SMS tracking
+ * link, "4 à 48 h à Casablanca et Rabat".
  */
 
 import {
-  RETURN_WINDOW_DAYS,
-  daysFr,
-  withinDaysAr,
+  STORE_IDENTITY,
   deliverySentence,
   shippingFeeSentence,
   shippingZoneLines,
   paymentSentence,
-  cityDeliveryHours,
+  returnPolicySentence,
+  getPublicWhatsAppNumber,
 } from './facts';
 
 export interface StoreFAQEntry {
@@ -27,32 +28,32 @@ export interface StoreFAQEntry {
 }
 
 export function getStoreFAQ(locale: string): StoreFAQEntry[] {
-  const casa = cityDeliveryHours('casablanca');
+  const whatsapp = getPublicWhatsAppNumber();
 
   if (locale === 'ar') {
-    const fast = casa
-      ? ` في الدار البيضاء والرباط: عادةً من ${casa.min} إلى ${casa.max} ساعة.`
-      : '';
+    const contact = whatsapp
+      ? `راسلنا على واتساب (+${whatsapp}) أو على ${STORE_IDENTITY.email}`
+      : `راسلنا على ${STORE_IDENTITY.email}`;
     return [
       {
         question: 'هل يمكنني الدفع عند الاستلام؟',
-        answer:   'نعم، الدفع نقداً عند الاستلام متاح في جميع أنحاء المغرب. تدفع عند وصول الطرد — لا حاجة لبطاقة بنكية.',
+        answer:   'نعم، الدفع نقداً عند الاستلام متاح في جميع أنحاء المغرب. تدفع عند وصول الطرد، ولا حاجة لبطاقة بنكية.',
       },
       {
         question: 'ما هي مدة التوصيل في المغرب؟',
-        answer:   `${deliverySentence('ar')}${fast}`,
+        answer:   deliverySentence('ar'),
       },
       {
         question: 'كم تبلغ رسوم التوصيل؟',
         answer:   `${shippingFeeSentence('ar')} التفاصيل: ${shippingZoneLines('ar').join('؛ ')}.`,
       },
       {
-        question: 'هل المنتجات أصلية ومضمونة؟',
-        answer:   `نعم، جميع منتجاتنا أصلية 100٪. يمكنك إرجاع المنتج مجاناً ${withinDaysAr(RETURN_WINDOW_DAYS)} إذا لم يطابق الوصف أو لم يناسب جهازك.`,
+        question: 'هل يمكنني إرجاع المنتج؟',
+        answer:   returnPolicySentence('ar'),
       },
       {
-        question: 'كيف يمكنني تتبع طلبي؟',
-        answer:   'فور شحن طلبك، ستتلقى رسالة نصية مع رابط تتبع. يمكنك أيضاً متابعة طلبك من صفحة «تتبع الطلب» على Remo.ma.',
+        question: 'كيف أتابع طلبي؟',
+        answer:   `${contact} مع رقم طلبك.`,
       },
       {
         question: 'ما هي طرق الدفع المقبولة؟',
@@ -61,29 +62,29 @@ export function getStoreFAQ(locale: string): StoreFAQEntry[] {
     ];
   }
 
-  const fast = casa
-    ? ` À Casablanca et Rabat, comptez généralement ${casa.min} à ${casa.max} h.`
-    : '';
+  const contact = whatsapp
+    ? `Écrivez-nous sur WhatsApp (+${whatsapp}) ou à ${STORE_IDENTITY.email}`
+    : `Écrivez-nous à ${STORE_IDENTITY.email}`;
   return [
     {
       question: 'Puis-je payer à la livraison ?',
-      answer:   'Oui, le paiement à la livraison en espèces est disponible partout au Maroc. Vous payez à la réception de votre colis — aucune carte requise.',
+      answer:   'Oui, le paiement à la livraison en espèces est disponible partout au Maroc. Vous payez à la réception de votre colis, aucune carte n\'est requise.',
     },
     {
       question: 'Quel est le délai de livraison au Maroc ?',
-      answer:   `${deliverySentence('fr')}${fast}`,
+      answer:   deliverySentence('fr'),
     },
     {
       question: 'Combien coûte la livraison ?',
       answer:   `${shippingFeeSentence('fr')} Détail : ${shippingZoneLines('fr').join(' ; ')}.`,
     },
     {
-      question: 'Les produits sont-ils garantis et authentiques ?',
-      answer:   `Oui, tous nos produits sont 100 % authentiques. Vous disposez d'un retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)} si le produit ne correspond pas à la description ou ne convient pas à votre appareil.`,
+      question: 'Puis-je retourner un produit ?',
+      answer:   returnPolicySentence('fr'),
     },
     {
       question: 'Comment suivre ma commande ?',
-      answer:   'Dès l\'expédition, vous recevez un SMS avec un lien de suivi. Vous pouvez aussi suivre votre commande depuis la page « Suivi de commande » de Remo.ma.',
+      answer:   `${contact} en indiquant votre numéro de commande.`,
     },
     {
       question: 'Quels moyens de paiement acceptez-vous ?',

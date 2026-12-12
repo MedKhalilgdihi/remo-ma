@@ -100,7 +100,7 @@ export default function DeliveryZoneBanner({ locale, className }: DeliveryZoneBa
             href={`/${locale}/livraison`}
             className="flex-none flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-semibold text-[var(--color-primary)] hover:underline whitespace-nowrap"
           >
-            {isAr ? '+200 مدينة' : '+200 villes'}
+            {isAr ? 'كل المدن' : 'Toutes les villes'}
           </Link>
         </div>
       </div>

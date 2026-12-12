@@ -12,15 +12,19 @@
  *   their numbers from this file.
  *
  * Ground truth:
- *   Values mirror what checkout actually charges and records:
- *     src/app/[locale]/checkout/page.tsx  → SHIPPING_ZONES + payment options
- *     src/lib/trust/config.ts             → MOROCCAN_CITIES delivery windows
+ *   - Fees mirror what checkout charges (src/app/[locale]/checkout/page.tsx,
+ *     prices set by the owner in WooCommerce).
+ *   - Payment: cash on delivery only. The owner confirmed on 2026-12-12 that
+ *     card payment is not available, so no card wording is published.
+ *   - Delivery time, returns and refunds come from the owner's own pages in
+ *     WordPress ("Qui sommes-nous", "Politique de retour"): average delivery
+ *     1 to 5 days, free return within 7 days of delivery, refund at most
+ *     5 days after the return request. Nothing else (express, SMS, per-city
+ *     hours) is stated by the owner, so nothing else is published.
  *   If a policy changes, update it HERE and in checkout.
  *
  * Pure data + pure functions — safe in server and client components.
  */
-
-import { MOROCCAN_CITIES } from '@/lib/trust/config';
 
 export type FactsLocale = 'fr' | 'ar';
 
@@ -45,16 +49,21 @@ export const STORE_IDENTITY = {
 export const RETURN_WINDOW_DAYS = 7;
 /** Returns are free of charge for the customer. */
 export const RETURNS_ARE_FREE = true;
+/** Refund at most N days after the return request, once the product is checked (owner's return policy). */
+export const REFUND_DAYS_MAX = 5;
 
 // ── Delivery ──────────────────────────────────────────────────────────────────
 
-/** Fastest delivery across all cities, in business days (from MOROCCAN_CITIES). */
-export const DELIVERY_DAYS_MIN = Math.min(...MOROCCAN_CITIES.map(c => c.min));
-/** Slowest delivery across all cities, in business days (from MOROCCAN_CITIES). */
-export const DELIVERY_DAYS_MAX = Math.max(...MOROCCAN_CITIES.map(c => c.max));
-/** Typical window communicated site-wide (TrustBar, hero, product cards). */
-export const DELIVERY_DAYS_TYPICAL = { min: 2, max: 4 } as const;
-/** Orders leave the warehouse the same or next business day. */
+/**
+ * Average delivery time stated by the owner ("Le délai de livraison moyen est
+ * de 1 à 5 jours", WordPress page "Qui sommes-nous"). The per-city windows
+ * that used to be shown (Casablanca 1–2 days, express 4 h…) had no source.
+ */
+export const DELIVERY_DAYS_MIN = 1;
+export const DELIVERY_DAYS_MAX = 5;
+/** Window communicated site-wide (TrustBar, hero, product cards). */
+export const DELIVERY_DAYS_TYPICAL = { min: DELIVERY_DAYS_MIN, max: DELIVERY_DAYS_MAX } as const;
+/** Days before the parcel leaves (structured data only; total stays within 1–5 days). */
 export const HANDLING_DAYS_MAX = 1;
 
 // ── Shipping fees (mirror of checkout SHIPPING_ZONES) ─────────────────────────
@@ -179,12 +188,13 @@ export function shippingFeeForCity(cityName: string): number {
     ?? DEFAULT_SHIPPING_FEE;
 }
 
-// ── Payment (mirror of checkout PaymentSelector) ──────────────────────────────
+// ── Payment (mirror of checkout) ──────────────────────────────────────────────
+// Cash on delivery is the only payment method (owner, 2026-12-12). If card
+// payment is ever enabled, add it to checkout and /api/orders first, then here.
 
 export const PAYMENT_OPTIONS = {
   cashOnDelivery: true,
-  card:           true,
-  cardNetworks:   ['Visa', 'Mastercard', 'CMI'],
+  card:           false,
 } as const;
 
 // ── Contact ───────────────────────────────────────────────────────────────────
@@ -246,13 +256,21 @@ export function returnsSentence(locale: FactsLocale): string {
   return `Retour ${RETURNS_ARE_FREE ? 'gratuit ' : ''}sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
 }
 
-/** "Livraison partout au Maroc en 2 à 4 jours ouvrés en moyenne (1 à 5 selon la ville)." */
+/** "Livraison partout au Maroc en 1 à 5 jours en moyenne." */
 export function deliverySentence(locale: FactsLocale): string {
   const t = DELIVERY_DAYS_TYPICAL;
   if (locale === 'ar') {
-    return `توصيل إلى جميع أنحاء المغرب خلال ${t.min} إلى ${t.max} أيام عمل في المتوسط (من ${DELIVERY_DAYS_MIN} إلى ${DELIVERY_DAYS_MAX} أيام حسب المدينة).`;
+    return `توصيل إلى جميع أنحاء المغرب خلال ${t.min} إلى ${t.max} أيام في المتوسط.`;
   }
-  return `Livraison partout au Maroc en ${t.min} à ${t.max} jours ouvrés en moyenne (de ${DELIVERY_DAYS_MIN} à ${DELIVERY_DAYS_MAX} jours selon la ville).`;
+  return `Livraison partout au Maroc en ${t.min} à ${t.max} jours en moyenne.`;
+}
+
+/** Owner's return policy in one sentence (conditions + refund delay). */
+export function returnPolicySentence(locale: FactsLocale): string {
+  if (locale === 'ar') {
+    return `يمكنك إرجاع المنتج مجاناً ${withinDaysAr(RETURN_WINDOW_DAYS)} من تاريخ التسليم، بشرط ألا يكون مستعملاً وأن يكون في حالته الأصلية مع كل ملحقاته. بعد فحص المنتج، يتم استرجاع المبلغ ${withinDaysAr(REFUND_DAYS_MAX)} على الأكثر من طلب الإرجاع.`;
+  }
+  return `Vous pouvez retourner gratuitement un produit sous ${daysFr(RETURN_WINDOW_DAYS)} à compter de la livraison, s'il n'a pas été utilisé et qu'il est dans son état d'origine avec tous ses accessoires. Après examen du produit, le remboursement a lieu au plus tard ${daysFr(REFUND_DAYS_MAX)} après votre demande de retour.`;
 }
 
 /** Short fee sentence: range + cheapest zone. */
@@ -282,19 +300,8 @@ export function shippingZoneLines(locale: FactsLocale): string[] {
   });
 }
 
-/** "Paiement à la livraison en espèces, ou par carte bancaire (Visa, Mastercard, CMI)." */
+/** "Paiement à la livraison en espèces." (the only payment method) */
 export function paymentSentence(locale: FactsLocale): string {
-  const networks = PAYMENT_OPTIONS.cardNetworks;
-  if (locale === 'ar') {
-    const card = PAYMENT_OPTIONS.card ? `، أو بالبطاقة البنكية (${joinAr(networks)})` : '';
-    return `الدفع نقداً عند الاستلام${card}.`;
-  }
-  const card = PAYMENT_OPTIONS.card ? `, ou par carte bancaire (${joinFr(networks)})` : '';
-  return `Paiement à la livraison en espèces${card}.`;
-}
-
-/** Typical delivery for one city id from MOROCCAN_CITIES, in hours (e.g. 24–48). */
-export function cityDeliveryHours(cityId: string): { min: number; max: number } | null {
-  const city = MOROCCAN_CITIES.find(c => c.id === cityId);
-  return city ? { min: city.min * 24, max: city.max * 24 } : null;
+  if (locale === 'ar') return 'الدفع نقداً عند الاستلام.';
+  return 'Paiement à la livraison en espèces.';
 }

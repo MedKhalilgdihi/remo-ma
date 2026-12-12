@@ -16,7 +16,6 @@ import {
   RETURN_WINDOW_DAYS,
   SHIPPING_FEE_MIN,
   SHIPPING_FEE_MAX,
-  PAYMENT_OPTIONS,
   daysFr,
   withinDaysAr,
 } from '@/lib/geo/facts';
@@ -42,9 +41,7 @@ function buildPillars(isAr: boolean, locale: string): Pillar[] {
     {
       Icon:  Banknote,
       title: isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
-      desc:  PAYMENT_OPTIONS.card
-        ? (isAr ? 'ادفع نقداً عند استلام طلبك، أو بالبطاقة البنكية.' : 'Payez en espèces à la réception, ou par carte bancaire.')
-        : (isAr ? 'ادفع نقداً عند استلام طلبك.' : 'Payez en espèces à la réception.'),
+      desc:  isAr ? 'ادفع نقداً عند استلام طلبك.' : 'Payez en espèces à la réception.',
     },
     {
       Icon:  RotateCcw,

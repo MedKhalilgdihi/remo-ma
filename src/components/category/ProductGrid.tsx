@@ -26,6 +26,7 @@ import {
 } from '@/lib/filters';
 import type { FilterParams } from '@/lib/filters';
 import type { Product } from '@/types';
+import { DELIVERY_DAYS_TYPICAL, RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -61,8 +62,9 @@ const COPY = {
     stripHeadline: 'Nos coups de cœur',
     stripSubline:  'Une sélection pensée pour vous dans cette catégorie.',
     stripCta:      'Voir la sélection',
-    pauseLine:     'Chaque produit est choisi avec soin.',
-    pauseSubline:  'Qualité vérifiée · Livraison rapide · Satisfaction garantie',
+    // Facts only (lib/geo/facts.ts) — was "Qualité vérifiée · Satisfaction garantie"
+    pauseLine:     'Vérifiez le modèle exact de votre téléphone avant de commander.',
+    pauseSubline:  `Livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours · Paiement à la livraison · Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}`,
     viewMore:      'Voir plus de produits',
     empty:         'Aucun produit trouvé',
     emptySub:      'Votre combinaison de filtres ne correspond à aucun produit.',
@@ -79,8 +81,8 @@ const COPY = {
     stripHeadline: 'اختياراتنا المفضلة',
     stripSubline:  'مجموعة مختارة بعناية من هذه الفئة.',
     stripCta:      'عرض الاختيار',
-    pauseLine:     'كل منتج مختار بعناية.',
-    pauseSubline:  'جودة مضمونة · توصيل سريع · رضا مضمون',
+    pauseLine:     'تأكد من الموديل الدقيق لهاتفك قبل الطلب.',
+    pauseSubline:  `توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام · الدفع عند الاستلام · إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}`,
     viewMore:      'عرض المزيد من المنتجات',
     empty:         'لا توجد منتجات',
     emptySub:      'لا تتطابق أي منتجات مع مجموعة الفلاتر المختارة.',

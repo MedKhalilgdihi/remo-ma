@@ -145,8 +145,8 @@ export const BUYING_GUIDES: BuyingGuide[] = [
       {
         questionFr: 'Puis-je payer mon smartphone en plusieurs fois ?',
         questionAr: 'هل يمكنني الدفع لهاتفي على أقساط؟',
-        answerFr:   'Remo.ma propose le paiement à la livraison (COD) disponible dans toutes les villes marocaines. Pour le paiement en ligne, nous acceptons Visa, Mastercard et les paiements CMI sécurisés.',
-        answerAr:   'يتيح Remo.ma الدفع عند الاستلام (COD) المتاح في جميع المدن المغربية. للدفع عبر الإنترنت، نقبل فيزا وماستركارد والمدفوعات الآمنة عبر CMI.',
+        answerFr:   'Remo.ma propose uniquement le paiement à la livraison, en espèces, partout au Maroc.',
+        answerAr:   'يتيح Remo.ma الدفع نقداً عند الاستلام فقط، في جميع أنحاء المغرب.',
       },
       {
         questionFr: 'Quelle est la garantie sur les smartphones vendus par Remo.ma ?',

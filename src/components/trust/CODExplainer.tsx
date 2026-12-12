@@ -1,13 +1,21 @@
 /**
  * CODExplainer — "Comment fonctionne le paiement à la livraison ?" explainer.
  *
- * Demystifies COD for first-time buyers — critical for conversion in Morocco
- * where ~70% of transactions are COD and buyer anxiety is high.
+ * Demystifies COD for first-time buyers. Every step comes from the owner's
+ * stated policies (lib/geo/facts.ts). Removed Dec 2026, no source: "le livreur
+ * vous contacte", "SMS de suivi", "inspectez avant de payer / droit de
+ * refuser", "la façon la plus sûre de commander au Maroc".
  * Full FR + AR bilingual.
  */
 
-import { Banknote, ShieldCheck, Truck, CheckSquare } from 'lucide-react';
+import { Banknote, RotateCcw, Truck, CheckSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  RETURN_WINDOW_DAYS,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
 interface CODExplainerProps {
   locale:     string;
@@ -16,38 +24,32 @@ interface CODExplainerProps {
   inline?:    boolean;
 }
 
+const { min: DAYS_MIN, max: DAYS_MAX } = DELIVERY_DAYS_TYPICAL;
+
 const COD_STEPS = [
   {
     icon:    CheckSquare,
     color:   '#7C3AED',
     stepFr:  '1. Passez commande',
     stepAr:  '1. اطلب',
-    descFr:  'Sélectionnez vos produits et choisissez "Paiement à la livraison" — sans carte bancaire requise.',
-    descAr:  'اختر منتجاتك واختر "الدفع عند الاستلام" — لا بطاقة بنكية مطلوبة.',
+    descFr:  'Choisissez vos produits et validez la commande : aucune carte bancaire n\'est demandée.',
+    descAr:  'اختر منتجاتك وأكّد الطلب: لا نطلب أي بطاقة بنكية.',
   },
   {
     icon:    Truck,
     color:   '#2563EB',
-    stepFr:  '2. Livraison à votre porte',
-    stepAr:  '2. التوصيل إلى بابك',
-    descFr:  'Notre livreur vous contacte avant d\'arriver. Vous recevez un SMS de suivi.',
-    descAr:  'يتصل بكم المُوصِّل قبل الوصول. تتلقون رسالة SMS للتتبع.',
-  },
-  {
-    icon:    ShieldCheck,
-    color:   '#D97706',
-    stepFr:  '3. Vérifiez le colis',
-    stepAr:  '3. افحص الطرد',
-    descFr:  'Inspectez le produit en présence du livreur avant de payer. Vous avez le droit de refuser.',
-    descAr:  'افحص المنتج بحضور المُوصِّل قبل الدفع. لديك الحق في الرفض.',
+    stepFr:  '2. Livraison chez vous',
+    stepAr:  '2. التوصيل إليك',
+    descFr:  `Partout au Maroc, en ${DAYS_MIN} à ${DAYS_MAX} jours en moyenne.`,
+    descAr:  `إلى جميع أنحاء المغرب، خلال ${DAYS_MIN} إلى ${DAYS_MAX} أيام في المتوسط.`,
   },
   {
     icon:    Banknote,
     color:   '#059669',
-    stepFr:  '4. Payez en cash',
-    stepAr:  '4. ادفع نقداً',
-    descFr:  'Payez uniquement si vous êtes satisfait. En espèces, exact si possible.',
-    descAr:  'ادفع فقط إذا كنت راضياً. نقداً، بالمبلغ الصحيح إن أمكن.',
+    stepFr:  '3. Payez en espèces',
+    stepAr:  '3. ادفع نقداً',
+    descFr:  'Vous payez au moment de la livraison, pas avant.',
+    descAr:  'تدفع لحظة التسليم، وليس قبل ذلك.',
   },
 ];
 
@@ -72,8 +74,8 @@ export default function CODExplainer({ locale, className, inline = false }: CODE
         </div>
         <p className="text-[11px] text-[var(--color-text-secondary)] leading-relaxed">
           {isAr
-            ? 'ادفع عند استلام طلبك. افحص المنتج أمام المُوصِّل. لديك الحق في الرفض.'
-            : 'Payez à la réception de votre commande. Inspectez le produit devant le livreur. Vous pouvez refuser.'}
+            ? `ادفع عند استلام طلبك. إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)} من التسليم.`
+            : `Payez à la réception de votre commande. Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)} après la livraison.`}
         </p>
       </div>
     );
@@ -91,7 +93,7 @@ export default function CODExplainer({ locale, className, inline = false }: CODE
             {isAr ? 'كيف يعمل الدفع عند الاستلام؟' : 'Comment fonctionne le paiement à la livraison ?'}
           </h3>
           <p className="text-[11px] text-[var(--color-text-subtle)]">
-            {isAr ? 'الطريقة الأكثر أماناً للتسوق عبر الإنترنت في المغرب' : 'La façon la plus sûre de commander en ligne au Maroc'}
+            {isAr ? 'لا تدفع إلا عند استلام طلبك' : 'Vous ne payez qu\'à la réception de votre commande'}
           </p>
         </div>
       </div>
@@ -124,13 +126,13 @@ export default function CODExplainer({ locale, className, inline = false }: CODE
         })}
       </ol>
 
-      {/* Reassurance footer */}
+      {/* Returns footer (owner's return policy) */}
       <div className="flex items-start gap-2 p-3 rounded-[var(--radius-lg)] bg-[#059669]/10">
-        <ShieldCheck size={14} className="text-[#059669] flex-none mt-0.5" />
+        <RotateCcw size={14} className="text-[#059669] flex-none mt-0.5" />
         <p className="text-[11px] font-semibold text-[#059669] leading-relaxed">
           {isAr
-            ? 'لا تدفع إلا إذا كنت راضياً تماماً. لديك الحق في الرفض إذا كان المنتج تالفاً أو غير مطابق.'
-            : 'Ne payez que si vous êtes entièrement satisfait. Vous avez le droit de refuser si le produit est endommagé ou non conforme.'}
+            ? `منتج لا يناسبك؟ يمكنك إرجاعه مجاناً ${withinDaysAr(RETURN_WINDOW_DAYS)} من التسليم، إذا لم يُستعمل وكان كاملاً بملحقاته.`
+            : `Un produit ne vous convient pas ? Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)} après la livraison, s'il n'a pas été utilisé et qu'il est complet.`}
         </p>
       </div>
     </div>

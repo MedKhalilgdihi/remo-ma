@@ -7,7 +7,7 @@
  * Presets:
  *   cod       — Paiement à la livraison
  *   shipping  — Livraison rapide
- *   secure    — Paiement sécurisé
+ *   secure    — Site sécurisé (HTTPS; cash on delivery is the only payment method)
  *   returns   — Retour facile
  *   guarantee — Qualité garantie
  *   support   — Support client
@@ -36,7 +36,7 @@ const PRESETS: Record<TrustPreset, {
 }> = {
   cod:       { Icon: Banknote,     labelFr: 'Paiement à la livraison', labelAr: 'الدفع عند الاستلام', color: 'var(--color-success)' },
   shipping:  { Icon: Truck,        labelFr: 'Livraison rapide',        labelAr: 'توصيل سريع',          color: 'var(--color-secondary-light)' },
-  secure:    { Icon: ShieldCheck,  labelFr: 'Paiement sécurisé',       labelAr: 'دفع آمن',             color: 'var(--color-success)' },
+  secure:    { Icon: ShieldCheck,  labelFr: 'Site sécurisé',           labelAr: 'موقع آمن',            color: 'var(--color-success)' },
   returns:   { Icon: RotateCcw,    labelFr: 'Retour facile',           labelAr: 'إرجاع سهل',           color: '#8B5CF6' },
   guarantee: { Icon: BadgeCheck,   labelFr: 'Qualité garantie',        labelAr: 'جودة مضمونة',         color: 'var(--color-accent)' },
   support:   { Icon: Headphones,   labelFr: 'Support client',          labelAr: 'دعم العملاء',         color: 'var(--color-secondary-light)' },

@@ -1,12 +1,30 @@
+/**
+ * /[locale]/a-propos — About Remo.ma
+ *
+ * Built from the owner's own text in WordPress ("Qui sommes-nous", "Politique
+ * de retour") and the store settings in lib/geo/facts.ts.
+ *
+ * Removed Dec 2026 (written by an earlier code generator, never by the owner):
+ * an "expert team", "tests réels", an editorial charter, "distributeurs
+ * officiels / garantie constructeur", "réponse en moins de 2h" and a
+ * Casablanca address. The owner's superlatives ("N°1 au Maroc", "Top 10 des
+ * sites les plus visités") are left out because nothing can back them, and the
+ * old categories of that text (plants, perfumes, watches) are no longer sold.
+ */
+
 import type { Metadata } from 'next';
-import { getAllExperts } from '@/lib/eeat/experts';
+import Link from 'next/link';
 import {
   DELIVERY_DAYS_TYPICAL,
   SHIPPING_FEE_MIN,
   SHIPPING_FEE_MAX,
   RETURN_WINDOW_DAYS,
+  STORE_IDENTITY,
+  daysFr,
+  daysAr,
+  withinDaysAr,
+  getPublicWhatsAppNumber,
 } from '@/lib/geo/facts';
-import { ExpertCard } from '@/components/eeat';
 import { PaymentReassurance, CODExplainer, WarrantyCard } from '@/components/trust';
 import JsonLd from '@/components/seo/JsonLd';
 import {
@@ -34,8 +52,8 @@ export async function generateMetadata({
   return {
     title: isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma',
     description: isAr
-      ? 'تعرف على Remo.ma: متجر إلكتروني مغربي بفريق خبراء متخصصين، معايير تحرير صارمة، وخدمة محلية موثوقة.'
-      : "Découvrez Remo.ma : e-commerce marocain avec une équipe d'experts, des standards éditoriaux rigoureux et un service local de confiance.",
+      ? `ريمو.ما متجر مغربي على الإنترنت لأغطية وإكسسوارات الهواتف والأجهزة اللوحية. توصيل إلى جميع أنحاء المغرب، دفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+      : `Remo.ma, boutique en ligne marocaine de coques et accessoires pour téléphones et tablettes. Livraison partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`,
     alternates: {
       canonical: `https://remo.ma/${locale}/a-propos`,
       languages: { fr: '/fr/a-propos', ar: '/ar/a-propos' },
@@ -56,22 +74,19 @@ export default async function AboutPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const isAr   = locale === 'ar';
-  const experts = getAllExperts();
+  const isAr = locale === 'ar';
 
   const aboutSchema = buildAboutPageSchema(locale);
   const orgSchema   = buildEnhancedOrganizationSchema(locale);
 
-  // Verifiable facts only (lib/geo/facts.ts, synced with the checkout). The
-  // old figures — 50 000+ orders, 4.9/5, +200 cities, a guides counter — were
-  // not backed by any data.
+  // Verifiable facts only (lib/geo/facts.ts, synced with the checkout).
   const t = DELIVERY_DAYS_TYPICAL;
   const STATS = [
     {
       valueFr: `${t.min}–${t.max} j`,
       valueAr: `${t.min}–${t.max} أيام`,
-      labelFr: 'Délai de livraison habituel',
-      labelAr: 'مدة التوصيل المعتادة',
+      labelFr: 'Délai de livraison moyen',
+      labelAr: 'متوسط مدة التوصيل',
     },
     {
       valueFr: `${SHIPPING_FEE_MIN}–${SHIPPING_FEE_MAX} DH`,
@@ -93,6 +108,93 @@ export default async function AboutPage({
     },
   ];
 
+  // What the shop sells today (WooCommerce categories that hold products).
+  const CATALOG = [
+    {
+      href:    `/${locale}/category/protection`,
+      titleFr: 'Coques et protections',
+      titleAr: 'الأغطية والحماية',
+      descFr:  'Pour les téléphones et tablettes de nombreuses marques : Samsung, Xiaomi, iPhone, Honor, Oppo, Motorola…',
+      descAr:  'للهواتف والأجهزة اللوحية من علامات كثيرة: سامسونج، شاومي، آيفون، هونر، أوبو، موتورولا…',
+    },
+    {
+      href:    `/${locale}/category/charge-connectivite`,
+      titleFr: 'Charge et connectivité',
+      titleAr: 'الشحن والاتصال',
+      descFr:  'Quelques chargeurs et câbles.',
+      descAr:  'بعض الشواحن والكابلات.',
+    },
+    {
+      href:    `/${locale}/category/gaming`,
+      titleFr: 'Gaming',
+      titleAr: 'الألعاب',
+      descFr:  'Une petite sélection de produits pour le jeu.',
+      descAr:  'تشكيلة صغيرة من منتجات الألعاب.',
+    },
+    {
+      href:    `/${locale}/category/pc-bureau`,
+      titleFr: 'PC et bureau',
+      titleAr: 'الحاسوب والمكتب',
+      descFr:  'Quelques accessoires pour l\'ordinateur et le bureau.',
+      descAr:  'بعض الإكسسوارات للحاسوب والمكتب.',
+    },
+  ];
+
+  // The owner's services, in the owner's words ("Qui sommes-nous").
+  const SERVICES = [
+    {
+      icon:    '🚚',
+      titleFr: 'Livraison partout au Maroc',
+      titleAr: 'التوصيل إلى جميع أنحاء المغرب',
+      descFr:  `En ${t.min} à ${t.max} jours en moyenne, avec des frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville.`,
+      descAr:  `خلال ${t.min} إلى ${t.max} أيام في المتوسط، برسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة.`,
+    },
+    {
+      icon:    '💵',
+      titleFr: 'Paiement à la livraison',
+      titleAr: 'الدفع عند الاستلام',
+      descFr:  'Pour plus de sécurité, vous payez en espèces au moment de la livraison.',
+      descAr:  'لمزيد من الأمان، تدفع نقداً لحظة استلام طلبك.',
+    },
+    {
+      icon:    '↩️',
+      titleFr: `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}`,
+      titleAr: `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}`,
+      descFr:  `En cas d'anomalie, vous disposez de ${daysFr(RETURN_WINDOW_DAYS)} calendaires à compter de la réception pour retourner votre produit.`,
+      descAr:  `في حال وجود أي خلل، لديك ${daysAr(RETURN_WINDOW_DAYS)} من تاريخ الاستلام لإرجاع المنتج.`,
+    },
+  ];
+
+  const whatsapp = getPublicWhatsAppNumber();
+  const CONTACTS = [
+    ...(whatsapp
+      ? [{
+          icon:    '💬',
+          titleFr: 'WhatsApp',
+          titleAr: 'واتساب',
+          valueFr: `+${whatsapp}`,
+          valueAr: `+${whatsapp}`,
+          link:    `https://wa.me/${whatsapp}`,
+        }]
+      : []),
+    {
+      icon:    '📧',
+      titleFr: 'Email',
+      titleAr: 'البريد الإلكتروني',
+      valueFr: STORE_IDENTITY.email,
+      valueAr: STORE_IDENTITY.email,
+      link:    `mailto:${STORE_IDENTITY.email}`,
+    },
+    {
+      icon:    '📍',
+      titleFr: 'Ville',
+      titleAr: 'المدينة',
+      valueFr: 'Rabat, Maroc',
+      valueAr: 'الرباط، المغرب',
+      link:    null,
+    },
+  ];
+
   return (
     <>
       <JsonLd id="schema-about" schema={aboutSchema} />
@@ -107,15 +209,15 @@ export default async function AboutPage({
               <span className="inline-block text-[12px] font-bold uppercase tracking-widest opacity-75 mb-3">
                 {isAr ? 'من نحن' : 'À propos de nous'}
               </span>
-              <h1 className="text-[32px] sm:text-[44px] font-black mb-4 leading-tight about-intro">
+              <h1 className="text-[32px] sm:text-[44px] font-black mb-4 leading-tight">
                 {isAr
-                  ? 'متجرك المغربي الموثوق للتكنولوجيا'
-                  : 'Votre référence marocaine en tech'}
+                  ? 'ريمو المغرب، متجرك لإكسسوارات الهاتف'
+                  : 'Remo Maroc, votre boutique d\'accessoires'}
               </h1>
-              <p className="text-[16px] opacity-90 leading-relaxed mb-6">
+              <p className="about-intro text-[16px] opacity-90 leading-relaxed mb-6">
                 {isAr
-                  ? 'Remo.ma هو أكثر من مجرد متجر إلكتروني. نحن فريق خبراء مغاربة شغوفين بالتكنولوجيا، نختار ونختبر ونوصي بأفضل المنتجات في السوق المغربي.'
-                  : "Remo.ma est plus qu'un simple e-commerce. Nous sommes une équipe d'experts marocains passionnés par la tech, qui sélectionnent, testent et recommandent les meilleurs produits du marché marocain."}
+                  ? `نحن ريمو المغرب. على موقعنا، السهل الاستخدام والمتاح للجميع، تجد إكسسوارات إلكترونية بأسعار تنافسية، وأغلبها أغطية وحماية للهواتف والأجهزة اللوحية. نوصل طلباتك إلى جميع أنحاء المغرب، ولمزيد من الأمان تدفع عند الاستلام. وفي حال وجود أي خلل، لديك ${daysAr(RETURN_WINDOW_DAYS)} من تاريخ الاستلام لإرجاع المنتج.`
+                  : `Nous sommes Remo Maroc. Sur notre site, accessible à tous et facile à utiliser, vous trouvez des accessoires électroniques à des prix compétitifs, surtout des coques et protections pour téléphones et tablettes. Vos commandes sont livrées partout au Maroc et, pour plus de sécurité, vous payez au moment de la livraison. En cas d'anomalie, vous disposez de ${daysFr(RETURN_WINDOW_DAYS)} calendaires à compter de la réception pour retourner votre produit.`}
               </p>
 
               {/* Stats */}
@@ -135,40 +237,21 @@ export default async function AboutPage({
 
         <div className="container-remo py-12 space-y-16">
 
-          {/* ── Mission & Values ─────────────────────────────────────────── */}
-          <section>
-            <h2 className="text-[24px] font-bold text-[var(--color-text-primary)] mb-6">
-              {isAr ? 'مهمتنا' : 'Notre mission'}
+          {/* ── Services ─────────────────────────────────────────────────── */}
+          <section aria-labelledby="services-heading">
+            <h2
+              id="services-heading"
+              className="text-[24px] font-bold text-[var(--color-text-primary)] mb-6"
+            >
+              {isAr ? 'خدماتنا' : 'Nos services'}
             </h2>
             <div className="grid sm:grid-cols-3 gap-5">
-              {[
-                {
-                  icon:    '🎯',
-                  titleFr: 'Expertise locale',
-                  titleAr: 'خبرة محلية',
-                  descFr:  'Nos experts connaissent le marché marocain : réseau, prix MAD, SAV local, compatibilité. Pas de copier-coller de sites étrangers.',
-                  descAr:  'خبراؤنا يعرفون السوق المغربي: الشبكة، الأسعار بالدرهم، خدمة ما بعد البيع المحلية، التوافق. لا نسخ من مواقع أجنبية.',
-                },
-                {
-                  icon:    '🔬',
-                  titleFr: 'Tests réels',
-                  titleAr: 'اختبارات حقيقية',
-                  descFr:  'Chaque produit recommandé a été utilisé par notre équipe dans des conditions marocaines : chaleur, réseau, applications locales.',
-                  descAr:  'كل منتج موصى به جرّبه فريقنا في ظروف مغربية: الحرارة والشبكة والتطبيقات المحلية.',
-                },
-                {
-                  icon:    '🤝',
-                  titleFr: 'Indépendance éditoriale',
-                  titleAr: 'استقلالية تحريرية',
-                  descFr:  'Nos avis ne sont jamais influencés par les fabricants. Nous achetons nos produits de test. Nos recommandations reflètent notre expérience réelle.',
-                  descAr:  'آراؤنا لا تتأثر أبداً بالشركات المصنعة. نشتري منتجات الاختبار بأنفسنا. توصياتنا تعكس تجربتنا الحقيقية.',
-                },
-              ].map(v => (
+              {SERVICES.map(v => (
                 <div
                   key={v.titleFr}
                   className="p-5 rounded-[var(--radius-xl)] bg-[var(--color-surface-card)] border border-[var(--color-surface-border)]"
                 >
-                  <span className="text-[28px] block mb-3">{v.icon}</span>
+                  <span className="text-[28px] block mb-3" aria-hidden="true">{v.icon}</span>
                   <h3 className="text-[15px] font-bold text-[var(--color-text-primary)] mb-2">
                     {isAr ? v.titleAr : v.titleFr}
                   </h3>
@@ -180,75 +263,28 @@ export default async function AboutPage({
             </div>
           </section>
 
-          {/* ── Editorial team ───────────────────────────────────────────── */}
-          <section id="equipe" aria-labelledby="team-heading">
+          {/* ── Catalogue ────────────────────────────────────────────────── */}
+          <section aria-labelledby="catalog-heading">
             <h2
-              id="team-heading"
-              className="text-[24px] font-bold text-[var(--color-text-primary)] mb-2"
-            >
-              {isAr ? 'فريق الخبراء' : 'Notre équipe d\'experts'}
-            </h2>
-            <p className="text-[14px] text-[var(--color-text-secondary)] mb-6">
-              {isAr
-                ? 'خبراء مغاربة متخصصون، يختبرون ويكتبون بشكل مستقل.'
-                : 'Experts marocains spécialisés, qui testent et écrivent en toute indépendance.'}
-            </p>
-            <div className="space-y-4">
-              {experts.map(expert => (
-                <ExpertCard key={expert.id} expert={expert} locale={locale} variant="full" />
-              ))}
-            </div>
-          </section>
-
-          {/* ── Editorial standards ──────────────────────────────────────── */}
-          <section id="editorial" aria-labelledby="editorial-heading">
-            <h2
-              id="editorial-heading"
+              id="catalog-heading"
               className="text-[24px] font-bold text-[var(--color-text-primary)] mb-6"
             >
-              {isAr ? 'معايير التحرير' : 'Charte éditoriale'}
+              {isAr ? 'ماذا نبيع' : 'Ce que nous vendons'}
             </h2>
-            <div className="space-y-4">
-              {[
-                {
-                  q: { fr: 'Comment choisissez-vous les produits à recommander ?', ar: 'كيف تختارون المنتجات للتوصية بها؟' },
-                  a: {
-                    fr: "Chaque produit recommandé sur Remo.ma a été évalué selon 6 critères : performances réelles, autonomie, compatibilité réseau marocain, rapport qualité-prix en MAD, disponibilité du SAV local, et durabilité. Nous n'acceptons aucun partenariat commercial influençant nos recommandations.",
-                    ar: 'كل منتج موصى به على Remo.ma تم تقييمه وفق 6 معايير: الأداء الفعلي، البطارية، توافق الشبكة المغربية، القيمة مقابل السعر بالدرهم، توفر خدمة ما بعد البيع المحلية، والمتانة. لا نقبل أي شراكات تجارية تؤثر على توصياتنا.',
-                  },
-                },
-                {
-                  q: { fr: 'Vos avis sont-ils payants ou sponsorisés ?', ar: 'هل آراؤكم مدفوعة أو مموّلة؟' },
-                  a: {
-                    fr: 'Non. Remo.ma génère ses revenus uniquement par la vente directe des produits sur le site, pas par des commissions d\'affiliation ni par des contenus sponsorisés.',
-                    ar: 'لا. تحقق Remo.ma إيراداتها فقط من البيع المباشر للمنتجات على الموقع، وليس من عمولات التسويق بالعمولة أو المحتوى المموَّل.',
-                  },
-                },
-                {
-                  q: { fr: 'Comment garantissez-vous l\'authenticité des produits ?', ar: 'كيف تضمنون أصالة المنتجات؟' },
-                  a: {
-                    fr: 'Tous nos produits proviennent de distributeurs officiels ou importateurs agréés. Chaque produit vendu sur Remo.ma bénéficie de la garantie constructeur officielle. Nous ne vendons pas de produits d\'importation parallèle ou de contrefaçons.',
-                    ar: 'جميع منتجاتنا تأتي من موزعين رسميين أو مستوردين معتمدين. كل منتج يُباع على Remo.ma يستفيد من ضمان الشركة المصنعة الرسمي. لا نبيع منتجات الاستيراد الموازي أو المقلدة.',
-                  },
-                },
-              ].map((item, i) => (
-                <details
-                  key={i}
-                  className="rounded-[var(--radius-lg)] bg-[var(--color-surface-card)] border border-[var(--color-surface-border)]"
-                  open={i === 0}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {CATALOG.map(c => (
+                <Link
+                  key={c.href}
+                  href={c.href}
+                  className="group p-5 rounded-[var(--radius-xl)] bg-[var(--color-surface-card)] border border-[var(--color-surface-border)] hover:border-[var(--color-primary)] transition-colors"
                 >
-                  <summary className="flex items-center justify-between gap-3 px-5 py-4 cursor-pointer list-none">
-                    <span className="text-[14px] font-bold text-[var(--color-text-primary)]">
-                      {isAr ? item.q.ar : item.q.fr}
-                    </span>
-                    <span className="text-[18px] text-[var(--color-text-subtle)] flex-none">+</span>
-                  </summary>
-                  <div className="px-5 pb-4">
-                    <p className="text-[13px] text-[var(--color-text-secondary)] leading-relaxed">
-                      {isAr ? item.a.ar : item.a.fr}
-                    </p>
-                  </div>
-                </details>
+                  <h3 className="text-[15px] font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] mb-2">
+                    {isAr ? c.titleAr : c.titleFr}
+                  </h3>
+                  <p className="text-[13px] text-[var(--color-text-secondary)] leading-relaxed">
+                    {isAr ? c.descAr : c.descFr}
+                  </p>
+                </Link>
               ))}
             </div>
           </section>
@@ -259,7 +295,7 @@ export default async function AboutPage({
               id="trust-heading"
               className="text-[24px] font-bold text-[var(--color-text-primary)] mb-6"
             >
-              {isAr ? 'الثقة والشفافية' : 'Confiance & transparence'}
+              {isAr ? 'الدفع والإرجاع' : 'Paiement et retours'}
             </h2>
             <div className="grid sm:grid-cols-2 gap-6">
               <PaymentReassurance locale={locale} />
@@ -276,37 +312,12 @@ export default async function AboutPage({
               {isAr ? 'تواصل معنا' : 'Nous contacter'}
             </h2>
             <div className="grid sm:grid-cols-3 gap-4">
-              {[
-                {
-                  icon:    '💬',
-                  titleFr: 'WhatsApp',
-                  titleAr: 'واتساب',
-                  valueFr: 'Réponse en moins de 2h',
-                  valueAr: 'رد في أقل من ساعتين',
-                  link:    'https://wa.me/212600000000',
-                },
-                {
-                  icon:    '📧',
-                  titleFr: 'Email',
-                  titleAr: 'البريد الإلكتروني',
-                  valueFr: 'contact@remo.ma',
-                  valueAr: 'contact@remo.ma',
-                  link:    'mailto:contact@remo.ma',
-                },
-                {
-                  icon:    '📍',
-                  titleFr: 'Adresse',
-                  titleAr: 'العنوان',
-                  valueFr: 'Casablanca, Maroc',
-                  valueAr: 'الدار البيضاء، المغرب',
-                  link:    null,
-                },
-              ].map(c => (
+              {CONTACTS.map(c => (
                 <div
                   key={c.titleFr}
                   className="flex items-start gap-3 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface-card)] border border-[var(--color-surface-border)]"
                 >
-                  <span className="text-[22px]">{c.icon}</span>
+                  <span className="text-[22px]" aria-hidden="true">{c.icon}</span>
                   <div>
                     <p className="text-[12px] font-bold text-[var(--color-text-subtle)] mb-0.5">
                       {isAr ? c.titleAr : c.titleFr}
@@ -314,6 +325,7 @@ export default async function AboutPage({
                     {c.link ? (
                       <a
                         href={c.link}
+                        dir="ltr"
                         className="text-[13px] font-semibold text-[var(--color-primary)] hover:underline"
                         target="_blank"
                         rel="noopener noreferrer"

@@ -7,8 +7,8 @@
  *  • ~70 % of orders use Cash on Delivery — COD is the primary trust lever.
  *  • WhatsApp penetration is ~95 % — WhatsApp support = instant credibility.
  *  • City-specific delivery estimates convert far better than generic "2–4j".
- *  • CMI (Centre Monétique Interbancaire) is the local payment authority —
- *    showing CMI certification signals local legitimacy to Moroccan shoppers.
+ *  • Remo.ma accepts cash on delivery only (no card payment, owner 2026-12-12),
+ *    so no card, CMI or Cash Plus logos are shown anywhere.
  *  • Arabic AND French parity is mandatory — half the audience reads Arabic.
  */
 
@@ -41,15 +41,12 @@ export interface PaymentMethod {
   id:    string;
   label: string;
   /** Visual type for the renderer */
-  type:  'visa' | 'mastercard' | 'cod' | 'cmi' | 'cashplus';
+  type:  'cod';
 }
 
+/** Cash on delivery is the only payment method. */
 export const PAYMENT_METHODS: PaymentMethod[] = [
-  { id: 'cod',        label: 'Paiement livraison', type: 'cod'        },
-  { id: 'visa',       label: 'Visa',               type: 'visa'       },
-  { id: 'mastercard', label: 'Mastercard',          type: 'mastercard' },
-  { id: 'cmi',        label: 'CMI',                 type: 'cmi'        },
-  { id: 'cashplus',   label: 'Cash Plus',           type: 'cashplus'   },
+  { id: 'cod', label: 'Paiement à la livraison', type: 'cod' },
 ];
 
 // ── Live orders — Moroccan social proof pool ─────────────────────────────────

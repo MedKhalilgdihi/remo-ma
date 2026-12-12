@@ -3,21 +3,25 @@
 /**
  * LocalTrustBar — Horizontal trust signal bar with local Moroccan signals.
  *
- * Displays: COD availability, delivery time, city count, payment methods.
+ * Displays: COD availability, delivery time, delivery fee, returns.
+ * Every value comes from lib/geo/facts.ts (no city counts, no "100%").
  * Scrollable on mobile. Used in checkout + product detail pages.
  * City-aware: shows personalized delivery time if city is detected.
  */
 
 import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import {
-  Truck, ShieldCheck, CreditCard,
-  MapPin, Clock, RefreshCw,
-} from 'lucide-react';
-import { getCity } from '@/lib/lso/cities';
-import { formatDeliveryTime } from '@/lib/lso/cities';
+import { Truck, Banknote, MapPin, RefreshCw } from 'lucide-react';
+import { getCity, formatDeliveryTime, formatDeliveryFee } from '@/lib/lso/cities';
 import { cn } from '@/lib/utils';
-import { RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
+import {
+  RETURN_WINDOW_DAYS,
+  DELIVERY_DAYS_TYPICAL,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
 interface LocalTrustBarProps {
   locale:     string;
@@ -42,42 +46,30 @@ export default function LocalTrustBar({ locale, className, compact = false }: Lo
 
   const city         = citySlug ? getCity(citySlug) : undefined;
   const deliveryTime = city ? formatDeliveryTime(city, isAr ? 'ar' : 'fr') : null;
+  const deliveryFee  = city ? formatDeliveryFee(city, isAr ? 'ar' : 'fr') : null;
   const cityName     = city ? (isAr ? city.nameAr : city.nameFr) : null;
-  const cod          = city ? city.delivery.codAvailable : true;
-  const deliveryFee  = city ? city.delivery.feeMad : 10;
-  const freeAt       = city ? city.delivery.freeThreshold : 299;
+  const { min, max } = DELIVERY_DAYS_TYPICAL;
 
   const trustItems = [
     {
-      icon:  ShieldCheck,
-      label: isAr ? 'منتجات أصلية 100٪' : 'Produits 100% authentiques',
-      color: '#16A34A',
-    },
-    {
-      icon:  CreditCard,
-      label: cod
-        ? (isAr ? 'دفع عند الاستلام' : 'Paiement à la livraison')
-        : (isAr ? 'دفع آمن اونلاين' : 'Paiement sécurisé'),
+      icon:  Banknote,
+      // Cash on delivery is the only payment method (lib/geo/facts.ts)
+      label: isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
       color: '#2563EB',
     },
     {
       icon:  Truck,
       label: cityName && deliveryTime
         ? (isAr ? `توصيل ${cityName} ${deliveryTime}` : `Livraison ${cityName} ${deliveryTime}`)
-        : (isAr ? 'توصيل في المغرب' : 'Livraison Maroc 24-72h'),
+        : (isAr ? `توصيل ${min}-${max} أيام` : `Livraison ${min}-${max} jours`),
       color: city?.accentColor ?? 'var(--color-primary)',
     },
     {
       icon:  MapPin,
-      label: isAr ? '+200 مدينة مغربية' : '+200 villes au Maroc',
+      label: deliveryFee
+        ? (isAr ? `رسوم التوصيل ${deliveryFee}` : `Frais de livraison ${deliveryFee}`)
+        : (isAr ? `رسوم ${SHIPPING_FEE_MIN}-${SHIPPING_FEE_MAX} درهم` : `Frais ${SHIPPING_FEE_MIN}-${SHIPPING_FEE_MAX} MAD`),
       color: '#D97706',
-    },
-    {
-      icon:  Clock,
-      label: deliveryFee === 0
-        ? (isAr ? 'توصيل مجاني' : 'Livraison gratuite')
-        : (isAr ? `توصيل مجاني من ${freeAt} درهم` : `Livraison offerte dès ${freeAt} MAD`),
-      color: '#7C3AED',
     },
     {
       icon:  RefreshCw,
@@ -122,8 +114,8 @@ export default function LocalTrustBar({ locale, className, compact = false }: Lo
             className="text-[11px] text-[var(--color-primary)] hover:underline font-medium"
           >
             {isAr
-              ? 'اعرف وقت التوصيل لمدينتك ←'
-              : 'Voir les délais pour votre ville →'}
+              ? 'اعرف رسوم التوصيل لمدينتك ←'
+              : 'Voir les frais pour votre ville →'}
           </Link>
         </div>
       )}

@@ -28,7 +28,6 @@ import {
   RETURN_WINDOW_DAYS,
   SHIPPING_FEE_MIN,
   SHIPPING_FEE_MAX,
-  PAYMENT_OPTIONS,
   daysFr,
   withinDaysAr,
 } from '@/lib/geo/facts';
@@ -503,9 +502,7 @@ export default function ProductInfo({
                   : `${t.min} à ${t.max} jours ouvrés · ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville`}
               </p>
               <p className="text-[var(--color-text-secondary)]">
-                {PAYMENT_OPTIONS.card
-                  ? (isRTL ? 'الدفع نقداً عند الاستلام أو بالبطاقة البنكية' : 'Paiement en espèces à la livraison ou par carte')
-                  : (isRTL ? 'الدفع نقداً عند الاستلام' : 'Paiement en espèces à la livraison')}
+                {isRTL ? 'الدفع نقداً عند الاستلام' : 'Paiement en espèces à la livraison'}
               </p>
             </div>
           </div>

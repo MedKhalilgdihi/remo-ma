@@ -4,6 +4,7 @@
  */
 import { getLocale } from 'next-intl/server';
 import { cn } from '@/lib/utils';
+import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 
 interface TrustSignal {
   fr:   string;
@@ -13,13 +14,9 @@ interface TrustSignal {
 
 const SIGNALS: TrustSignal[] = [
   { icon: '\uD83C\uDDF2\uD83C\uDDE6', fr: 'Marque marocaine',         ar: 'علامة تجارية مغربية' },
-  { icon: '\u2605',                       fr: 'Noté 4.9 / 5',             ar: 'تقييم 4.9 / 5'       },
-  { icon: '\uD83D\uDCE6',               fr: '50 000+ livraisons',        ar: '+50,000 توصيلة'      },
-  { icon: '\uD83D\uDD12',               fr: 'CMI certifié',              ar: 'معتمد CMI'            },
-  { icon: '\uD83D\uDCF1',               fr: 'Support WhatsApp 7j / 7',   ar: 'دعم واتساب 7 أيام'   },
   { icon: '\uD83D\uDCB0',               fr: 'Paiement à la livraison',   ar: 'الدفع عند الاستلام'  },
   { icon: '\uD83D\uDD04',               fr: 'Retour gratuit 7 jours',    ar: 'إرجاع مجاني 7 أيام'  },
-  { icon: '\uD83D\uDE9A',               fr: 'Livraison 2–4 jours',       ar: 'توصيل 2–4 أيام'      },
+  { icon: '\uD83D\uDE9A',               fr: `Livraison ${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} jours`, ar: `توصيل ${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} أيام` },
 ];
 
 interface MoroccoTrustBarProps {

@@ -1,66 +1,71 @@
 /**
- * WarrantyCard — Warranty & return policy explainer.
+ * WarrantyCard — Return policy explainer (the owner's "Politique de retour").
  *
- * Clearly communicates warranty terms, return windows and SAV contacts.
- * Key E-E-A-T trust signal — reduces purchase anxiety.
+ * Every line comes from the owner's return policy in WordPress, mirrored in
+ * lib/geo/facts.ts. Removed Dec 2026, no source: "garantie constructeur
+ * officielle 12 mois", "SAV 7j/7, réponse en moins de 2h", "enlèvement à
+ * domicile, réparation ou échange en 5-10 jours ouvrés".
+ * The component keeps its name so existing imports keep working.
  */
 
-import { ShieldCheck, RefreshCw, Phone, Clock } from 'lucide-react';
+import { RefreshCw, PackageCheck, Banknote, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
+import {
+  RETURN_WINDOW_DAYS,
+  REFUND_DAYS_MAX,
+  STORE_IDENTITY,
+  daysFr,
+  withinDaysAr,
+} from '@/lib/geo/facts';
 
 interface WarrantyCardProps {
-  locale:           string;
-  className?:       string;
-  /** Warranty months — default 12, Apple 24 */
-  warrantyMonths?:  number;
-  brand?:           string;
+  locale:     string;
+  className?: string;
   /** Compact for product page panel */
-  compact?:         boolean;
+  compact?:   boolean;
 }
 
 export default function WarrantyCard({
-  locale, className, warrantyMonths = 12, brand, compact = false,
+  locale, className, compact = false,
 }: WarrantyCardProps) {
   const isAr = locale === 'ar';
 
-  const warrantyLabel = isAr
-    ? `ضمان ${warrantyMonths} شهراً${brand ? ` ${brand}` : ''}`
-    : `Garantie ${warrantyMonths} mois${brand ? ` ${brand}` : ''}`;
+  const headline = isAr
+    ? `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}`
+    : `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}`;
 
   const items = [
     {
-      icon:    ShieldCheck,
-      color:   '#16A34A',
-      titleFr: warrantyLabel,
-      titleAr: warrantyLabel,
-      descFr:  `Garantie constructeur officielle ${warrantyMonths} mois. Couvre les défauts de fabrication et pannes matérielles.`,
-      descAr:  `ضمان الشركة المصنعة الرسمي ${warrantyMonths} شهراً. يغطي عيوب التصنيع والأعطال المادية.`,
-    },
-    {
       icon:    RefreshCw,
+      color:   '#16A34A',
+      titleFr: headline,
+      titleAr: headline,
+      descFr:  'À compter de la livraison, pour un produit non utilisé, dans son état d\'origine et avec tous ses accessoires.',
+      descAr:  'من تاريخ التسليم، لمنتج غير مستعمل، في حالته الأصلية ومع كل ملحقاته.',
+    },
+    {
+      icon:    PackageCheck,
       color:   '#2563EB',
-      // Return window from lib/geo/facts.ts (single source of truth)
-      titleFr: `Retour gratuit ${daysFr(RETURN_WINDOW_DAYS)}`,
-      titleAr: `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}`,
-      descFr:  'Produit non conforme ou changement d\'avis ? Retour gratuit, remboursement complet sous 5 jours ouvrés.',
-      descAr:  'منتج غير مطابق أو تغيير رأي؟ إرجاع مجاني، استرداد كامل خلال 5 أيام عمل.',
+      titleFr: 'Changement d\'avis',
+      titleAr: 'إذا غيرت رأيك',
+      descFr:  'Le produit doit être encore scellé dans son emballage.',
+      descAr:  'يجب أن يكون المنتج ما زال مغلقاً في غلافه.',
     },
     {
-      icon:    Phone,
+      icon:    Banknote,
       color:   '#7C3AED',
-      titleFr: 'SAV réactif',
-      titleAr: 'خدمة ما بعد البيع الفعّالة',
-      descFr:  'Équipe support disponible 7j/7 par WhatsApp et téléphone. Réponse en moins de 2h.',
-      descAr:  'فريق الدعم متاح 7 أيام/7 عبر واتساب والهاتف. رد في أقل من ساعتين.',
+      titleFr: `Remboursement sous ${daysFr(REFUND_DAYS_MAX)}`,
+      titleAr: `استرجاع المبلغ ${withinDaysAr(REFUND_DAYS_MAX)}`,
+      descFr:  `Chaque retour est examiné. Le remboursement a lieu au plus tard ${daysFr(REFUND_DAYS_MAX)} après votre demande de retour.`,
+      descAr:  `يُفحص كل منتج مُرجع، ويتم استرجاع المبلغ ${withinDaysAr(REFUND_DAYS_MAX)} على الأكثر من طلب الإرجاع.`,
     },
     {
-      icon:    Clock,
+      icon:    Mail,
       color:   '#D97706',
-      titleFr: 'Prise en charge rapide',
-      titleAr: 'معالجة سريعة',
-      descFr:  'Panne sous garantie ? Enlèvement à domicile, réparation ou échange en 5-10 jours ouvrés.',
-      descAr:  'عطل ضمن فترة الضمان؟ استلام من المنزل، إصلاح أو استبدال خلال 5-10 أيام عمل.',
+      titleFr: 'Demander un retour',
+      titleAr: 'طلب الإرجاع',
+      descFr:  `Écrivez-nous à ${STORE_IDENTITY.email} en indiquant votre numéro de commande.`,
+      descAr:  `راسلنا على ${STORE_IDENTITY.email} مع ذكر رقم طلبك.`,
     },
   ];
 
@@ -75,9 +80,9 @@ export default function WarrantyCard({
         dir={isAr ? 'rtl' : 'ltr'}
       >
         <div className="flex items-center gap-2 mb-2">
-          <ShieldCheck size={14} className="text-[#16A34A] flex-none" />
+          <RefreshCw size={14} className="text-[#16A34A] flex-none" />
           <span className="text-[12px] font-bold text-[var(--color-text-primary)]">
-            {warrantyLabel}
+            {headline}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-1.5">
@@ -104,9 +109,9 @@ export default function WarrantyCard({
     >
       {/* Header */}
       <div className="bg-[#16A34A] px-5 py-3 flex items-center gap-2">
-        <ShieldCheck size={16} className="text-white" />
+        <RefreshCw size={16} className="text-white" />
         <span className="text-[13px] font-bold text-white">
-          {isAr ? 'الضمان وسياسة الإرجاع' : 'Garantie & politique de retour'}
+          {isAr ? 'سياسة الإرجاع' : 'Politique de retour'}
         </span>
       </div>
 

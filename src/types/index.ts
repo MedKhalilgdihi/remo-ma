@@ -126,7 +126,7 @@ export type OrderStatus =
   | 'cancelled'
   | 'refunded';
 
-export type PaymentMethod = 'cod' | 'card' | 'virement';  // cod = cash on delivery
+export type PaymentMethod = 'cod';  // cash on delivery, the only method offered
 
 export interface OrderItem {
   productId: string;

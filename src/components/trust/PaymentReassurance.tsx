@@ -1,12 +1,16 @@
 /**
- * PaymentReassurance — Payment security & methods block.
+ * PaymentReassurance — Payment block.
  *
- * Shows SSL security, accepted payment methods.
+ * Facts only: cash on delivery is the only payment method (owner, 2026-12-12;
+ * card payment is not offered), the HTTPS connection, and the return window
+ * from lib/geo/facts.ts. Older versions listed Visa / Mastercard / CMI,
+ * Cash Plus, "3D Secure" and "SSL 256-bit", none of which the store offers.
  * Compact version for cart/checkout footer, full version for /a-propos.
  */
 
-import { Lock, Shield, CreditCard } from 'lucide-react';
+import { Lock, Banknote, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
 
 interface PaymentReassuranceProps {
   locale:     string;
@@ -15,36 +19,33 @@ interface PaymentReassuranceProps {
 }
 
 const METHODS = [
-  { id: 'cod',        labelFr: 'Paiement livraison', labelAr: 'دفع عند الاستلام', color: '#059669', icon: '💵' },
-  { id: 'visa',       labelFr: 'Visa',               labelAr: 'فيزا',              color: '#1A1F71', icon: '💳' },
-  { id: 'mastercard', labelFr: 'Mastercard',          labelAr: 'ماستركارد',         color: '#EB001B', icon: '💳' },
-  { id: 'cashplus',   labelFr: 'Cash Plus',           labelAr: 'كاش بلاس',         color: '#E63946', icon: '💰' },
+  { id: 'cod', labelFr: 'Paiement à la livraison', labelAr: 'الدفع عند الاستلام', color: '#059669' },
 ];
 
 const SECURITY_BADGES = [
   {
     icon:    Lock,
     color:   '#059669',
-    titleFr: 'SSL 256-bit',
-    titleAr: 'SSL 256-bit',
+    titleFr: 'HTTPS',
+    titleAr: 'HTTPS',
     descFr:  'Connexion chiffrée',
     descAr:  'اتصال مشفر',
   },
   {
-    icon:    Shield,
+    icon:    Banknote,
     color:   '#2563EB',
-    titleFr: 'Paiement sécurisé',
-    titleAr: 'دفع آمن',
-    descFr:  'Chiffrement bancaire',
-    descAr:  'تشفير مصرفي',
+    titleFr: 'Paiement à la livraison',
+    titleAr: 'الدفع عند الاستلام',
+    descFr:  'Vous payez à la réception',
+    descAr:  'تدفع عند استلام طلبك',
   },
   {
-    icon:    CreditCard,
+    icon:    RotateCcw,
     color:   '#7C3AED',
-    titleFr: '3D Secure',
-    titleAr: '3D Secure',
-    descFr:  'Double authentification',
-    descAr:  'مصادقة مزدوجة',
+    titleFr: 'Retour gratuit',
+    titleAr: 'إرجاع مجاني',
+    descFr:  `Sous ${daysFr(RETURN_WINDOW_DAYS)}`,
+    descAr:  withinDaysAr(RETURN_WINDOW_DAYS),
   },
 ];
 
@@ -66,7 +67,7 @@ export default function PaymentReassurance({
       >
         <div className="flex items-center gap-1 text-[10px] font-bold text-[#059669]">
           <Lock size={10} />
-          {isAr ? 'دفع آمن' : 'Paiement sécurisé'}
+          {isAr ? 'الدفع' : 'Paiement'}
         </div>
         <div className="w-px h-3 bg-[var(--color-surface-border)]" />
         <div className="flex gap-2 flex-wrap">
@@ -87,7 +88,7 @@ export default function PaymentReassurance({
   return (
     <div className={cn('w-full', className)} dir={isAr ? 'rtl' : 'ltr'}>
       <h3 className="text-[15px] font-bold text-[var(--color-text-primary)] mb-4">
-        {isAr ? 'الدفع الآمن — ثقة 100٪' : 'Paiement sécurisé — Confiance 100%'}
+        {isAr ? 'الدفع' : 'Paiement'}
       </h3>
 
       {/* Security badges */}
@@ -116,30 +117,11 @@ export default function PaymentReassurance({
         })}
       </div>
 
-      {/* Payment methods */}
-      <div>
-        <p className="text-[11px] font-bold text-[var(--color-text-subtle)] uppercase tracking-wide mb-2">
-          {isAr ? 'طرق الدفع المقبولة' : 'Modes de paiement acceptés'}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {METHODS.map(m => (
-            <div
-              key={m.id}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-[12px] font-bold"
-              style={{ color: m.color, borderColor: m.color + '50', background: m.color + '10' }}
-            >
-              <span aria-hidden="true">{m.icon}</span>
-              {isAr ? m.labelAr : m.labelFr}
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Assurance text */}
-      <p className="mt-4 text-[11px] text-[var(--color-text-subtle)] leading-relaxed">
+      <p className="text-[11px] text-[var(--color-text-subtle)] leading-relaxed">
         {isAr
-          ? 'جميع معاملاتكم محمية بتشفير SSL 256-bit. بياناتكم لا تُخزَّن أبداً.'
-          : 'Toutes vos transactions sont protégées par un chiffrement SSL 256-bit. Vos données ne sont jamais stockées.'}
+          ? 'الدفع يتم نقداً عند الاستلام فقط، ولا نطلب أي بيانات بنكية. والاتصال بالموقع مشفر (HTTPS).'
+          : 'Le paiement se fait uniquement en espèces à la livraison : aucune donnée bancaire n\'est demandée. La connexion au site est chiffrée (HTTPS).'}
       </p>
     </div>
   );

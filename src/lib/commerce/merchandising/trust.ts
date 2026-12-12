@@ -27,6 +27,7 @@
  */
 
 import type { MerchandisingContext, TrustConfig, TrustItem, TrustItemKey } from './types';
+import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 
 // ── Trust item registry ───────────────────────────────────────────────────────
 
@@ -46,8 +47,8 @@ const TRUST_REGISTRY: Record<TrustItemKey, TrustItem> = {
   },
   'fast-delivery': {
     key:      'fast-delivery',
-    labelFr:  'Livraison 2-4 jours',
-    labelAr:  'توصيل خلال 2-4 أيام',
+    labelFr:  `Livraison ${DELIVERY_DAYS_TYPICAL.min}-${DELIVERY_DAYS_TYPICAL.max} jours`,
+    labelAr:  `توصيل خلال ${DELIVERY_DAYS_TYPICAL.min}-${DELIVERY_DAYS_TYPICAL.max} أيام`,
     iconName: 'Truck',
     color:    '#1D6FA4',
     bg:       '#EEF5FB',
@@ -64,8 +65,8 @@ const TRUST_REGISTRY: Record<TrustItemKey, TrustItem> = {
   },
   'secure-payment': {
     key:      'secure-payment',
-    labelFr:  'Paiement securise',
-    labelAr:  'دفع آمن ومضمون',
+    labelFr:  'Site sécurisé (HTTPS)',
+    labelAr:  'موقع آمن (HTTPS)',
     iconName: 'ShieldCheck',
     color:    '#6B5CE7',
     bg:       '#F3F1FE',
@@ -73,8 +74,8 @@ const TRUST_REGISTRY: Record<TrustItemKey, TrustItem> = {
   },
   'authentic': {
     key:      'authentic',
-    labelFr:  'Produits authentiques',
-    labelAr:  'منتجات أصلية 100%',
+    labelFr:  'Compatibilité indiquée',
+    labelAr:  'التوافق مذكور',
     iconName: 'BadgeCheck',
     color:    '#1D6FA4',
     bg:       '#EEF5FB',
@@ -82,8 +83,8 @@ const TRUST_REGISTRY: Record<TrustItemKey, TrustItem> = {
   },
   'customer-support': {
     key:      'customer-support',
-    labelFr:  'Support client 7j/7',
-    labelAr:  'دعم العملاء 7 أيام',
+    labelFr:  'Contact par email',
+    labelAr:  'تواصل عبر البريد',
     iconName: 'Phone',
     color: 'var(--color-primary)',
     bg:       '#FEF0F1',
@@ -91,8 +92,8 @@ const TRUST_REGISTRY: Record<TrustItemKey, TrustItem> = {
   },
   'warranty': {
     key:      'warranty',
-    labelFr:  'Garantie constructeur',
-    labelAr:  'ضمان الصانع',
+    labelFr:  'Remboursement sous 5 jours',
+    labelAr:  'استرجاع المبلغ خلال 5 أيام',
     iconName: 'Shield',
     color:    '#374151',
     bg:       '#F3F4F6',
@@ -100,8 +101,8 @@ const TRUST_REGISTRY: Record<TrustItemKey, TrustItem> = {
   },
   'reviews': {
     key:      'reviews',
-    labelFr:  '10 000+ avis 5 etoiles',
-    labelAr:  '+10,000 تقييم ممتاز',
+    labelFr:  'Avis clients',
+    labelAr:  'آراء العملاء',
     iconName: 'Star',
     color:    '#F0A800',
     bg:       '#FFF9E6',

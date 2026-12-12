@@ -110,7 +110,8 @@ export default function HeroSection({
     if (images.length === 0) return;
     const label = phoneCategoryLabel(cat, locale);
     const count = cat.productCount ?? 0;
-    const description = isAr ? null : firstSentence(cat.description?.fr);
+    // Reviewed FR/AR copy from lib/catalog/category-copy.ts (empty AR → template below)
+    const description = firstSentence(isAr ? cat.description?.ar : cat.description?.fr);
     slides.push({
       id:           cat.slug,
       tone:         tones[i],

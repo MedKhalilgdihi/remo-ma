@@ -1,14 +1,12 @@
 /**
  * DeliveryTransparency — Step-by-step delivery flow explainer.
  *
- * Shows the full order → delivery journey with realistic Moroccan timelines.
- * Used on product pages, checkout, and /livraison hub.
- * Builds confidence through radical delivery transparency.
+ * Shows the order → delivery journey using only the owner's stated policies.
  */
 
 import { Package, Truck, MapPin, CheckCircle, Clock } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { RETURN_WINDOW_DAYS, daysFr, daysAr, withinDaysAr } from '@/lib/geo/facts';
+import { RETURN_WINDOW_DAYS, DELIVERY_DAYS_TYPICAL, daysFr, daysAr, withinDaysAr } from '@/lib/geo/facts';
 
 interface DeliveryTransparencyProps {
   locale:      string;
@@ -30,54 +28,51 @@ interface Step {
   color:   string;
 }
 
+const { min: DAYS_MIN, max: DAYS_MAX } = DELIVERY_DAYS_TYPICAL;
+
+/**
+ * Only what the owner states (lib/geo/facts.ts). Removed Dec 2026, no source:
+ * "SMS de suivi automatique", "le livreur vous contacte", "le jour même",
+ * "24h – 96h selon votre ville".
+ */
 const STEPS: Step[] = [
   {
     icon:    Package,
-    titleFr: 'Confirmation de commande',
-    titleAr: 'تأكيد الطلب',
-    descFr:  'Votre commande est confirmée et transmise à notre équipe logistique.',
-    descAr:  'يتم تأكيد طلبكم وإرساله إلى فريق الخدمات اللوجستية لدينا.',
-    timeFr:  'Immédiat',
-    timeAr:  'فوري',
+    titleFr: 'Commande',
+    titleAr: 'الطلب',
+    descFr:  'Vous commandez en ligne, sans rien payer à l\'avance.',
+    descAr:  'تطلب عبر الموقع دون أن تدفع أي شيء مسبقاً.',
+    timeFr:  'En ligne',
+    timeAr:  'عبر الموقع',
     color:   '#7C3AED',
   },
   {
-    icon:    Package,
-    titleFr: 'Préparation & emballage',
-    titleAr: 'التحضير والتعبئة',
-    descFr:  'Produit vérifié, emballé soigneusement et remis au transporteur.',
-    descAr:  'يُفحص المنتج ويُعبَّأ بعناية ويُسلَّم إلى شركة التوصيل.',
-    timeFr:  'Le jour même',
-    timeAr:  'نفس اليوم',
-    color:   '#2563EB',
-  },
-  {
     icon:    Truck,
-    titleFr: 'En transit',
-    titleAr: 'في الطريق',
-    descFr:  'Votre colis est en route. Vous recevez un SMS de suivi automatique.',
-    descAr:  'طردكم في الطريق. ستتلقون رسالة SMS للتتبع تلقائياً.',
-    timeFr:  'J+1',
-    timeAr:  'اليوم التالي',
+    titleFr: 'Livraison',
+    titleAr: 'التوصيل',
+    descFr:  `Partout au Maroc, en ${DAYS_MIN} à ${DAYS_MAX} jours en moyenne.`,
+    descAr:  `إلى جميع أنحاء المغرب، خلال ${DAYS_MIN} إلى ${DAYS_MAX} أيام في المتوسط.`,
+    timeFr:  `${DAYS_MIN}-${DAYS_MAX} jours`,
+    timeAr:  `${DAYS_MIN}-${DAYS_MAX} أيام`,
     color:   '#D97706',
   },
   {
     icon:    MapPin,
-    titleFr: 'Livraison à domicile',
-    titleAr: 'التوصيل إلى المنزل',
-    descFr:  'Notre livreur vous contacte avant d\'arriver. Paiement à la livraison accepté.',
-    descAr:  'يتصل بكم المُوصِّل قبل الوصول. الدفع عند الاستلام مقبول.',
-    timeFr:  '24h – 96h selon votre ville',
-    timeAr:  '24 – 96 ساعة حسب مدينتكم',
+    titleFr: 'Paiement à la livraison',
+    titleAr: 'الدفع عند الاستلام',
+    descFr:  'Vous payez en espèces à la réception de votre commande.',
+    descAr:  'تدفع نقداً عند استلام طلبك.',
+    timeFr:  'À la réception',
+    timeAr:  'عند الاستلام',
     color:   '#059669',
   },
   {
     icon:    CheckCircle,
-    titleFr: 'Réception & satisfaction',
-    titleAr: 'الاستلام والرضا',
+    titleFr: 'Retour gratuit',
+    titleAr: 'إرجاع مجاني',
     // Return window from lib/geo/facts.ts (single source of truth)
-    descFr:  `Vérifiez en présence du livreur. Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)} si insatisfait.`,
-    descAr:  `تحققوا بحضور المُوصِّل. إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)} في حالة عدم الرضا.`,
+    descFr:  `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)} à compter de la livraison, produit non utilisé et complet.`,
+    descAr:  `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)} من التسليم، إذا كان المنتج غير مستعمل وكاملاً.`,
     timeFr:  `Retour ${daysFr(RETURN_WINDOW_DAYS)}`,
     timeAr:  `إرجاع ${daysAr(RETURN_WINDOW_DAYS)}`,
     color:   '#16A34A',

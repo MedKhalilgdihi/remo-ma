@@ -264,8 +264,8 @@ export const homepageSections: HomepageSection[] = [
     enabled: false,
     titleFr: 'Coques, chargeurs, audio : le tech qui vous suit partout.',
     titleAr: 'أغطية، شواحن، سماعات : التقنية التي ترافقك أينما كنت.',
-    subFr: 'Remo.ma est votre spécialiste accessoires mobile au Maroc. Samsung, Apple, Xiaomi — livraison 2-4 jours, paiement à la livraison.',
-    subAr: 'ريمو.ما متجرك المتخصص في إكسسوارات الموبايل بالمغرب. سامسونج، آبل، شاومي — توصيل 2-4 أيام، الدفع عند الاستلام.',
+    subFr: 'Remo.ma est votre spécialiste accessoires mobile au Maroc. Samsung, Apple, Xiaomi — livraison partout au Maroc, paiement à la livraison.',
+    subAr: 'ريمو.ما متجرك المتخصص في إكسسوارات الموبايل بالمغرب. سامسونج، آبل، شاومي — توصيل إلى كل المغرب، الدفع عند الاستلام.',
     variant: 'warm',
   },
 

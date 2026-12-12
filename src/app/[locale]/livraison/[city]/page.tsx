@@ -23,13 +23,15 @@ import {
   buildCityLocalBusinessSchema,
   buildServiceAreaSchema,
   buildCityFAQSchema,
+  buildCityFaqs,
   buildCityBreadcrumbSchema,
   buildCityWebPageSchema,
 } from '@/lib/lso/schemas';
+import { RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
 import JsonLd from '@/components/seo/JsonLd';
 import {
-  Truck, Clock, CreditCard, CheckCircle2,
-  MapPin, ArrowRight, Shield, Package,
+  Truck, Clock, Banknote,
+  MapPin, ArrowRight, Shield, RotateCcw,
 } from 'lucide-react';
 
 export const revalidate = 86400; // 24h ISR
@@ -133,50 +135,8 @@ export default async function CityDeliveryPage({
   const fee     = formatDeliveryFee(city, loc);
   const otherCities = getAllCities().filter(c => c.slug !== city.slug).slice(0, 4);
 
-  // FAQ entries for display
-  const faqsFr = [
-    {
-      q: `Quel est le délai de livraison à ${city.nameFr} ?`,
-      a: `${city.delivery.standardMin}h à ${city.delivery.standardMax}h. ${city.delivery.noteFr ?? ''}`,
-    },
-    {
-      q: `Quel est le tarif de livraison à ${city.nameFr} ?`,
-      a: `${fee}. Livraison gratuite dès ${city.delivery.freeThreshold} MAD d'achat.`,
-    },
-    {
-      q: `Y a-t-il le paiement à la livraison à ${city.nameFr} ?`,
-      a: city.delivery.codAvailable
-        ? `Oui, le paiement cash à la livraison est disponible à ${city.nameFr}.`
-        : `Non, veuillez payer en ligne par carte bancaire.`,
-    },
-    {
-      q: `Livrez-vous dans toute la région ${city.region} ?`,
-      a: `Oui, incluant ${city.nearbyCities.join(', ')}.`,
-    },
-  ];
-
-  const faqsAr = [
-    {
-      q: `ما هو وقت التوصيل إلى ${city.nameAr}؟`,
-      a: `من ${city.delivery.standardMin} إلى ${city.delivery.standardMax} ساعة. ${city.delivery.noteAr ?? ''}`,
-    },
-    {
-      q: `كم يكلف التوصيل إلى ${city.nameAr}؟`,
-      a: `${fee}. مجاني عند شراء بـ ${city.delivery.freeThreshold} درهم فأكثر.`,
-    },
-    {
-      q: `هل الدفع عند الاستلام متاح في ${city.nameAr}؟`,
-      a: city.delivery.codAvailable
-        ? `نعم، الدفع نقداً عند الاستلام متاح في ${city.nameAr}.`
-        : `لا، يرجى الدفع اونلاين بالبطاقة البنكية.`,
-    },
-    {
-      q: `هل تتوصلون لجميع منطقة ${city.regionAr}؟`,
-      a: `نعم، بما فيها ${city.nearbyCities.join('، ')}.`,
-    },
-  ];
-
-  const faqs = isAr ? faqsAr : faqsFr;
+  // Same entries as the FAQPage JSON-LD (lib/lso/schemas.ts)
+  const faqs = buildCityFaqs(city, loc).map(f => ({ q: f.question, a: f.answer }));
 
   return (
     <>
@@ -236,11 +196,10 @@ export default async function CityDeliveryPage({
                   value: fee,
                 },
                 {
-                  icon: CreditCard,
+                  icon: Banknote,
                   label: isAr ? 'الدفع' : 'Paiement',
-                  value: city.delivery.codAvailable
-                    ? (isAr ? 'عند الاستلام' : 'À la livraison')
-                    : (isAr ? 'بطاقة' : 'Carte'),
+                  // Cash on delivery is the only payment method (lib/geo/facts.ts)
+                  value: isAr ? 'عند الاستلام' : 'À la livraison',
                 },
               ].map(({ icon: Icon, label, value }) => (
                 <div key={label} className="bg-white/15 rounded-[var(--radius-lg)] p-3 text-center">
@@ -263,41 +222,30 @@ export default async function CityDeliveryPage({
             {[
               {
                 icon: Clock,
-                title: isAr ? 'وقت التوصيل القياسي' : 'Délai standard',
-                desc:  isAr
-                  ? `${city.delivery.standardMin} – ${city.delivery.standardMax} ساعة`
-                  : `${city.delivery.standardMin}h – ${city.delivery.standardMax}h`,
+                title: isAr ? 'مدة التوصيل' : 'Délai moyen',
+                desc:  isAr ? `${time} في المتوسط` : `${time} en moyenne`,
               },
-              ...(city.delivery.expressAvailable ? [{
+              {
                 icon: Truck,
-                title: isAr ? 'التوصيل السريع' : 'Livraison express',
-                desc:  isAr
-                  ? `متاح — ${city.delivery.expressHours} ساعات`
-                  : `Disponible — ${city.delivery.expressHours}h`,
-              }] : []),
-              {
-                icon: CreditCard,
-                title: isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
-                desc:  city.delivery.codAvailable
-                  ? (isAr ? 'متاح على جميع الطلبات' : 'Disponible sur toutes les commandes')
-                  : (isAr ? 'غير متاح — ادفع اونلاين' : 'Non disponible — paiement en ligne'),
+                title: isAr ? 'رسوم التوصيل' : 'Frais de livraison',
+                desc:  fee,
               },
               {
-                icon: Package,
-                title: isAr ? 'توصيل مجاني من' : 'Livraison gratuite dès',
+                icon: Banknote,
+                title: isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
+                desc:  isAr ? 'نقداً عند استلام الطرد' : 'En espèces, à la réception du colis',
+              },
+              {
+                icon: RotateCcw,
+                title: isAr ? 'الإرجاع' : 'Retour',
                 desc:  isAr
-                  ? `${city.delivery.freeThreshold} درهم`
-                  : `${city.delivery.freeThreshold} MAD`,
+                  ? `مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)} من التسليم`
+                  : `Gratuit sous ${daysFr(RETURN_WINDOW_DAYS)} après la livraison`,
               },
               {
                 icon: Shield,
                 title: isAr ? 'المدن المجاورة' : 'Villes desservies',
                 desc:  city.nearbyCities.slice(0, 3).join(', ') + (city.nearbyCities.length > 3 ? '…' : ''),
-              },
-              {
-                icon: CheckCircle2,
-                title: isAr ? 'تتبع الطلب' : 'Suivi de commande',
-                desc:  isAr ? 'SMS فوري عند الشحن' : 'SMS instantané à l\'expédition',
               },
             ].map(({ icon: Icon, title, desc }) => (
               <div
@@ -400,8 +348,8 @@ export default async function CityDeliveryPage({
             </h3>
             <p className="text-white/75 text-sm mb-5">
               {isAr
-                ? `في ${time} — الدفع عند الاستلام متاح`
-                : `En ${time} — Paiement à la livraison disponible`}
+                ? `${time} في المتوسط، والدفع عند الاستلام`
+                : `${time} en moyenne, paiement à la livraison`}
             </p>
             <Link
               href={`/${locale}`}

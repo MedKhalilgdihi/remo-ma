@@ -19,6 +19,7 @@ import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore }    from '@/store/cartStore';
 import { useToastStore }   from '@/store/toastStore';
 import type { Product }    from '@/types';
+import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 
 interface QuickViewModalProps {
   product:  Product | null;
@@ -245,7 +246,9 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
                   ) : (
                     <p className="text-[12px] text-[var(--color-success)] font-medium flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-full bg-[var(--color-success)] inline-block" />
-                      {isRTL ? 'متوفر — توصيل 2–4 أيام' : 'En stock — livré en 2–4 jours'}
+                      {isRTL
+                        ? `متوفر — توصيل ${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} أيام في المتوسط`
+                        : `En stock — livré en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours en moyenne`}
                     </p>
                   )}
 

@@ -6,7 +6,7 @@
  * Each city has:
  * - Canonical slug, names (FR/AR/Darija)
  * - Geographic data (coords, region)
- * - Delivery config (timing, pricing, COD)
+ * - Delivery config (COD; fee and timing come from lib/geo/facts.ts)
  * - SEO signals (population, rank, keywords)
  * - Nearby cities for regional coverage
  *
@@ -15,7 +15,7 @@
  * and AI answers can never quote a different price than checkout.
  */
 
-import { shippingFeeForCity } from '@/lib/geo/facts';
+import { shippingFeeForCity, DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 
 export type CitySlug =
   | 'casablanca'
@@ -67,26 +67,13 @@ export interface MoroccoCity {
 }
 
 export interface CityDelivery {
-  /** Standard delivery time in hours (min–max) */
-  readonly standardMin: number;
-  readonly standardMax: number;
-  /** Express delivery available */
-  readonly expressAvailable: boolean;
-  readonly expressHours?: number;
-  /** Delivery fee in MAD */
-  readonly feeMad: number;
-  /** Free delivery threshold in MAD */
-  readonly freeThreshold: number;
-  /** Cash on delivery available */
+  /**
+   * Cash on delivery (owner: "paiement en cash à la livraison", whole country).
+   * Removed Dec 2026, no source: per-city hours, express 4 h / 6 h,
+   * "same day before 14h", free delivery thresholds (checkout never gives
+   * free delivery), pickup points, preparation times.
+   */
   readonly codAvailable: boolean;
-  /** Pickup point available */
-  readonly pickupAvailable: boolean;
-  /** Estimated preparation time (hours) */
-  readonly prepTime: number;
-  /** Delivery note (FR) */
-  readonly noteFr?: string;
-  /** Delivery note (AR) */
-  readonly noteAr?: string;
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -114,19 +101,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     accentColor:  BRAND_EMERALD,
     landmark:     'Mosquée Hassan II',
     landmarkAr:   'مسجد الحسن الثاني',
-    delivery: {
-      standardMin:      24,
-      standardMax:      48,
-      expressAvailable: true,
-      expressHours:     4,
-      feeMad:           10,
-      freeThreshold:    299,
-      codAvailable:     true,
-      pickupAvailable:  true,
-      prepTime:         2,
-      noteFr:  'Livraison express disponible en 4h pour Casablanca intra-muros',
-      noteAr:  'التوصيل السريع خلال 4 ساعات داخل الدار البيضاء',
-    },
+    delivery: { codAvailable: true },
     keywordsFr: [
       'livraison casablanca',
       'acheter casablanca',
@@ -144,8 +119,8 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
       'تسوق الدار البيضاء',
     ],
     nearbyCities: ['Mohammedia', 'Settat', 'El Jadida', 'Benslimane', 'Berrechid'],
-    descriptionFr: 'Capitale économique du Maroc, Casablanca bénéficie de notre service de livraison le plus rapide. Commandez avant 14h pour une livraison le jour même ou express en 4h.',
-    descriptionAr:  'العاصمة الاقتصادية للمغرب، الدار البيضاء تستفيد من أسرع خدمة توصيل. اطلب قبل الساعة 14:00 للتوصيل في نفس اليوم أو السريع خلال 4 ساعات.',
+    descriptionFr: 'Capitale économique du Maroc. Remo.ma livre à Casablanca et dans les villes voisines (Mohammedia, Settat, El Jadida…), avec paiement à la livraison.',
+    descriptionAr:  'العاصمة الاقتصادية للمغرب. يوصل Remo.ma إلى الدار البيضاء والمدن المجاورة (المحمدية، سطات، الجديدة…) مع الدفع عند الاستلام.',
   },
 
   // ── RABAT ──────────────────────────────────────────────────────────────────
@@ -163,19 +138,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     accentColor:  BRAND_EMERALD,
     landmark:     'Tour Hassan',
     landmarkAr:   'صومعة حسان',
-    delivery: {
-      standardMin:      24,
-      standardMax:      48,
-      expressAvailable: true,
-      expressHours:     6,
-      feeMad:           10,
-      freeThreshold:    299,
-      codAvailable:     true,
-      pickupAvailable:  true,
-      prepTime:         2,
-      noteFr:  'Livraison express Rabat-Salé disponible en 6h',
-      noteAr:  'توصيل سريع الرباط-سلا في 6 ساعات',
-    },
+    delivery: { codAvailable: true },
     keywordsFr: [
       'livraison rabat',
       'acheter rabat',
@@ -192,8 +155,8 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
       'تسوق الرباط',
     ],
     nearbyCities: ['Salé', 'Témara', 'Kénitra', 'Skhirat'],
-    descriptionFr: 'Capitale administrative du Maroc, Rabat et sa région (Salé, Témara) bénéficient de livraisons rapides en 24-48h avec paiement à la livraison disponible.',
-    descriptionAr:  'العاصمة الإدارية للمغرب، الرباط ومنطقتها (سلا، تمارة) تستفيد من توصيل سريع في 24-48 ساعة مع إمكانية الدفع عند الاستلام.',
+    descriptionFr: 'Capitale du Maroc. Remo.ma livre à Rabat, Salé, Témara et Skhirat, avec paiement à la livraison.',
+    descriptionAr:  'عاصمة المغرب. يوصل Remo.ma إلى الرباط وسلا وتمارة والصخيرات مع الدفع عند الاستلام.',
   },
 
   // ── MARRAKECH ──────────────────────────────────────────────────────────────
@@ -211,18 +174,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     accentColor:  BRAND_EMERALD,
     landmark:     'Jemaa el-Fna',
     landmarkAr:   'جامع الفناء',
-    delivery: {
-      standardMin:      48,
-      standardMax:      72,
-      expressAvailable: false,
-      feeMad:           20,
-      freeThreshold:    399,
-      codAvailable:     true,
-      pickupAvailable:  false,
-      prepTime:         4,
-      noteFr:  'Livraison Marrakech sous 48-72h, paiement à la livraison disponible',
-      noteAr:  'توصيل مراكش خلال 48-72 ساعة، الدفع عند الاستلام متاح',
-    },
+    delivery: { codAvailable: true },
     keywordsFr: [
       'livraison marrakech',
       'acheter marrakech',
@@ -238,8 +190,8 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
       'تسوق مراكش',
     ],
     nearbyCities: ['Safi', 'Essaouira', 'Beni Mellal', 'Kelaa des Sraghna'],
-    descriptionFr: 'La Ville Ocre bénéficie de notre réseau de livraison fiable en 48-72h. Commandez en ligne depuis Marrakech avec paiement à la livraison.',
-    descriptionAr:  'المدينة الحمراء تستفيد من شبكة التوصيل الموثوقة في 48-72 ساعة. اطلب اونلاين من مراكش مع الدفع عند الاستلام.',
+    descriptionFr: 'Remo.ma livre à Marrakech et dans sa région, avec paiement à la livraison.',
+    descriptionAr:  'يوصل Remo.ma إلى مراكش ونواحيها مع الدفع عند الاستلام.',
   },
 
   // ── TANGER ─────────────────────────────────────────────────────────────────
@@ -257,18 +209,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     accentColor:  BRAND_EMERALD,
     landmark:     'Détroit de Gibraltar',
     landmarkAr:   'مضيق جبل طارق',
-    delivery: {
-      standardMin:      48,
-      standardMax:      72,
-      expressAvailable: false,
-      feeMad:           20,
-      freeThreshold:    399,
-      codAvailable:     true,
-      pickupAvailable:  false,
-      prepTime:         4,
-      noteFr:  'Livraison Tanger sous 48-72h vers Tanger, Tétouan et la région nord',
-      noteAr:  'توصيل طنجة في 48-72 ساعة نحو طنجة وتطوان والشمال',
-    },
+    delivery: { codAvailable: true },
     keywordsFr: [
       'livraison tanger',
       'acheter tanger',
@@ -284,8 +225,8 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
       'تسوق طنجة',
     ],
     nearbyCities: ['Tétouan', 'Larache', 'Al Hoceïma', 'Fnideq', 'Mdiq'],
-    descriptionFr: 'Porte de l\'Europe et capitale économique du nord, Tanger et sa région (Tétouan, Larache) sont livrés en 48-72h avec paiement à la livraison.',
-    descriptionAr:  'بوابة أوروبا والعاصمة الاقتصادية للشمال، طنجة ومنطقتها (تطوان، العرائش) يتم توصيلها خلال 48-72 ساعة مع الدفع عند الاستلام.',
+    descriptionFr: 'Remo.ma livre à Tanger et dans le nord du Maroc (Tétouan, Larache…), avec paiement à la livraison.',
+    descriptionAr:  'يوصل Remo.ma إلى طنجة وشمال المغرب (تطوان، العرائش…) مع الدفع عند الاستلام.',
   },
 
   // ── AGADIR ─────────────────────────────────────────────────────────────────
@@ -303,18 +244,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     accentColor:  BRAND_EMERALD,
     landmark:     'Plage d\'Agadir',
     landmarkAr:   'شاطئ أكادير',
-    delivery: {
-      standardMin:      48,
-      standardMax:      96,
-      expressAvailable: false,
-      feeMad:           25,
-      freeThreshold:    499,
-      codAvailable:     true,
-      pickupAvailable:  false,
-      prepTime:         6,
-      noteFr:  'Livraison Agadir et région Souss-Massa sous 2-4 jours',
-      noteAr:  'توصيل أكادير ومنطقة سوس-ماسة في 2-4 أيام',
-    },
+    delivery: { codAvailable: true },
     keywordsFr: [
       'livraison agadir',
       'acheter agadir',
@@ -330,8 +260,8 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
       'تسوق أكادير',
     ],
     nearbyCities: ['Tiznit', 'Taroudant', 'Inezgane', 'Ait Melloul'],
-    descriptionFr: 'Capitale du Souss, Agadir et toute la région Souss-Massa sont desservies en 48-96h avec paiement à la livraison disponible sur tous les articles.',
-    descriptionAr:  'عاصمة سوس، أكادير وجميع منطقة سوس-ماسة تُخدم خلال 48-96 ساعة مع الدفع عند الاستلام على جميع المنتجات.',
+    descriptionFr: 'Remo.ma livre à Agadir et dans la région Souss-Massa, avec paiement à la livraison.',
+    descriptionAr:  'يوصل Remo.ma إلى أكادير وجهة سوس ماسة مع الدفع عند الاستلام.',
   },
 
   // ── FÈS ────────────────────────────────────────────────────────────────────
@@ -349,18 +279,7 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
     accentColor:  BRAND_EMERALD,
     landmark:     'Médina de Fès',
     landmarkAr:   'مدينة فاس العتيقة',
-    delivery: {
-      standardMin:      48,
-      standardMax:      72,
-      expressAvailable: false,
-      feeMad:           20,
-      freeThreshold:    399,
-      codAvailable:     true,
-      pickupAvailable:  false,
-      prepTime:         4,
-      noteFr:  'Livraison Fès-Meknès sous 48-72h, paiement à la livraison disponible',
-      noteAr:  'توصيل فاس-مكناس خلال 48-72 ساعة، الدفع عند الاستلام متاح',
-    },
+    delivery: { codAvailable: true },
     keywordsFr: [
       'livraison fes',
       'acheter fes',
@@ -376,8 +295,8 @@ export const MOROCCO_CITIES: readonly MoroccoCity[] = [
       'تسوق فاس',
     ],
     nearbyCities: ['Meknès', 'Ifrane', 'Taza', 'Sefrou'],
-    descriptionFr: 'Capitale spirituelle du Maroc, Fès et la région Fès-Meknès bénéficient de livraisons fiables en 48-72h avec paiement à la livraison sur tous vos achats.',
-    descriptionAr:  'العاصمة الروحية للمغرب، فاس ومنطقة فاس-مكناس تستفيد من توصيل موثوق في 48-72 ساعة مع الدفع عند الاستلام على جميع مشترياتك.',
+    descriptionFr: 'Remo.ma livre à Fès, Meknès et dans leur région, avec paiement à la livraison.',
+    descriptionAr:  'يوصل Remo.ma إلى فاس ومكناس ونواحيهما مع الدفع عند الاستلام.',
   },
 
 ] as const;
@@ -398,24 +317,13 @@ export function getCitiesSortedByRank(): readonly MoroccoCity[] {
   return [...MOROCCO_CITIES].sort((a, b) => a.commerceRank - b.commerceRank);
 }
 
-/** Formatted delivery range string */
+/**
+ * Delivery window shown for a city. The owner states one average for the
+ * whole country (lib/geo/facts.ts), so every city shows the same window.
+ */
 export function formatDeliveryTime(city: MoroccoCity, locale: 'fr' | 'ar'): string {
-  const { standardMin, standardMax } = city.delivery;
-
-  if (standardMin < 24) {
-    return locale === 'ar' ? `${standardMax} ساعة` : `${standardMax}h`;
-  }
-
-  const minDays = standardMin / 24;
-  const maxDays = standardMax / 24;
-
-  if (minDays === maxDays) {
-    return locale === 'ar' ? `${minDays} يوم` : `${minDays}j`;
-  }
-
-  return locale === 'ar'
-    ? `${minDays}-${maxDays} أيام`
-    : `${minDays}-${maxDays}j`;
+  const { min, max } = DELIVERY_DAYS_TYPICAL;
+  return locale === 'ar' ? `${min}-${max} أيام` : `${min}-${max} j`;
 }
 
 /** Delivery fee (MAD) that checkout charges for this city — see lib/geo/facts.ts */

@@ -3,6 +3,8 @@
  *
  * SEO pillar page for all delivery coverage.
  * Links to all 6 city landing pages.
+ * Every figure comes from lib/geo/facts.ts (owner's WordPress text + checkout
+ * fees). No express, SMS tracking or city counts: the owner never stated them.
  * ISR: revalidate every 24h (delivery info rarely changes).
  */
 
@@ -11,7 +13,18 @@ import Link from 'next/link';
 import { getCitiesSortedByRank, formatDeliveryTime, formatDeliveryFee } from '@/lib/lso/cities';
 import JsonLd from '@/components/seo/JsonLd';
 import { buildMoroccoCoverageSchema } from '@/lib/lso/schemas';
-import { CheckCircle2, Clock, MapPin, Truck, Shield, CreditCard } from 'lucide-react';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  RETURN_WINDOW_DAYS,
+  REFUND_DAYS_MAX,
+  daysFr,
+  withinDaysAr,
+  shippingZoneLines,
+  returnPolicySentence,
+} from '@/lib/geo/facts';
+import { Banknote, Clock, MapPin, Truck, RotateCcw, Wallet } from 'lucide-react';
 
 export const revalidate = 86400; // 24h
 
@@ -26,13 +39,15 @@ export async function generateMetadata({
   const isAr = locale === 'ar';
   const base  = `https://remo.ma/${locale}/livraison`;
 
+  const { min, max } = DELIVERY_DAYS_TYPICAL;
+
   return {
     title: isAr
-      ? 'التوصيل في المغرب — ريمو.ما | سريع، موثوق، بأفضل الأسعار'
-      : 'Livraison au Maroc — Remo.ma | Rapide, fiable, meilleurs prix',
+      ? 'التوصيل في المغرب — ريمو.ما | المدة والرسوم والدفع عند الاستلام'
+      : 'Livraison au Maroc — Remo.ma | Délais, frais et paiement à la livraison',
     description: isAr
-      ? 'ريمو.ما يوصل إلى جميع مدن المغرب: الدار البيضاء، الرباط، مراكش، طنجة، أكادير، فاس. دفع عند الاستلام، توصيل سريع، تتبع فوري.'
-      : 'Remo.ma livre dans toutes les villes du Maroc : Casablanca, Rabat, Marrakech, Tanger, Agadir, Fès. Paiement à la livraison, livraison express, suivi en temps réel.',
+      ? `ريمو.ما يوصل إلى جميع أنحاء المغرب خلال ${min} إلى ${max} أيام في المتوسط. الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة، والدفع عند الاستلام، والإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+      : `Remo.ma livre partout au Maroc en ${min} à ${max} jours en moyenne. Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville, paiement à la livraison et retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`,
     alternates: {
       canonical: base,
       languages: {
@@ -43,8 +58,8 @@ export async function generateMetadata({
     openGraph: {
       title: isAr ? 'التوصيل في المغرب — ريمو.ما' : 'Livraison au Maroc — Remo.ma',
       description: isAr
-        ? 'توصيل سريع لجميع مدن المغرب مع الدفع عند الاستلام'
-        : 'Livraison rapide dans tout le Maroc avec paiement à la livraison',
+        ? `توصيل إلى جميع أنحاء المغرب خلال ${min} إلى ${max} أيام في المتوسط، مع الدفع عند الاستلام`
+        : `Livraison partout au Maroc en ${min} à ${max} jours en moyenne, avec paiement à la livraison`,
       url: base,
       siteName: 'Remo.ma',
     },
@@ -53,22 +68,24 @@ export async function generateMetadata({
 
 // ── Highlights ────────────────────────────────────────────────────────────────
 
+const { min: DAYS_MIN, max: DAYS_MAX } = DELIVERY_DAYS_TYPICAL;
+
 const HIGHLIGHTS_FR = [
-  { icon: Truck,        text: 'Livraison dans tout le Maroc' },
-  { icon: CreditCard,   text: 'Paiement à la livraison (COD)' },
-  { icon: Clock,        text: 'Express 24-48h dans les grandes villes' },
-  { icon: Shield,       text: 'Produits garantis et authentiques' },
-  { icon: CheckCircle2, text: 'Suivi en temps réel par SMS' },
-  { icon: MapPin,       text: '+200 villes desservies' },
+  { icon: Truck,      text: 'Livraison partout au Maroc' },
+  { icon: Clock,      text: `${DAYS_MIN} à ${DAYS_MAX} jours en moyenne` },
+  { icon: Banknote,   text: 'Paiement en espèces à la livraison' },
+  { icon: MapPin,     text: `Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville` },
+  { icon: RotateCcw,  text: `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}` },
+  { icon: Wallet,     text: `Remboursement sous ${daysFr(REFUND_DAYS_MAX)} après la demande de retour` },
 ];
 
 const HIGHLIGHTS_AR = [
-  { icon: Truck,        text: 'التوصيل في جميع مدن المغرب' },
-  { icon: CreditCard,   text: 'الدفع عند الاستلام متاح' },
-  { icon: Clock,        text: 'توصيل سريع 24-48 ساعة في الكبرى' },
-  { icon: Shield,       text: 'منتجات أصلية ومضمونة' },
-  { icon: CheckCircle2, text: 'تتبع فوري عبر SMS' },
-  { icon: MapPin,       text: '+200 مدينة تُخدم' },
+  { icon: Truck,      text: 'التوصيل إلى جميع أنحاء المغرب' },
+  { icon: Clock,      text: `من ${DAYS_MIN} إلى ${DAYS_MAX} أيام في المتوسط` },
+  { icon: Banknote,   text: 'الدفع نقداً عند الاستلام' },
+  { icon: MapPin,     text: `الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة` },
+  { icon: RotateCcw,  text: `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}` },
+  { icon: Wallet,     text: `استرجاع المبلغ ${withinDaysAr(REFUND_DAYS_MAX)} من طلب الإرجاع` },
 ];
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -108,8 +125,8 @@ export default async function LivraisonPage({
             </h1>
             <p className="text-white/75 text-base sm:text-lg max-w-xl mx-auto leading-relaxed">
               {isAr
-                ? 'الدار البيضاء، الرباط، مراكش، طنجة، أكادير، فاس وأكثر من 200 مدينة — بأسرع التوصيل وأضمن الأسعار.'
-                : 'Casablanca, Rabat, Marrakech, Tanger, Agadir, Fès et plus de 200 villes — la livraison la plus rapide et fiable du Maroc.'}
+                ? `الدار البيضاء، الرباط، مراكش، طنجة، أكادير، فاس وباقي مدن المغرب، خلال ${DAYS_MIN} إلى ${DAYS_MAX} أيام في المتوسط مع الدفع عند الاستلام.`
+                : `Casablanca, Rabat, Marrakech, Tanger, Agadir, Fès et toutes les autres villes du Maroc, en ${DAYS_MIN} à ${DAYS_MAX} jours en moyenne, avec paiement à la livraison.`}
             </p>
           </div>
         </section>
@@ -181,11 +198,6 @@ export default async function LivraisonPage({
                         <Truck size={10} />
                         {fee}
                       </span>
-                      {city.delivery.expressAvailable && (
-                        <span className="text-[10px] font-bold text-orange-600">
-                          {isAr ? 'سريع' : 'Express'}
-                        </span>
-                      )}
                     </div>
                   </div>
 
@@ -199,17 +211,37 @@ export default async function LivraisonPage({
           </div>
         </section>
 
-        {/* ── National coverage note ────────────────────────────────────── */}
+        {/* ── Fees by city (same table as checkout) ──────────────────────── */}
+        <section className="px-4 pb-10 max-w-4xl mx-auto">
+          <h2 className="text-xl font-black text-[var(--color-text-primary)] mb-4">
+            {isAr ? 'رسوم التوصيل حسب المدينة' : 'Frais de livraison par ville'}
+          </h2>
+          <ul className="rounded-[var(--radius-xl)] bg-[var(--color-surface-card)] border border-[var(--color-surface-border)] divide-y divide-[var(--color-surface-border)]">
+            {shippingZoneLines(isAr ? 'ar' : 'fr').map(line => (
+              <li key={line} className="flex items-start gap-3 px-5 py-3 text-sm text-[var(--color-text-secondary)] leading-relaxed">
+                <Truck size={14} className="mt-1 flex-none text-[var(--color-primary)]" aria-hidden="true" />
+                <span>{line}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-[12px] text-[var(--color-text-subtle)]">
+            {isAr
+              ? 'هذه هي الرسوم نفسها التي تظهر عند إتمام الطلب.'
+              : 'Ce sont les mêmes frais que ceux affichés au moment de la commande.'}
+          </p>
+        </section>
+
+        {/* ── Returns (owner's return policy) ───────────────────────────────── */}
         <section className="px-4 pb-16 max-w-4xl mx-auto">
-          <div className="rounded-[var(--radius-xl)] bg-[var(--color-surface-elevated)] border border-[var(--color-surface-border)] p-6 text-center">
-            <MapPin size={24} className="mx-auto text-[var(--color-primary)] mb-3" />
-            <h3 className="font-black text-[var(--color-text-primary)] mb-2">
-              {isAr ? 'توصيل وطني شامل' : 'Couverture nationale complète'}
-            </h3>
-            <p className="text-sm text-[var(--color-text-secondary)] max-w-lg mx-auto leading-relaxed">
-              {isAr
-                ? 'بالإضافة للمدن الكبرى، نوصل إلى جميع المدن والقرى المغربية. تواصل معنا للتأكد من التغطية في منطقتك.'
-                : 'En plus des grandes villes, nous livrons dans toutes les villes et communes du Maroc. Contactez-nous pour confirmer la couverture dans votre région.'}
+          <div className="rounded-[var(--radius-xl)] bg-[var(--color-surface-elevated)] border border-[var(--color-surface-border)] p-6">
+            <div className="flex items-center gap-2 mb-2">
+              <RotateCcw size={18} className="text-[var(--color-primary)]" aria-hidden="true" />
+              <h2 className="font-black text-[var(--color-text-primary)]">
+                {isAr ? 'الإرجاع والاسترجاع' : 'Retours et remboursement'}
+              </h2>
+            </div>
+            <p className="text-sm text-[var(--color-text-secondary)] leading-relaxed">
+              {returnPolicySentence(isAr ? 'ar' : 'fr')}
             </p>
           </div>
         </section>

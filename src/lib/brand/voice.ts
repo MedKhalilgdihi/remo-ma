@@ -25,6 +25,8 @@
  *   const label = isRTL ? BRAND.cta.addToCart.ar : BRAND.cta.addToCart.fr;
  */
 
+import { DELIVERY_DAYS_TYPICAL as D } from '@/lib/geo/facts';
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export interface BilingualString {
@@ -169,33 +171,33 @@ export const TRUST = {
   },
 
   delivery: {
-    short: { fr: 'Livraison 2–4 jours', ar: 'توصيل خلال 2–4 أيام' },
-    long:  { fr: 'Livraison rapide partout au Maroc — du Nord au Sud.', ar: 'توصيل سريع في جميع أنحاء المغرب — من طنجة إلى العيون.' },
-    tag:   { fr: 'Livraison express', ar: 'توصيل سريع' },
+    short: { fr: `Livraison ${D.min}–${D.max} jours`, ar: `توصيل خلال ${D.min}–${D.max} أيام` },
+    long:  { fr: 'Livraison partout au Maroc.', ar: 'توصيل إلى جميع أنحاء المغرب.' },
+    tag:   { fr: 'Partout au Maroc', ar: 'لكل المغرب' },
   },
 
   returns: {
     short: { fr: 'Retour sous 7 jours', ar: 'إرجاع خلال 7 أيام' },
-    long:  { fr: 'Pas satisfait ? Retournez votre commande — sans frais, sans questions.', ar: 'غير راضٍ؟ أعد المنتج — بدون تكلفة، بدون أسئلة.' },
+    long:  { fr: 'Un produit ne convient pas ? Retour gratuit sous 7 jours, s\'il n\'a pas été utilisé et qu\'il est complet.', ar: 'منتج لا يناسبك؟ إرجاع مجاني خلال 7 أيام إذا لم يُستعمل وكان كاملاً.' },
     tag:   { fr: 'Retour simple', ar: 'إرجاع بسيط' },
   },
 
   secure: {
-    short: { fr: 'Paiement securise', ar: 'دفع آمن' },
-    long:  { fr: 'Votre paiement est protege — SSL 256 bits et cryptage bancaire.', ar: 'مدفوعاتك محمية — تشفير SSL 256 بت.' },
-    tag:   { fr: 'Securise SSL', ar: 'مؤمّن SSL' },
+    short: { fr: 'Site sécurisé', ar: 'موقع آمن' },
+    long:  { fr: 'Connexion chiffrée (HTTPS).', ar: 'اتصال مشفر (HTTPS).' },
+    tag:   { fr: 'HTTPS', ar: 'HTTPS' },
   },
 
   authentic: {
-    short: { fr: 'Produits 100% authentiques', ar: 'منتجات أصلية 100%' },
-    long:  { fr: 'Chaque produit est selectionne et verifie par nos equipes.', ar: 'كل منتج مختار ومتحقق منه بعناية من فريقنا.' },
-    tag:   { fr: 'Garanti original', ar: 'ضمان الاصالة' },
+    short: { fr: 'Compatibilité indiquée', ar: 'التوافق مذكور' },
+    long:  { fr: 'Chaque fiche indique le modèle de téléphone compatible.', ar: 'كل صفحة منتج تذكر طراز الهاتف المتوافق.' },
+    tag:   { fr: 'Compatibilité claire', ar: 'توافق واضح' },
   },
 
   support: {
-    short: { fr: 'Support 7j/7', ar: 'دعم 7 أيام' },
-    long:  { fr: 'Notre equipe est disponible 7j/7 — WhatsApp, telephone et email.', ar: 'فريقنا متاح 7 أيام في الأسبوع — واتساب، هاتف وبريد إلكتروني.' },
-    tag:   { fr: 'Toujours la', ar: 'دائماً متوفر' },
+    short: { fr: 'Contact par email', ar: 'تواصل عبر البريد' },
+    long:  { fr: 'Écrivez-nous à contact@remo.ma.', ar: 'راسلنا على contact@remo.ma.' },
+    tag:   { fr: 'À votre écoute', ar: 'في خدمتك' },
   },
 
   // ── Compound trust statements ──
@@ -231,8 +233,8 @@ export const COPY = {
       ar: 'أفضل ما في العالم، يصلك في المغرب.',
     },
     subheadline: {
-      fr: 'Des milliers de produits premium. Paiement a la livraison. Livraison 2 a 4 jours.',
-      ar: 'آلاف المنتجات المميزة — الدفع عند الاستلام — توصيل خلال 2 إلى 4 أيام.',
+      fr: `Coques et accessoires pour téléphones. Paiement à la livraison. Livraison en ${D.min} à ${D.max} jours.`,
+      ar: `أغطية وإكسسوارات للهواتف — الدفع عند الاستلام — توصيل خلال ${D.min} إلى ${D.max} أيام.`,
     },
     badge: {
       fr: 'Livraison au Maroc',
@@ -289,8 +291,8 @@ export const COPY = {
       ar: 'عرض سلتي',
     },
     deliveryEstimate: {
-      fr: 'Livre en 2 a 4 jours',
-      ar: 'يصلك خلال 2 إلى 4 أيام',
+      fr: `Livré en ${D.min} à ${D.max} jours`,
+      ar: `يصلك خلال ${D.min} إلى ${D.max} أيام`,
     },
     codLabel: {
       fr: 'Paiement a la reception',

@@ -21,6 +21,7 @@ import type {
 } from '@/types/woocommerce';
 
 import type { Product, Category } from '@/types';
+import { categoryNameAr, categoryDescription } from '@/lib/catalog/category-copy';
 import { log, logTimer } from '@/lib/logger';
 import { IS_BUILD_PHASE } from '@/lib/build-flags';
 
@@ -283,6 +284,16 @@ function usefulAlt(alt: string | undefined, productName: string): string {
   return clean.length >= 20 && !isFileName ? clean : name;
 }
 
+/**
+ * Arabic product copy, imported into WooCommerce as custom product meta
+ * (CSV columns "Meta: remo_name_ar", "Meta: remo_short_ar", "Meta: remo_desc_ar").
+ * REST v3 returns these non-underscore keys in meta_data. Empty → French text.
+ */
+function arabicMeta(p: WCProduct, key: 'remo_name_ar' | 'remo_short_ar' | 'remo_desc_ar'): string {
+  const value = p.meta_data?.find((m) => m.key === key)?.value;
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 export function transformProduct(p: WCProduct): Product {
   const price = parseFloat(p.price) || 0;
   const regularPrice = parseFloat(p.regular_price) || 0;
@@ -297,18 +308,29 @@ export function transformProduct(p: WCProduct): Product {
         slug: primaryCat.slug,
         name: {
           fr: decodeEntities(primaryCat.name),
-          ar: decodeEntities(primaryCat.name),
+          ar: categoryNameAr(primaryCat.slug, decodeEntities(primaryCat.name)),
         },
         imageUrl: '',
       }
     : undefined;
 
+  // Arabic copy from product meta when the owner has imported it (else French)
+  const nameAr  = arabicMeta(p, 'remo_name_ar');
+  const shortAr = arabicMeta(p, 'remo_short_ar');
+  const descAr  = arabicMeta(p, 'remo_desc_ar');
+
   return {
     id: String(p.id),
     slug: p.slug,
-    name: { fr: decodeEntities(p.name), ar: decodeEntities(p.name) }, // Override in WC meta_data if AR name exists
-    description: { fr: sanitizeDescription(p.description), ar: sanitizeDescription(p.description) },
-    shortDescription: { fr: sanitizeDescription(p.short_description), ar: sanitizeDescription(p.short_description) },
+    name: { fr: decodeEntities(p.name), ar: decodeEntities(nameAr || p.name) },
+    description: {
+      fr: sanitizeDescription(p.description),
+      ar: sanitizeDescription(descAr || p.description),
+    },
+    shortDescription: {
+      fr: sanitizeDescription(p.short_description),
+      ar: sanitizeDescription(shortAr || p.short_description),
+    },
     price,
     originalPrice: regularPrice > price ? regularPrice : undefined,
     currency: 'MAD',
@@ -320,7 +342,7 @@ export function transformProduct(p: WCProduct): Product {
     })),
     categoryId: primaryCat ? String(primaryCat.id) : '',
     category,
-    brand: p.meta_data.find((m) => m.key === '_brand')?.value as string | undefined,
+    brand: p.meta_data?.find((m) => m.key === '_brand')?.value as string | undefined,
     manufacturer: (p.attributes ?? [])
       .find((a) => /^(marque|brand|fabricant)$/i.test(a.name.trim()))
       ?.options?.[0]?.trim() || undefined,
@@ -342,11 +364,14 @@ export function transformProduct(p: WCProduct): Product {
 }
 
 export function transformCategory(c: WCCategory): Category {
+  const nameFr = decodeEntities(c.name);
   return {
     id: String(c.id),
     slug: c.slug,
-    name: { fr: decodeEntities(c.name), ar: decodeEntities(c.name) },
-    description: c.description ? { fr: decodeEntities(c.description), ar: decodeEntities(c.description) } : undefined,
+    // WooCommerce has French names and unreviewed descriptions only: the
+    // Arabic name and the reviewed FR/AR copy come from lib/catalog/category-copy.ts
+    name: { fr: nameFr, ar: categoryNameAr(c.slug, nameFr) },
+    description: categoryDescription(c.slug, c.description ? decodeEntities(c.description) : ''),
     imageUrl: rewriteMediaUrl(c.image?.src ?? ''),
     parentId: c.parent > 0 ? String(c.parent) : undefined,
     productCount: c.count,

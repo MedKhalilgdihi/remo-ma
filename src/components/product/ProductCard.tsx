@@ -30,6 +30,7 @@ import { useLocale } from 'next-intl';
 import { useState, useCallback } from 'react';
 import { cn, getDiscountPercent, formatPrice } from '@/lib/utils';
 import type { Product } from '@/types';
+import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 import { useCartStore } from '@/store/cartStore';
 import { useToastStore } from '@/store/toastStore';
 import { useWishlistStore } from '@/store/wishlistStore';
@@ -534,7 +535,9 @@ export default function ProductCard({
           <div className="flex items-center gap-1">
             <Truck size={9} strokeWidth={1.8} className="text-[var(--color-text-subtle)] flex-none" aria-hidden="true" />
             <span className="text-[10px] text-[var(--color-text-subtle)] leading-none">
-              {isRTL ? 'توصيل 2–4 أيام' : 'Livré en 2–4 jours'}
+              {isRTL
+                ? `توصيل ${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} أيام`
+                : `Livré en ${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} jours`}
             </span>
           </div>
         )}

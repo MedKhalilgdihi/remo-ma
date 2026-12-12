@@ -5,6 +5,7 @@
  *
  * Design aligned with Remo.ma design system.
  * Shipping cost is dynamic per city zone (not flat).
+ * Payment: cash on delivery only (no card payment, owner 2026-12-12).
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
@@ -12,7 +13,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  ArrowLeft, Truck, ShieldCheck, CreditCard, Banknote,
+  ArrowLeft, Truck, ShieldCheck, Banknote,
   ChevronDown, Package, AlertCircle, Loader2,
   Phone, User, Mail, FileText, Tag, X,
 } from 'lucide-react';
@@ -20,7 +21,7 @@ import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 import type { CartItem } from '@/types';
 import type { CheckoutPayload } from '@/app/api/orders/route';
-import { SHIPPING_FEE_BY_CITY } from '@/lib/geo/facts';
+import { SHIPPING_FEE_BY_CITY, DELIVERY_DAYS_MIN, DELIVERY_DAYS_MAX } from '@/lib/geo/facts';
 
 // ─── Shipping Zones — Prix exacts depuis WooCommerce ─────────────────────────
 //
@@ -71,7 +72,7 @@ interface FormValues {
   fullName: string; phone: string; email: string;
   addressLine1: string; addressLine2: string;
   city: string; region: string; postalCode: string;
-  paymentMethod: 'cod' | 'card'; notes: string;
+  paymentMethod: 'cod'; notes: string;
 }
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -307,8 +308,8 @@ function OrderSummary({
       {/* Trust */}
       <div className="flex items-center justify-center gap-4 pt-1">
         {[
-          { icon: ShieldCheck, label: 'Paiement sécurisé', color: 'var(--color-success)' },
-          { icon: Truck,       label: 'Livraison rapide',  color: 'var(--color-secondary-light)' },
+          { icon: Banknote, label: 'Paiement à la livraison', color: 'var(--color-success)' },
+          { icon: Truck,    label: `Livraison ${DELIVERY_DAYS_MIN} à ${DELIVERY_DAYS_MAX} jours`, color: 'var(--color-secondary-light)' },
         ].map(({ icon: Icon, label, color }) => (
           <div key={label} className="flex items-center gap-1.5">
             <Icon size={12} strokeWidth={2} style={{ color }} />
@@ -320,42 +321,23 @@ function OrderSummary({
   );
 }
 
-// ─── Payment Selector ─────────────────────────────────────────────────────────
+// ─── Payment method ───────────────────────────────────────────────────────────
+// Cash on delivery is the only method, so this is a notice, not a choice.
 
-function PaymentSelector({ value, onChange }: { value: 'cod' | 'card'; onChange: (v: 'cod' | 'card') => void }) {
-  const opts = [
-    { id: 'cod' as const, Icon: Banknote, title: 'Paiement à la livraison', sub: 'Payez en espèces à la réception', badge: 'Recommandé' },
-    { id: 'card' as const, Icon: CreditCard, title: 'Carte bancaire', sub: 'Visa, Mastercard, CMI', badge: null },
-  ];
+function PaymentMethodNotice({ isRTL }: { isRTL: boolean }) {
   return (
-    <div className="space-y-2.5">
-      {opts.map(({ id, Icon, title, sub, badge }) => {
-        const sel = value === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onChange(id)}
-            className={cn(
-              'w-full flex items-center gap-4 p-4 rounded-[var(--radius-card)] border-2 text-left transition-all duration-150 cursor-pointer',
-              sel ? 'border-[var(--color-text-primary)] bg-[var(--color-surface-muted)]' : 'border-[var(--color-surface-border)] bg-white hover:border-[var(--color-text-muted)]',
-            )}
-          >
-            {/* Radio */}
-            <div className={cn('w-5 h-5 rounded-full border-2 flex-none flex items-center justify-center transition-colors', sel ? 'border-[var(--color-text-primary)]' : 'border-[var(--color-surface-border)]')}>
-              {sel && <div className="w-2.5 h-2.5 rounded-full bg-[var(--color-text-primary)]" />}
-            </div>
-            <Icon size={18} strokeWidth={1.75} className={sel ? 'text-[var(--color-text-primary)] flex-none' : 'text-[var(--color-text-muted)] flex-none'} />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="text-[13.5px] font-semibold text-[var(--color-text-primary)]">{title}</span>
-                {badge && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--color-success)/10 text-[var(--color-success)]">{badge}</span>}
-              </div>
-              <p className="text-[11.5px] text-[var(--color-text-muted)] mt-0.5">{sub}</p>
-            </div>
-          </button>
-        );
-      })}
+    <div className="flex items-center gap-4 p-4 rounded-[var(--radius-card)] border-2 border-[var(--color-text-primary)] bg-[var(--color-surface-muted)]">
+      <Banknote size={18} strokeWidth={1.75} className="text-[var(--color-text-primary)] flex-none" aria-hidden="true" />
+      <div className="flex-1 min-w-0">
+        <p className="text-[13.5px] font-semibold text-[var(--color-text-primary)]">
+          {isRTL ? 'الدفع عند الاستلام' : 'Paiement à la livraison'}
+        </p>
+        <p className="text-[11.5px] text-[var(--color-text-muted)] mt-0.5">
+          {isRTL
+            ? 'تدفع نقداً عند استلام طلبك. لا نطلب أي بيانات بنكية.'
+            : 'Vous payez en espèces à la réception. Aucune donnée bancaire n\'est demandée.'}
+        </p>
+      </div>
     </div>
   );
 }
@@ -594,7 +576,7 @@ export default function CheckoutPage() {
 
               {/* ── Payment ── */}
               <Section number={3} title={isRTL ? 'طريقة الدفع' : 'Mode de paiement'}>
-                <PaymentSelector value={form.paymentMethod} onChange={(v) => handleChange('paymentMethod', v)} />
+                <PaymentMethodNotice isRTL={isRTL} />
               </Section>
 
               {/* ── Notes ── */}
@@ -639,9 +621,7 @@ export default function CheckoutPage() {
                       {isRTL
                         ? `تأكيد الطلب — ${formatPrice(total)}`
                         : `Commander — ${formatPrice(total)}`}
-                      {form.paymentMethod === 'cod' && (
-                        <span className="text-white/60 text-[12px] font-normal">{isRTL ? '(عند التسليم)' : '(à la livraison)'}</span>
-                      )}
+                      <span className="text-white/60 text-[12px] font-normal">{isRTL ? '(عند التسليم)' : '(à la livraison)'}</span>
                     </>
                   )}
                 </button>

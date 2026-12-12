@@ -52,7 +52,7 @@ function sectionsFr(email: string): PolicySection[] {
       items: [
         'Quand vous commandez : nom, numéro de téléphone, adresse et ville de livraison, e-mail si vous le donnez, articles commandés et montant.',
         'Quand vous naviguez : données techniques (adresse IP, type d’appareil et de navigateur, pages consultées) et cookies (voir la section 5).',
-        'Nous ne conservons pas les données de votre carte bancaire.',
+        'Le paiement se fait en espèces à la livraison : nous ne demandons aucune donnée bancaire.',
       ],
     },
     {
@@ -125,7 +125,7 @@ function sectionsAr(email: string): PolicySection[] {
       items: [
         'عند الطلب: الاسم، رقم الهاتف، عنوان ومدينة التوصيل، البريد الإلكتروني إن أدخلته، المنتجات المطلوبة والمبلغ.',
         'عند التصفح: بيانات تقنية (عنوان IP، نوع الجهاز والمتصفح، الصفحات التي زرتها) وملفات تعريف الارتباط (انظر الفقرة 5).',
-        'لا نحتفظ ببيانات بطاقتك البنكية.',
+        'الدفع يتم نقداً عند الاستلام، لذلك لا نطلب أي بيانات بنكية.',
       ],
     },
     {

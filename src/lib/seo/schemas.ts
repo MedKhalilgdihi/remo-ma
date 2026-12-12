@@ -99,8 +99,11 @@ export function buildOrganizationSchema(locale: string) {
         ...(whatsapp ? { telephone: `+${whatsapp}` } : {}),
       },
     ],
+    // City from the owner's WordPress FAQ ("basée à Rabat"); no street
+    // address is published by the owner.
     address: {
       '@type': 'PostalAddress',
+      addressLocality: 'Rabat',
       addressCountry: SITE_COUNTRY,
     },
     hasMerchantReturnPolicy: buildMerchantReturnPolicy(),
@@ -131,8 +134,8 @@ export function buildWebSiteSchema(locale: string) {
     url: SITE_URL,
     name: isAr ? SITE_NAME_AR : SITE_NAME_FR,
     description: isAr
-      ? 'تسوق أونلاين في المغرب — أفضل الأسعار، توصيل سريع'
-      : 'Boutique en ligne au Maroc — Meilleurs prix, livraison rapide',
+      ? 'متجر إلكتروني في المغرب لأغطية وإكسسوارات الهواتف، مع الدفع عند الاستلام'
+      : 'Boutique en ligne au Maroc de coques et accessoires pour téléphones, avec paiement à la livraison',
     publisher: { '@id': `${SITE_URL}/#organization` },
     inLanguage: [
       { '@type': 'Language', name: 'French', alternateName: 'fr' },
@@ -172,8 +175,8 @@ export function buildLocalBusinessSchema(locale: string) {
     priceRange: 'MAD',
     currenciesAccepted: 'MAD',
     paymentAccepted: isAr
-      ? 'الدفع عند الاستلام، بطاقة بنكية'
-      : 'Paiement à la livraison, Carte bancaire',
+      ? 'الدفع عند الاستلام'
+      : 'Paiement à la livraison',
     address: {
       '@type': 'PostalAddress',
       addressCountry: 'MA',

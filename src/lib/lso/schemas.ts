@@ -12,8 +12,15 @@
  */
 
 import type { MoroccoCity } from './cities';
-import { formatDeliveryTime, formatDeliveryFee, getCityShippingFee } from './cities';
-import { paymentSentence } from '@/lib/geo/facts';
+import { formatDeliveryFee, getCityShippingFee } from './cities';
+import {
+  paymentSentence,
+  deliverySentence,
+  returnPolicySentence,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  SHIPPING_ZONES,
+} from '@/lib/geo/facts';
 
 const SITE_URL  = 'https://remo.ma';
 const SITE_NAME = 'Remo.ma';
@@ -76,89 +83,93 @@ export function buildServiceAreaSchema(city: MoroccoCity, locale: 'fr' | 'ar') {
       name:      isAr ? city.regionAr : city.region,
       addressCountry: 'MA',
     },
-    hoursAvailable: {
-      '@type':   'OpeningHoursSpecification',
-      dayOfWeek: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
-      opens:     '09:00',
-      closes:    '20:00',
-    },
+    // No opening hours: the owner's pages give two different ones (Mon–Fri
+    // and 7/7), so none is published until confirmed.
     offers: {
       '@type':       'Offer',
       price:         String(getCityShippingFee(city)),
       priceCurrency: 'MAD',
-      description:   isAr ? city.delivery.noteAr : city.delivery.noteFr,
+      description:   deliverySentence(locale),
     },
   };
 }
 
-// ── City FAQ Schema ───────────────────────────────────────────────────────────
+// ── City FAQ (visible on the page AND in the FAQPage JSON-LD) ──────────────────
+// One builder for both, so the markup always matches the visible answers.
+// Removed Dec 2026 (no source): per-city hours, express, free delivery
+// thresholds (checkout never gives free delivery), SMS tracking links.
 
-export function buildCityFAQSchema(city: MoroccoCity, locale: 'fr' | 'ar') {
-  const isAr   = locale === 'ar';
-  const name   = isAr ? city.nameAr : city.nameFr;
-  const _time  = formatDeliveryTime(city, locale); void _time;
-  const fee    = formatDeliveryFee(city, locale);
-  const free   = city.delivery.freeThreshold;
+export interface CityFaq {
+  question: string;
+  answer:   string;
+}
 
-  const faqsFr = [
+export function buildCityFaqs(city: MoroccoCity, locale: 'fr' | 'ar'): CityFaq[] {
+  const fee = formatDeliveryFee(city, locale);
+
+  if (locale === 'ar') {
+    return [
+      {
+        question: `ما هي مدة التوصيل إلى ${city.nameAr}؟`,
+        answer:   deliverySentence('ar'),
+      },
+      {
+        question: `كم يكلف التوصيل إلى ${city.nameAr}؟`,
+        answer:   `التوصيل إلى ${city.nameAr} يكلف ${fee}.`,
+      },
+      {
+        question: `هل يمكنني الدفع عند الاستلام في ${city.nameAr}؟`,
+        answer:   city.delivery.codAvailable
+          ? `نعم، الدفع نقداً عند الاستلام متاح في ${city.nameAr}.`
+          : paymentSentence('ar'),
+      },
+      {
+        question: `هل يوصل Remo.ma إلى المدن المجاورة لـ${city.nameAr}؟`,
+        answer:   `نعم، يوصل Remo.ma إلى كل المغرب، ومنها ${city.nearbyCities.join('، ')}. تختلف رسوم التوصيل حسب المدينة.`,
+      },
+      {
+        question: 'هل يمكنني إرجاع المنتج؟',
+        answer:   returnPolicySentence('ar'),
+      },
+    ];
+  }
+
+  return [
     {
       question: `Quel est le délai de livraison à ${city.nameFr} ?`,
-      answer:   `La livraison à ${city.nameFr} prend entre ${city.delivery.standardMin}h et ${city.delivery.standardMax}h. ${city.delivery.noteFr ?? ''}`,
+      answer:   deliverySentence('fr'),
     },
     {
-      question: `Quel est le tarif de livraison à ${city.nameFr} ?`,
-      answer:   `La livraison à ${city.nameFr} coûte ${fee}. Elle est gratuite pour toute commande supérieure à ${free} MAD.`,
+      question: `Combien coûte la livraison à ${city.nameFr} ?`,
+      answer:   `La livraison à ${city.nameFr} coûte ${fee}.`,
     },
     {
       question: `Puis-je payer à la livraison à ${city.nameFr} ?`,
       answer:   city.delivery.codAvailable
-        ? `Oui, le paiement à la livraison (cash on delivery) est disponible à ${city.nameFr} sur toutes vos commandes. Préparez le montant exact pour le livreur.`
-        : `Le paiement à la livraison n'est pas disponible pour ${city.nameFr}. Veuillez utiliser la carte bancaire en ligne.`,
+        ? `Oui, le paiement en espèces à la livraison est disponible à ${city.nameFr}.`
+        : paymentSentence('fr'),
     },
     {
-      question: `Remo.ma livre-t-il dans toute la région de ${city.region} ?`,
-      answer:   `Oui, Remo.ma livre à ${city.nameFr} et dans toutes les villes voisines : ${city.nearbyCities.join(', ')}. Le délai peut varier légèrement selon la distance.`,
+      question: `Livrez-vous les villes proches de ${city.nameFr} ?`,
+      answer:   `Oui, Remo.ma livre partout au Maroc, dont ${city.nearbyCities.join(', ')}. Les frais dépendent de la ville de livraison.`,
     },
     {
-      question: `Comment suivre ma commande à ${city.nameFr} ?`,
-      answer:   `Dès l'expédition de votre commande vers ${city.nameFr}, vous recevrez un SMS de confirmation avec un lien de suivi en temps réel.`,
+      question: 'Puis-je retourner un produit ?',
+      answer:   returnPolicySentence('fr'),
     },
   ];
+}
 
-  const faqsAr = [
-    {
-      question: `ما هو وقت التوصيل في ${city.nameAr}؟`,
-      answer:   `التوصيل في ${city.nameAr} يستغرق من ${city.delivery.standardMin} إلى ${city.delivery.standardMax} ساعة. ${city.delivery.noteAr ?? ''}`,
-    },
-    {
-      question: `ما هو سعر التوصيل في ${city.nameAr}؟`,
-      answer:   `التوصيل إلى ${city.nameAr} يكلف ${fee}. مجاني لأي طلب يتجاوز ${free} درهم.`,
-    },
-    {
-      question: `هل يمكنني الدفع عند الاستلام في ${city.nameAr}؟`,
-      answer:   city.delivery.codAvailable
-        ? `نعم، الدفع عند الاستلام متاح في ${city.nameAr} على جميع الطلبات. جهز المبلغ المطلوب للمندوب.`
-        : `الدفع عند الاستلام غير متاح في ${city.nameAr}. يرجى استخدام البطاقة البنكية عبر الإنترنت.`,
-    },
-    {
-      question: `هل ريمو.ما يوصل في منطقة ${city.regionAr}؟`,
-      answer:   `نعم، ريمو.ما يوصل إلى ${city.nameAr} وجميع المدن المجاورة: ${city.nearbyCities.join('، ')}. قد يختلف الوقت قليلاً حسب المسافة.`,
-    },
-    {
-      question: `كيف أتابع طلبي في ${city.nameAr}؟`,
-      answer:   `بمجرد شحن طلبك نحو ${city.nameAr}، ستستلم رسالة SMS تأكيدية مع رابط تتبع فوري.`,
-    },
-  ];
-
-  const faqs = isAr ? faqsAr : faqsFr;
-
+export function buildCityFAQSchema(city: MoroccoCity, locale: 'fr' | 'ar') {
+  const isAr = locale === 'ar';
+  const name = isAr ? city.nameAr : city.nameFr;
   return {
     '@context': 'https://schema.org',
     '@type':    'FAQPage',
     name:       isAr
       ? `أسئلة شائعة — التوصيل إلى ${name}`
       : `FAQ — Livraison à ${name}`,
-    mainEntity: faqs.map(({ question, answer }) => ({
+    mainEntity: buildCityFaqs(city, locale).map(({ question, answer }) => ({
       '@type': 'Question',
       name:    question,
       acceptedAnswer: {
@@ -246,14 +257,15 @@ export function buildMoroccoCoverageSchema(locale: 'fr' | 'ar') {
       identifier:       'MA',
     },
     description: isAr
-      ? 'نوصل إلى جميع مدن المغرب: الدار البيضاء، الرباط، مراكش، طنجة، أكادير، فاس وأكثر من 200 مدينة.'
-      : 'Nous livrons dans toutes les villes du Maroc : Casablanca, Rabat, Marrakech, Tanger, Agadir, Fès et plus de 200 villes.',
+      ? `نوصل إلى كل المغرب، ومنها الدار البيضاء والرباط ومراكش وطنجة وأكادير وفاس. ${deliverySentence('ar')}`
+      : `Nous livrons partout au Maroc, dont Casablanca, Rabat, Marrakech, Tanger, Agadir et Fès. ${deliverySentence('fr')}`,
+    // Fee range = checkout zones (lib/geo/facts.ts)
     offers: {
       '@type':       'AggregateOffer',
-      lowPrice:      '10',
-      highPrice:     '30',
+      lowPrice:      String(SHIPPING_FEE_MIN),
+      highPrice:     String(SHIPPING_FEE_MAX),
       priceCurrency: 'MAD',
-      offerCount:    '6',
+      offerCount:    String(SHIPPING_ZONES.length),
     },
   };
 }
