@@ -29,7 +29,7 @@
 export type FactsLocale = 'fr' | 'ar';
 
 /** Date these values were last synced with checkout (YYYY-MM-DD). */
-export const FACTS_SYNCED_AT = '2026-12-04';
+export const FACTS_SYNCED_AT = '2026-12-12';
 
 // ── Identity ──────────────────────────────────────────────────────────────────
 

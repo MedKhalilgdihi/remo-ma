@@ -1,26 +1,53 @@
 /**
- * Analytics — Google Analytics 4 + Meta Pixel (Facebook)
+ * Analytics — Google Tag Manager, Google Analytics 4 and Meta Pixel (Facebook)
  *
- * Server Component: injects <script> tags in <head> via next/script.
- * IDs are read from environment variables — NEVER hard-coded.
+ * Server Component: injects <script> tags via next/script (afterInteractive,
+ * so the tags never delay the first render). Rendered by [locale]/layout.tsx.
  *
- * Required .env.local variables:
- *   NEXT_PUBLIC_GA_ID          — e.g. G-XXXXXXXXXX
+ * Google Tag Manager (owner's container, 12/12/2026) is the default. Google
+ * Analytics is configured INSIDE the container (Google tag with the G- ID),
+ * so it is not loaded a second time here. The container ID is public (it is
+ * visible in every page's HTML), hence the default below.
+ *
+ * Optional variables:
+ *   NEXT_PUBLIC_GTM_ID         — overrides the container ID; "" turns GTM off
+ *   NEXT_PUBLIC_GA_ID          — direct gtag.js, used ONLY when GTM is off
+ *                                (otherwise every visit would count twice)
  *   NEXT_PUBLIC_META_PIXEL_ID  — e.g. 1234567890123
  *
- * Both are optional: if not set, the corresponding script is omitted.
- * This component is imported in the root layout (app/layout.tsx or [locale]/layout.tsx).
+ * The CSP in src/middleware.ts must allow the Google Tag Manager and
+ * Google Analytics hosts (script-src, connect-src).
  */
 
 import Script from 'next/script';
 
-const GA_ID        = process.env.NEXT_PUBLIC_GA_ID;
+const GTM_ID       = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-WD8PV5XJ';
+const GA_ID        = GTM_ID ? undefined : process.env.NEXT_PUBLIC_GA_ID;
 const META_PIXEL   = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
 export default function Analytics() {
   return (
     <>
-      {/* ── Google Analytics 4 ── */}
+      {/* ── Google Tag Manager — installation code given by GTM (Dec 2026):
+             dataLayer + gtag('js') first, then the container script ── */}
+      {GTM_ID && (
+        <>
+          <Script id="gtm-init" strategy="afterInteractive">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+            `}
+          </Script>
+          <Script
+            id="gtm"
+            src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}
+            strategy="afterInteractive"
+          />
+        </>
+      )}
+
+      {/* ── Google Analytics 4 (direct, only without GTM) ── */}
       {GA_ID && (
         <>
           <Script

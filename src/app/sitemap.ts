@@ -3,8 +3,7 @@ import { getCategories, getProducts } from '@/lib/woocommerce.server';
 import { CITY_SLUGS } from '@/lib/lso/cities';
 import { getAllGuides } from '@/lib/eeat/guides';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
-import { DEVICE_ENTITIES } from '@/lib/knowledge/EntityGraph';
-import { extractModels, namesModel } from '@/lib/catalog/models';
+import { devicesWithProducts as devicePagesWithProducts } from '@/lib/catalog/device-pages';
 
 // Only URLs that answer 200, are indexable and hold real content belong here
 // (indexing audit, Dec 2026). Left out on purpose:
@@ -170,12 +169,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── Device pages: only models with an in-stock product ────────────────────
   // Same rule as the page (compatibilite/[deviceSlug]): a product counts when
   // its title names the device's exact model. Pages without one are noindex.
-  const devicesWithProducts = DEVICE_ENTITIES.filter(device => {
-    const model = extractModels(device.nameFr)[0];
-    return !!model && products.some(p =>
-      p.status !== 'out_of_stock' && !!p.images[0]?.url && namesModel(p.name.fr, model),
-    );
-  });
+  const devicesWithProducts = devicePagesWithProducts(products);
   if (devicesWithProducts.length) {
     entries.push(...localized('/compatibilite', { changeFrequency: 'weekly', priority: 0.8 }));
   }

@@ -43,6 +43,19 @@ const GOOGLE_ADS_ORIGINS = [
   'https://*.adtrafficquality.google',
 ].join(' ');
 
+/**
+ * Google Tag Manager + Google Analytics 4 (components/analytics/Analytics.tsx).
+ * GA4 sends hits to regional hosts (region1.google-analytics.com,
+ * *.analytics.google.com), so www.google-analytics.com alone is not enough.
+ * tagmanager.google.com serves the GTM preview (debug) mode.
+ */
+const GOOGLE_TAG_ORIGINS = [
+  'https://*.googletagmanager.com',
+  'https://*.google-analytics.com',
+  'https://*.analytics.google.com',
+  'https://tagmanager.google.com',
+].join(' ');
+
 const SECURITY_HEADERS: [string, string][] = [
   ['X-Content-Type-Options',    'nosniff'],
   ['X-Frame-Options',           'DENY'],
@@ -52,13 +65,13 @@ const SECURITY_HEADERS: [string, string][] = [
   ['Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload'],
   ['Content-Security-Policy',   [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://connect.facebook.net https://www.google-analytics.com ${GOOGLE_ADS_ORIGINS}`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${GOOGLE_TAG_ORIGINS} https://connect.facebook.net ${GOOGLE_ADS_ORIGINS}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.googletagmanager.com https://tagmanager.google.com",
     "img-src 'self' https: data: blob:",
     "font-src 'self' https://fonts.gstatic.com",
-    `connect-src 'self' https://www.google-analytics.com https://www.facebook.com https://remo.ma https://api.remo.ma https://*.remo.ma ${GOOGLE_ADS_ORIGINS}`,
+    `connect-src 'self' ${GOOGLE_TAG_ORIGINS} https://www.facebook.com https://remo.ma https://api.remo.ma https://*.remo.ma ${GOOGLE_ADS_ORIGINS}`,
     // Ads render inside iframes from these origins (was 'none').
-    `frame-src ${GOOGLE_ADS_ORIGINS}`,
+    `frame-src https://*.googletagmanager.com ${GOOGLE_ADS_ORIGINS}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' https://remo.ma",
