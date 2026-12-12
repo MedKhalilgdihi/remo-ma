@@ -61,13 +61,10 @@
   --font-mono:    'JetBrains Mono', 'SF Mono', monospace;
 
   /* ── Spacing ─────────────────────────────────────────────── */
-  --spacing-xs:   4px;
-  --spacing-sm:   8px;
-  --spacing-md:   20px;
-  --spacing-lg:   32px;
-  --spacing-xl:   48px;
-  --spacing-2xl:  64px;
-  --spacing-3xl:  96px;
+  /* No named --spacing-* keys here: Tailwind v4 resolves max-w-lg (and md,
+     xl, 3xl…) from --spacing-* before --container-*, so "--spacing-lg: 32px"
+     turned max-w-lg into 32px and squeezed the order confirmation, delivery
+     and error pages into a thin column. Use the numeric scale (p-4, gap-6…). */
 
   /* Container horizontal bleed */
   --container-pad: 1.25rem; /* 20px */
