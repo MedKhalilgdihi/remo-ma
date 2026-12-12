@@ -29,10 +29,11 @@ export async function generateMetadata({
   const { locale } = await params;
   const isAr = locale === 'ar';
 
-  const titleFr = 'Guide de compatibilité téléphone — Remo.ma';
-  const titleAr = 'دليل توافق الهواتف — ريمو.ما';
-  const descFr  = "Trouvez les meilleures coques, chargeurs et accessoires compatibles avec votre téléphone au Maroc. Guide complet pour Samsung Galaxy, iPhone, Xiaomi et plus.";
-  const descAr  = "اعثر على أفضل الأغطية والشواحن والإكسسوارات المتوافقة مع هاتفك في المغرب. دليل شامل لأجهزة سامسونغ وآيفون وشاومي والمزيد.";
+  // The root layout adds "| Remo.ma" to every title
+  const titleFr = 'Coques par téléphone : Samsung, iPhone, Xiaomi';
+  const titleAr = 'أغطية حسب الهاتف: سامسونغ، آيفون، شاومي';
+  const descFr  = "Choisissez votre téléphone (Samsung Galaxy, iPhone, Xiaomi, Redmi) pour voir les coques et étuis Remo.ma prévus pour ce modèle. Livraison au Maroc, paiement à la livraison.";
+  const descAr  = "اختر هاتفك (سامسونغ Galaxy، آيفون، شاومي، ريدمي) لعرض أغطية وحافظات ريمو.ما المخصصة لهذا الموديل. توصيل في المغرب والدفع عند الاستلام.";
 
   return {
     title:       isAr ? titleAr : titleFr,
@@ -56,8 +57,8 @@ function buildHubSchema(locale: string) {
     '@type':    'CollectionPage',
     '@id':      `${SITE_URL}/${locale}/compatibilite#page`,
     name: isAr
-      ? 'دليل توافق الهواتف — ريمو.ما'
-      : 'Guide de compatibilité téléphone — Remo.ma',
+      ? 'أغطية حسب الهاتف — ريمو.ما'
+      : 'Coques par téléphone — Remo.ma',
     url:    `${SITE_URL}/${locale}/compatibilite`,
     hasPart: DEVICE_ENTITIES.map(d => ({
       '@type': 'WebPage',
@@ -112,13 +113,13 @@ export default async function CompatibiliteHubPage({
           <div className={cn('mb-8', isAr && 'text-right')}>
             <h1 className="text-[24px] sm:text-[30px] font-extrabold text-[var(--color-text-primary)] leading-[1.2] mb-3">
               {isAr
-                ? 'دليل التوافق — إكسسوارات حسب الهاتف'
-                : 'Guide de compatibilité — Accessoires par téléphone'}
+                ? 'دليل التوافق — أغطية حسب الهاتف'
+                : 'Guide de compatibilité — Coques par téléphone'}
             </h1>
             <p className="text-[14px] text-[var(--color-text-muted)] leading-[1.7] max-w-[600px]">
               {isAr
-                ? 'اختر هاتفك لاكتشاف جميع الإكسسوارات المتوافقة معه — أغطية وشواحن وسماعات وأكثر، مع توصيل سريع في المغرب.'
-                : 'Choisissez votre téléphone pour découvrir tous les accessoires compatibles — coques, chargeurs, écouteurs et plus, avec livraison rapide au Maroc.'}
+                ? 'اختر هاتفك لعرض الأغطية والحافظات المخصصة لموديله، مع التوصيل في جميع أنحاء المغرب والدفع عند الاستلام.'
+                : 'Choisissez votre téléphone pour voir les coques et étuis prévus pour son modèle, livrés partout au Maroc avec paiement à la livraison.'}
             </p>
           </div>
 
@@ -179,11 +180,6 @@ export default async function CompatibiliteHubPage({
                           <p className="text-[13px] font-bold text-[var(--color-text-primary)] leading-[1.3]">
                             {dName}
                           </p>
-                          {device.priceRange && (
-                            <p className="text-[11px] text-[var(--color-text-subtle)] mt-0.5 capitalize">
-                              {device.priceRange}
-                            </p>
-                          )}
                         </div>
 
                         <ChevronRight

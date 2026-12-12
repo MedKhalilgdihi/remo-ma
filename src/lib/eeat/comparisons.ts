@@ -220,18 +220,28 @@ export const COMPARISONS: ProductComparison[] = [
   },
 ];
 
+// ── Publication ────────────────────────────────────────────────────────────────
+// No comparison is published (Dec 2026): both compare phones that Remo.ma
+// does not sell, and their product links led to pages that do not exist
+// (404). Pages, the sitemap, llms.txt and the Markdown routes all read
+// comparisons through the helpers below. Publish one again only once it
+// compares real Remo.ma products: add its slug here.
+const PUBLISHED_SLUGS: ReadonlySet<string> = new Set<string>([]);
+
+const PUBLISHED_COMPARISONS = COMPARISONS.filter(c => PUBLISHED_SLUGS.has(c.slug));
+
 // ── Lookup helpers ─────────────────────────────────────────────────────────────
 
-const _bySlug = new Map(COMPARISONS.map(c => [c.slug, c]));
+const _bySlug = new Map(PUBLISHED_COMPARISONS.map(c => [c.slug, c]));
 
 export function getComparison(slug: string): ProductComparison | undefined {
   return _bySlug.get(slug);
 }
 
 export function getAllComparisons(): ProductComparison[] {
-  return COMPARISONS;
+  return PUBLISHED_COMPARISONS;
 }
 
 export function getComparisonsByCategory(category: string): ProductComparison[] {
-  return COMPARISONS.filter(c => c.category === category);
+  return PUBLISHED_COMPARISONS.filter(c => c.category === category);
 }

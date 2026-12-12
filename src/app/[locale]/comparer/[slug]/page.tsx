@@ -13,7 +13,10 @@ import {
 import { SITE_URL } from '@/lib/seo/schemas';
 import { buildBreadcrumbSchema } from '@/lib/seo/schemas';
 
-export const revalidate = 86400;
+// Rendered per request (like product pages): with no published entry,
+// generateStaticParams is empty and an on-demand static render of the
+// 404 failed on next-intl's request headers (HTTP 500 instead of 404).
+export const revalidate = 0;
 
 // ── Static params ─────────────────────────────────────────────────────────────
 

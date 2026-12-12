@@ -1,125 +1,125 @@
 /**
  * lib/seo/compatibility-schema.ts
  * ─────────────────────────────────────────────────────────────────────────────
- * JSON-LD schema builders for compatibility landing pages.
+ * JSON-LD for the device pages (/compatibilite/[deviceSlug]).
  *
- * These schemas make Remo.ma's compatibility pages parseable by:
- *  - Google AI Overviews (ItemList + FAQPage)
- *  - Perplexity (speakable text + structured Q&A)
- *  - ChatGPT Browse (BreadcrumbList + Organization)
- *  - Bing Copilot (FAQPage speakable)
+ *  1. ItemList — the cases and pouches really sold for this device
+ *  2. FAQPage  — the SAME questions and answers the page shows
+ *  3. WebPage  — breadcrumb + speakable pointers
  *
- * Output schemas per compatibility page:
- *  1. ItemList     — ordered list of accessory categories
- *  2. FAQPage      — 4 questions that mirror real GEO queries
- *  3. BreadcrumbList — navigation path for context
- *  4. WebPage      — speakable pointers to key answer regions
+ * Rewritten Dec 2026: the ItemList used to point at six category URLs, five
+ * of which did not exist (verres-trempes, chargeurs, ecouteurs…), and the
+ * FAQ markup claimed "certified accessories", chargers and earphones the
+ * store does not sell, with answers that differed from the visible FAQ.
+ * Google requires FAQ markup to match the page; both now come from
+ * buildCompatibilityFaqs().
  */
 
 import { SITE_URL, SITE_NAME_FR, buildBreadcrumbSchema } from './schemas';
-import type { DeviceEntity, EcosystemEntity } from '@/lib/knowledge/EntityGraph';
+import type { DeviceEntity } from '@/lib/knowledge/EntityGraph';
+import {
+  deliverySentence,
+  shippingFeeSentence,
+  paymentSentence,
+  returnsSentence,
+} from '@/lib/geo/facts';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-export interface CompatibilityPageData {
-  device:      DeviceEntity;
-  ecosystem:   EcosystemEntity | undefined;
-  locale:      string;
-  categories:  Array<{
-    slug:    string;
-    nameFr:  string;
-    nameAr:  string;
-    icon:    string;
-    hrefFr:  string;
-    hrefAr:  string;
-  }>;
+export interface CompatibilityFaq {
+  q: string;
+  a: string;
 }
 
-// ── ItemList schema ───────────────────────────────────────────────────────────
+export interface CompatibilityPageData {
+  device:   DeviceEntity;
+  locale:   string;
+  /** Products sold for this device: name + absolute URL */
+  products: Array<{ name: string; url: string }>;
+  faqs:     CompatibilityFaq[];
+}
+
+// ── FAQ — one source for the page and the markup ──────────────────────────────
+
+/**
+ * Three answers built only from verifiable data: the products found for the
+ * device and the store facts (lib/geo/facts.ts).
+ */
+export function buildCompatibilityFaqs(
+  device: DeviceEntity,
+  locale: string,
+  productNames: string[],
+): CompatibilityFaq[] {
+  const isAr     = locale === 'ar';
+  const name     = isAr ? device.nameAr : device.nameFr;
+  const count    = productNames.length;
+  const examples = productNames.slice(0, 3);
+
+  if (isAr) {
+    return [
+      {
+        q: `ما هي الأغطية المتوفرة لهاتف ${name}؟`,
+        a: count > 0
+          ? `عدد الأغطية والحافظات المتوفرة حالياً لهاتف ${name} في ريمو.ما: ${count}، مثل: ${examples.join('؛ ')}. الموديل المتوافق مذكور في صفحة كل منتج.`
+          : `لا يتوفر حالياً أي غطاء لهاتف ${name} في ريمو.ما.`,
+      },
+      {
+        q: `هل يناسب غطاءٌ مخصص لموديل آخر هاتف ${name}؟`,
+        a: `لا، إلا إذا ذكرت صفحة المنتج ذلك. يختلف الحجم ومكان الأزرار والكاميرا من موديل لآخر، لذا اختر غطاءً مخصصاً لهاتف ${name}.`,
+      },
+      {
+        q: 'ما هي مدة ورسوم التوصيل؟',
+        a: `${deliverySentence('ar')} ${shippingFeeSentence('ar')} ${paymentSentence('ar')} ${returnsSentence('ar')}`,
+      },
+    ];
+  }
+
+  return [
+    {
+      q: `Quelles coques sont disponibles pour le ${name} ?`,
+      a: count > 0
+        ? `Remo.ma propose actuellement ${count === 1 ? '1 coque ou étui' : `${count} coques et étuis`} pour le ${name}, par exemple : ${examples.join(' ; ')}. Le modèle compatible est indiqué sur chaque fiche produit.`
+        : `Aucune coque pour le ${name} n'est disponible sur Remo.ma pour le moment.`,
+    },
+    {
+      q: `Une coque prévue pour un autre modèle va-t-elle sur le ${name} ?`,
+      a: `Non, sauf si la fiche produit le précise. La taille, les boutons et le bloc photo changent d'un modèle à l'autre : choisissez une coque indiquée pour le ${name}.`,
+    },
+    {
+      q: 'Quels sont les délais et les frais de livraison ?',
+      a: `${deliverySentence('fr')} ${shippingFeeSentence('fr')} ${paymentSentence('fr')} ${returnsSentence('fr')}`,
+    },
+  ];
+}
+
+// ── ItemList schema — the products on the page ────────────────────────────────
 
 export function buildCompatibilityItemListSchema(data: CompatibilityPageData) {
-  const { device, locale, categories } = data;
-  const isAr   = locale === 'ar';
-  const name   = isAr ? device.nameAr : device.nameFr;
+  const { device, locale, products } = data;
+  const isAr    = locale === 'ar';
+  const name    = isAr ? device.nameAr : device.nameFr;
   const pageUrl = `${SITE_URL}/${locale}/compatibilite/${device.id}`;
 
   return {
-    '@context': 'https://schema.org',
-    '@type':    'ItemList',
-    '@id':      `${pageUrl}#itemlist`,
-    name: isAr
-      ? `أفضل الإكسسوارات المتوافقة مع ${name}`
-      : `Meilleurs accessoires compatibles avec le ${name}`,
-    description: isAr
-      ? `قائمة شاملة بأفضل الإكسسوارات والحافظات والشواحن المتوافقة مع ${name} في المغرب.`
-      : `Sélection complète des accessoires, coques, chargeurs et protections compatibles avec le ${name} au Maroc.`,
+    '@context':     'https://schema.org',
+    '@type':        'ItemList',
+    '@id':          `${pageUrl}#itemlist`,
+    name:           isAr ? `أغطية وحافظات ${name}` : `Coques et étuis pour ${name}`,
     url:            pageUrl,
-    numberOfItems:  categories.length,
-    itemListOrder:  'https://schema.org/ItemListOrderDescending',
-    itemListElement: categories.map((cat, idx) => ({
-      '@type':    'ListItem',
-      position:   idx + 1,
-      name:       isAr ? cat.nameAr : cat.nameFr,
-      url:        `${SITE_URL}${isAr ? cat.hrefAr : cat.hrefFr}`,
+    numberOfItems:  products.length,
+    itemListElement: products.map((p, idx) => ({
+      '@type':  'ListItem',
+      position: idx + 1,
+      name:     p.name,
+      url:      p.url,
     })),
   };
 }
 
-// ── FAQPage schema — mirrors real GEO queries ─────────────────────────────────
+// ── FAQPage schema ────────────────────────────────────────────────────────────
 
 export function buildCompatibilityFAQSchema(data: CompatibilityPageData) {
-  const { device, locale, ecosystem } = data;
-  const isAr   = locale === 'ar';
-  const name   = isAr ? device.nameAr    : device.nameFr;
-  const brand  = ecosystem?.brandSlug ?? device.brandSlug;
-  const brandNameFr = brand === 'samsung' ? 'Samsung' : brand === 'apple' ? 'Apple' : brand;
-  const brandNameAr = brand === 'samsung' ? 'سامسونغ' : brand === 'apple' ? 'آبل' : brand;
-  const brandName = isAr ? brandNameAr : brandNameFr;
-
-  const faqsFr = [
-    {
-      q: `Quelle est la meilleure coque pour le ${name} au Maroc ?`,
-      a: `Pour le ${name}, nous recommandons les coques de protection robustes (militaire) pour une protection maximale, ou les coques slim transparentes pour préserver le design. Toutes nos coques ${name} sont disponibles avec livraison rapide au Maroc et paiement à la livraison.`,
-    },
-    {
-      q: `Quels accessoires sont compatibles avec le ${name} ?`,
-      a: `Le ${name} est compatible avec les coques sur mesure, les verres trempés, les chargeurs USB-C rapides, et les écouteurs Bluetooth. Remo.ma propose une sélection complète d'accessoires ${brandName} certifiés compatibles avec le ${name}.`,
-    },
-    {
-      q: `Le ${name} est-il compatible MagSafe ?`,
-      a: device.relations.some(r => r.targetId === 'magsafe' && r.confidence === 'explicit')
-        ? `Oui, le ${name} est nativement compatible MagSafe. Vous pouvez utiliser tous les accessoires MagSafe : chargeurs, supports, portefeuilles. Retrouvez notre sélection MagSafe sur Remo.ma.`
-        : `Le ${name} peut fonctionner avec certains accessoires MagSafe via adaptateur. Vérifiez la compatibilité sur la fiche produit.`,
-    },
-    {
-      q: `Où acheter des accessoires pour ${name} au Maroc ?`,
-      a: `Remo.ma propose la plus large sélection d'accessoires pour ${name} au Maroc — coques, verres, chargeurs — avec livraison rapide à Casablanca, Rabat, Marrakech et dans tout le Maroc. Paiement à la livraison disponible.`,
-    },
-  ];
-
-  const faqsAr = [
-    {
-      q: `ما هو أفضل غطاء لهاتف ${name} في المغرب؟`,
-      a: `لهاتف ${name}، نوصي بأغطية الحماية القوية (عسكرية) للحماية القصوى، أو الأغطية الرفيعة الشفافة للحفاظ على التصميم. جميع أغطية ${name} متوفرة مع توصيل سريع في المغرب والدفع عند الاستلام.`,
-    },
-    {
-      q: `ما هي الإكسسوارات المتوافقة مع هاتف ${name}؟`,
-      a: `يتوافق ${name} مع الأغطية المخصصة وواقيات الشاشة والشواحن السريعة USB-C وسماعات البلوتوث. تقدم ريمو.ما مجموعة كاملة من الإكسسوارات المعتمدة المتوافقة مع ${name}.`,
-    },
-    {
-      q: `هل ${name} متوافق مع MagSafe؟`,
-      a: device.relations.some(r => r.targetId === 'magsafe' && r.confidence === 'explicit')
-        ? `نعم، ${name} متوافق بشكل أصلي مع MagSafe. يمكنك استخدام جميع إكسسوارات MagSafe: الشواحن والحوامل والمحافظ.`
-        : `قد يعمل ${name} مع بعض إكسسوارات MagSafe عبر محول. تحقق من التوافق في صفحة المنتج.`,
-    },
-    {
-      q: `أين تشتري إكسسوارات ${name} في المغرب؟`,
-      a: `يوفر ريمو.ما أوسع تشكيلة من إكسسوارات ${name} في المغرب — أغطية وواقيات وشواحن — مع توصيل سريع في الدار البيضاء والرباط ومراكش وجميع أنحاء المغرب. الدفع عند الاستلام متاح.`,
-    },
-  ];
-
-  const faqs = isAr ? faqsAr : faqsFr;
-
+  const { device, locale, faqs } = data;
   return {
     '@context':  'https://schema.org',
     '@type':     'FAQPage',
@@ -139,8 +139,8 @@ export function buildCompatibilityFAQSchema(data: CompatibilityPageData) {
 
 export function buildCompatibilityWebPageSchema(data: CompatibilityPageData) {
   const { device, locale } = data;
-  const isAr   = locale === 'ar';
-  const name   = isAr ? device.nameAr : device.nameFr;
+  const isAr    = locale === 'ar';
+  const name    = isAr ? device.nameAr : device.nameFr;
   const pageUrl = `${SITE_URL}/${locale}/compatibilite/${device.id}`;
 
   return {
@@ -148,15 +148,15 @@ export function buildCompatibilityWebPageSchema(data: CompatibilityPageData) {
     '@type':    'WebPage',
     '@id':      pageUrl,
     name: isAr
-      ? `إكسسوارات ${name} — ريمو.ما`
-      : `Accessoires ${name} — ${SITE_NAME_FR}`,
+      ? `أغطية وحافظات ${name} — ريمو.ما`
+      : `Coques et étuis ${name} — ${SITE_NAME_FR}`,
     url:         pageUrl,
     inLanguage:  isAr ? 'ar' : 'fr',
     isPartOf:    { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL },
     breadcrumb:  buildBreadcrumbSchema([
       { name: isAr ? 'الرئيسية' : 'Accueil',        url: `${SITE_URL}/${locale}` },
       { name: isAr ? 'دليل التوافق' : 'Compatibilité', url: `${SITE_URL}/${locale}/compatibilite` },
-      { name: isAr ? device.nameAr : device.nameFr },
+      { name },
     ]),
     speakable: {
       '@type':    'SpeakableSpecification',
@@ -169,7 +169,7 @@ export function buildCompatibilityWebPageSchema(data: CompatibilityPageData) {
 
 export function buildCompatibilityPageSchemas(data: CompatibilityPageData) {
   return [
-    buildCompatibilityItemListSchema(data),
+    ...(data.products.length ? [buildCompatibilityItemListSchema(data)] : []),
     buildCompatibilityFAQSchema(data),
     buildCompatibilityWebPageSchema(data),
   ];

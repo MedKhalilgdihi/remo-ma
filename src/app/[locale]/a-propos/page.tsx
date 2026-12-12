@@ -1,7 +1,11 @@
 import type { Metadata } from 'next';
 import { getAllExperts } from '@/lib/eeat/experts';
-import { getAllGuides } from '@/lib/eeat/guides';
-import { getAllComparisons } from '@/lib/eeat/comparisons';
+import {
+  DELIVERY_DAYS_TYPICAL,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  RETURN_WINDOW_DAYS,
+} from '@/lib/geo/facts';
 import { ExpertCard } from '@/components/eeat';
 import { PaymentReassurance, CODExplainer, WarrantyCard } from '@/components/trust';
 import JsonLd from '@/components/seo/JsonLd';
@@ -54,32 +58,38 @@ export default async function AboutPage({
   const { locale } = await params;
   const isAr   = locale === 'ar';
   const experts = getAllExperts();
-  const guides  = getAllGuides();
-  const comps   = getAllComparisons();
 
   const aboutSchema = buildAboutPageSchema(locale);
   const orgSchema   = buildEnhancedOrganizationSchema(locale);
 
+  // Verifiable facts only (lib/geo/facts.ts, synced with the checkout). The
+  // old figures — 50 000+ orders, 4.9/5, +200 cities, a guides counter — were
+  // not backed by any data.
+  const t = DELIVERY_DAYS_TYPICAL;
   const STATS = [
     {
-      value:   '50 000+',
-      labelFr: 'Commandes livrées',
-      labelAr: 'طلب مُوصَّل',
+      valueFr: `${t.min}–${t.max} j`,
+      valueAr: `${t.min}–${t.max} أيام`,
+      labelFr: 'Délai de livraison habituel',
+      labelAr: 'مدة التوصيل المعتادة',
     },
     {
-      value:   '4.9/5',
-      labelFr: 'Note moyenne clients',
-      labelAr: 'متوسط تقييم العملاء',
+      valueFr: `${SHIPPING_FEE_MIN}–${SHIPPING_FEE_MAX} DH`,
+      valueAr: `${SHIPPING_FEE_MIN}–${SHIPPING_FEE_MAX} درهم`,
+      labelFr: 'Frais de livraison selon la ville',
+      labelAr: 'رسوم التوصيل حسب المدينة',
     },
     {
-      value:   '+200',
-      labelFr: 'Villes couvertes',
-      labelAr: 'مدينة مغطاة',
+      valueFr: `${RETURN_WINDOW_DAYS} j`,
+      valueAr: `${RETURN_WINDOW_DAYS} أيام`,
+      labelFr: 'Pour un retour gratuit',
+      labelAr: 'للإرجاع المجاني',
     },
     {
-      value:   String(guides.length + comps.length),
-      labelFr: 'Guides & comparatifs',
-      labelAr: 'دليل ومقارنة',
+      valueFr: 'FR · AR',
+      valueAr: 'FR · AR',
+      labelFr: 'Site en français et en arabe',
+      labelAr: 'موقع بالفرنسية والعربية',
     },
   ];
 
@@ -111,8 +121,8 @@ export default async function AboutPage({
               {/* Stats */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {STATS.map(stat => (
-                  <div key={stat.value} className="text-center">
-                    <p className="text-[24px] font-black">{stat.value}</p>
+                  <div key={stat.labelFr} className="text-center">
+                    <p className="text-[24px] font-black">{isAr ? stat.valueAr : stat.valueFr}</p>
                     <p className="text-[11px] opacity-80">
                       {isAr ? stat.labelAr : stat.labelFr}
                     </p>
@@ -210,8 +220,8 @@ export default async function AboutPage({
                 {
                   q: { fr: 'Vos avis sont-ils payants ou sponsorisés ?', ar: 'هل آراؤكم مدفوعة أو مموّلة؟' },
                   a: {
-                    fr: 'Non. Nos guides et comparatifs sont entièrement indépendants. Remo.ma génère des revenus à travers les ventes directes sur notre plateforme, pas à travers des commissions d\'affiliation ou des contenus sponsorisés qui biaiseraient nos recommandations.',
-                    ar: 'لا. أدلتنا ومقارناتنا مستقلة تماماً. تحقق Remo.ma إيراداتها من خلال المبيعات المباشرة على منصتنا، وليس من خلال عمولات تسويق بالعمولة أو محتوى مموَّل قد يؤثر على توصياتنا.',
+                    fr: 'Non. Remo.ma génère ses revenus uniquement par la vente directe des produits sur le site, pas par des commissions d\'affiliation ni par des contenus sponsorisés.',
+                    ar: 'لا. تحقق Remo.ma إيراداتها فقط من البيع المباشر للمنتجات على الموقع، وليس من عمولات التسويق بالعمولة أو المحتوى المموَّل.',
                   },
                 },
                 {

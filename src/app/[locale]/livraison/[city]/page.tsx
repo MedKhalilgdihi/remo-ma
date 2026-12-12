@@ -102,13 +102,16 @@ export async function generateMetadata({
 
 // ── Popular categories for internal linking ───────────────────────────────────
 
+// Slugs verified against WooCommerce (Dec 2026), all holding products. The
+// old list (smartphones, laptops, accessoires, tablettes, samsung, apple)
+// pointed every city page at six categories that do not exist (404).
 const POPULAR_CATEGORIES = [
-  { slug: 'smartphones',    fr: 'Smartphones',       ar: 'الهواتف الذكية' },
-  { slug: 'laptops',        fr: 'Ordinateurs',       ar: 'الحاسوب المحمول' },
-  { slug: 'accessoires',    fr: 'Accessoires',       ar: 'الملحقات' },
-  { slug: 'tablettes',      fr: 'Tablettes',         ar: 'الأجهزة اللوحية' },
-  { slug: 'samsung',        fr: 'Samsung',            ar: 'سامسونج' },
-  { slug: 'apple',          fr: 'Apple',              ar: 'آبل' },
+  { slug: 'protection',          fr: 'Toutes les protections', ar: 'كل منتجات الحماية' },
+  { slug: 'coques-iphone',       fr: 'Coques iPhone',          ar: 'أغطية آيفون' },
+  { slug: 'coques-samsung',      fr: 'Coques Samsung',         ar: 'أغطية سامسونج' },
+  { slug: 'pochette-samsung',    fr: 'Pochettes Samsung',      ar: 'حافظات سامسونج' },
+  { slug: 'pochette-xiaomi',     fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي' },
+  { slug: 'charge-connectivite', fr: 'Charge & Connectivité',  ar: 'الشحن والاتصال' },
 ];
 
 // ── Page ──────────────────────────────────────────────────────────────────────

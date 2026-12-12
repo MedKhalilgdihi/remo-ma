@@ -81,7 +81,7 @@ function header(): string {
     `- Retours : ${returnsSentence('fr')}`,
     `- Langues : français (${SITE_URL}/fr) et arabe (${SITE_URL}/ar)`,
     `- Contact : ${STORE_IDENTITY.email}`,
-    `- Version Markdown d'une page : ${SITE_URL}/md/{fr|ar}/{product|guide|comparer}/{slug}.md`,
+    `- Version Markdown d'une fiche produit : ${SITE_URL}/md/{fr|ar}/product/{slug}.md`,
   ].join('\n');
 }
 
@@ -117,7 +117,7 @@ function devicesSection(): string {
   if (!DEVICE_ENTITIES.length) return '';
   return [
     '## Accessoires par appareil',
-    ...DEVICE_ENTITIES.map(d => `- [${d.nameFr}](${SITE_URL}/fr/compatibilite/${d.id}): coques, protections, chargeurs et accessoires compatibles`),
+    ...DEVICE_ENTITIES.map(d => `- [${d.nameFr}](${SITE_URL}/fr/compatibilite/${d.id}): coques et étuis prévus pour ce modèle`),
   ].join('\n');
 }
 
@@ -152,7 +152,7 @@ function productsSection(products: Product[], title: string): string {
 function keyPagesSection(): string {
   return [
     '## Pages clés',
-    `- [À propos & méthodologie éditoriale](${SITE_URL}/fr/a-propos)`,
+    `- [À propos](${SITE_URL}/fr/a-propos)`,
     `- [Livraison au Maroc](${SITE_URL}/fr/livraison)`,
     `- [Promotions](${SITE_URL}/fr/deals)`,
     `- [Suivi de commande](${SITE_URL}/fr/track-order)`,
@@ -187,7 +187,7 @@ export async function buildLlmsTxt(): Promise<string> {
     arabicSection(),
     [
       '## Optional',
-      `- [Contenu complet (guides, comparatifs, FAQ) — llms-full.txt](${SITE_URL}/llms-full.txt)`,
+      `- [Contenu complet (FAQ, frais par ville, catégories, produits) — llms-full.txt](${SITE_URL}/llms-full.txt)`,
       guidesSection('ar').replace("## أدلة الشراء\n", '').trim(),
       `- [Sitemap](${SITE_URL}/sitemap.xml)`,
     ].filter(Boolean).join('\n'),

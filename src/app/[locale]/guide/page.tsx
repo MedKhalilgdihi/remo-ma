@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { BookOpen } from 'lucide-react';
 import { getAllGuides } from '@/lib/eeat/guides';
@@ -48,6 +49,9 @@ export default async function GuidesIndexPage({
   const { locale } = await params;
   const isAr  = locale === 'ar';
   const guides = getAllGuides();
+  // No published guide (lib/eeat/guides.ts): an empty hub is a thin page —
+  // answer 404 so Google drops the URL instead of indexing an empty list.
+  if (!guides.length) notFound();
 
   const listSchema = buildGuideListSchema(guides, locale);
 

@@ -195,8 +195,8 @@ export const ECOSYSTEMS: EcosystemEntity[] = [
     brandSlug: 'samsung',
     deviceIds: ['galaxy-s25-ultra', 'galaxy-s25-plus', 'galaxy-s25', 'galaxy-s24-ultra', 'galaxy-a55', 'galaxy-a35', 'galaxy-z-fold6', 'galaxy-z-flip6'],
     accessoryCategorySlugs: ['coque', 'chargeur', 'cable', 'protection-ecran', 'ecouteur'],
-    taglineFr: 'Accessories Samsung certifiés — compatibilité garantie',
-    taglineAr: 'إكسسوارات سامسونغ معتمدة — توافق مضمون',
+    taglineFr: 'Coques et étuis pour Samsung Galaxy',
+    taglineAr: 'أغطية وحافظات لهواتف سامسونغ Galaxy',
   },
   {
     id: 'apple-iphone',
@@ -205,8 +205,8 @@ export const ECOSYSTEMS: EcosystemEntity[] = [
     brandSlug: 'apple',
     deviceIds: ['iphone-16-pro-max', 'iphone-16-pro', 'iphone-16', 'iphone-15-pro-max', 'iphone-15', 'iphone-14'],
     accessoryCategorySlugs: ['coque', 'magsafe', 'chargeur', 'cable-lightning', 'cable-usb-c', 'protection-ecran', 'airpods'],
-    taglineFr: 'Accessories MagSafe & Lightning — conçus pour iPhone',
-    taglineAr: 'إكسسوارات MagSafe وLightning — مصممة لـ iPhone',
+    taglineFr: 'Coques et étuis pour iPhone',
+    taglineAr: 'أغطية وحافظات لهواتف iPhone',
   },
   {
     id: 'xiaomi-ecosystem',
@@ -215,8 +215,8 @@ export const ECOSYSTEMS: EcosystemEntity[] = [
     brandSlug: 'xiaomi',
     deviceIds: ['xiaomi-14-ultra', 'xiaomi-14', 'redmi-note-13-pro', 'redmi-note-13', 'poco-x6-pro'],
     accessoryCategorySlugs: ['coque', 'chargeur-xiaomi', 'powerbank', 'cable-usb-c'],
-    taglineFr: 'Accessories Xiaomi — charge rapide & protection',
-    taglineAr: 'إكسسوارات شاومي — شحن سريع وحماية',
+    taglineFr: 'Coques et étuis pour Xiaomi et Redmi',
+    taglineAr: 'أغطية وحافظات لهواتف شاومي وريدمي',
   },
   {
     id: 'laptop-windows',

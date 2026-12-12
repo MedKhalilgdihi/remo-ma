@@ -380,20 +380,32 @@ export const BUYING_GUIDES: BuyingGuide[] = [
   },
 ];
 
+// ── Publication ───────────────────────────────────────────────────────────────
+// No guide is published (Dec 2026). The three above recommend phones, laptops
+// and earbuds that Remo.ma does not sell, and every pick linked to a product
+// page that does not exist (404) — broken links and claims Google and
+// shoppers cannot verify. Every page, the sitemap, llms.txt and the Markdown
+// routes read guides through the helpers below, so an unpublished guide is
+// invisible everywhere. Publish a guide again only once its picks are real
+// Remo.ma product slugs: add its slug here.
+const PUBLISHED_SLUGS: ReadonlySet<string> = new Set<string>([]);
+
+const PUBLISHED_GUIDES = BUYING_GUIDES.filter(g => PUBLISHED_SLUGS.has(g.slug));
+
 // ── Lookup helpers ────────────────────────────────────────────────────────────
 
-const _bySlug = new Map(BUYING_GUIDES.map(g => [g.slug, g]));
+const _bySlug = new Map(PUBLISHED_GUIDES.map(g => [g.slug, g]));
 
 export function getGuide(slug: string): BuyingGuide | undefined {
   return _bySlug.get(slug);
 }
 
 export function getAllGuides(): BuyingGuide[] {
-  return BUYING_GUIDES;
+  return PUBLISHED_GUIDES;
 }
 
 export function getGuidesByCategory(category: string): BuyingGuide[] {
-  return BUYING_GUIDES.filter(g => g.category === category);
+  return PUBLISHED_GUIDES.filter(g => g.category === category);
 }
 
 export function getRelatedGuides(slug: string): BuyingGuide[] {

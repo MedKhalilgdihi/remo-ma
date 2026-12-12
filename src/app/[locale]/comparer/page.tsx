@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { Scale } from 'lucide-react';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
@@ -35,6 +36,9 @@ export default async function ComparaisonsIndexPage({
   const { locale } = await params;
   const isAr = locale === 'ar';
   const comparisons = getAllComparisons();
+  // No published comparison (lib/eeat/comparisons.ts): 404 rather than an
+  // empty, indexable hub.
+  if (!comparisons.length) notFound();
 
   return (
     <div className="bg-white min-h-screen" dir={isAr ? 'rtl' : 'ltr'}>

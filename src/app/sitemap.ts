@@ -1,11 +1,20 @@
 import type { MetadataRoute } from 'next';
 import { getCategories, getProducts } from '@/lib/woocommerce.server';
-import { toNextSitemapEntries } from '@/lib/taxonomy';
 import { CITY_SLUGS } from '@/lib/lso/cities';
 import { getAllGuides } from '@/lib/eeat/guides';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
-import { getAllCampaigns } from '@/lib/smo/campaigns';
 import { DEVICE_ENTITIES } from '@/lib/knowledge/EntityGraph';
+import { extractModels, namesModel } from '@/lib/catalog/models';
+
+// Only URLs that answer 200, are indexable and hold real content belong here
+// (indexing audit, Dec 2026). Left out on purpose:
+//  - /brand/… taxonomy pages (≈236 URLs): most hold no product and answer
+//    noindex — "Submitted URL marked noindex" in Search Console. They stay
+//    reachable; each page decides its own robots tag.
+//  - /collection/… campaign pages (Ramadan, Black Friday, smartphones…):
+//    linked from nowhere, no products, noindex.
+//  - /guide and /comparer while no guide or comparison is published.
+//  - device pages (/compatibilite/…) without a product for that model.
 
 const BASE    = 'https://remo.ma';
 const LOCALES = ['fr', 'ar'] as const;
@@ -88,15 +97,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const guides      = getAllGuides();
   const comparisons = getAllComparisons();
 
+  // Products feed both the product URLs and the device pages below
+  const products = await fetchAllProducts().catch(() => [] as Awaited<ReturnType<typeof fetchAllProducts>>);
+
   // ── Static pages ──────────────────────────────────────────────────────────
   // lastModified only where it is true: product-driven pages change with the
   // catalogue (≈ now); editorial hubs use their latest article date; purely
   // static pages omit it rather than claiming a fake "today".
   entries.push(...localized('',             { lastModified: now, changeFrequency: 'daily',   priority: 1.0 }));
   entries.push(...localized('/deals',       { lastModified: now, changeFrequency: 'daily',   priority: 0.9 }));
-  entries.push(...localized('/guide',       { lastModified: latestDate(guides.map(g => g.updatedAt)), changeFrequency: 'weekly', priority: 0.85 }));
-  entries.push(...localized('/comparer',    { lastModified: latestDate(comparisons.map(c => c.updatedAt)), changeFrequency: 'weekly', priority: 0.85 }));
-  entries.push(...localized('/compatibilite', { changeFrequency: 'weekly',  priority: 0.8 }));
+  if (guides.length) {
+    entries.push(...localized('/guide',     { lastModified: latestDate(guides.map(g => g.updatedAt)), changeFrequency: 'weekly', priority: 0.85 }));
+  }
+  if (comparisons.length) {
+    entries.push(...localized('/comparer',  { lastModified: latestDate(comparisons.map(c => c.updatedAt)), changeFrequency: 'weekly', priority: 0.85 }));
+  }
   entries.push(...localized('/a-propos',    { changeFrequency: 'monthly', priority: 0.7 }));
   entries.push(...localized('/livraison',   { changeFrequency: 'monthly', priority: 0.75 }));
   entries.push(...localized('/track-order', { changeFrequency: 'yearly',  priority: 0.3 }));
@@ -140,29 +155,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // ── Products (all, paginated) — real modification date + images ──────────
-  try {
-    const products = await fetchAllProducts();
-    for (const product of products) {
-      if (!product.slug) continue;
-      const modified = product.updatedAt ? new Date(product.updatedAt) : undefined;
-      entries.push(...localized(`/product/${product.slug}`, {
-        lastModified:    modified && !Number.isNaN(modified.getTime()) ? modified : undefined,
-        changeFrequency: 'weekly',
-        priority:        0.65,
-        images:          sitemapImages(product.images.map(img => img.url)),
-      }));
-    }
-  } catch {
-    // WooCommerce unreachable at build time - skip gracefully
+  // (empty when WooCommerce was unreachable: the file stays valid)
+  for (const product of products) {
+    if (!product.slug) continue;
+    const modified = product.updatedAt ? new Date(product.updatedAt) : undefined;
+    entries.push(...localized(`/product/${product.slug}`, {
+      lastModified:    modified && !Number.isNaN(modified.getTime()) ? modified : undefined,
+      changeFrequency: 'weekly',
+      priority:        0.65,
+      images:          sitemapImages(product.images.map(img => img.url)),
+    }));
   }
 
-  // ── Taxonomy: brands, series, devices (already locale-prefixed) ───────────
-  for (const e of toNextSitemapEntries()) {
-    entries.push(e as Entry);
+  // ── Device pages: only models with an in-stock product ────────────────────
+  // Same rule as the page (compatibilite/[deviceSlug]): a product counts when
+  // its title names the device's exact model. Pages without one are noindex.
+  const devicesWithProducts = DEVICE_ENTITIES.filter(device => {
+    const model = extractModels(device.nameFr)[0];
+    return !!model && products.some(p =>
+      p.status !== 'out_of_stock' && !!p.images[0]?.url && namesModel(p.name.fr, model),
+    );
+  });
+  if (devicesWithProducts.length) {
+    entries.push(...localized('/compatibilite', { changeFrequency: 'weekly', priority: 0.8 }));
   }
-
-  // ── GEO: device compatibility pages (EntityGraph) ─────────────────────────
-  for (const device of DEVICE_ENTITIES) {
+  for (const device of devicesWithProducts) {
     entries.push(...localized(`/compatibilite/${device.id}`, {
       changeFrequency: 'weekly',
       priority:        0.75,
@@ -190,16 +207,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified:    latestDate([comp.updatedAt]),
       changeFrequency: 'monthly',
       priority:        0.8,
-    }));
-  }
-
-  // ── SMO: campaign collection pages ────────────────────────────────────────
-  entries.push(...localized('/collection', { lastModified: now, changeFrequency: 'weekly', priority: 0.8 }));
-  for (const campaign of getAllCampaigns()) {
-    entries.push(...localized(`/collection/${campaign.slug}`, {
-      lastModified:    now,
-      changeFrequency: 'weekly',
-      priority:        campaign.priority,
     }));
   }
 

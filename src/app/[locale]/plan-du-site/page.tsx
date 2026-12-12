@@ -46,7 +46,7 @@ const PAGES = [
   { href: '/deals',        fr: 'Promotions',           ar: 'العروض' },
   { href: '/livraison',    fr: 'Livraison et frais',   ar: 'التوصيل والرسوم' },
   { href: '/track-order',  fr: 'Suivi de commande',    ar: 'تتبع طلبي' },
-  { href: '/guide',        fr: "Guides d'achat",       ar: 'أدلة الشراء' },
+  { href: '/compatibilite', fr: 'Coques par téléphone', ar: 'أغطية حسب الهاتف' },
   { href: '/a-propos',     fr: 'À propos de Remo.ma',  ar: 'من نحن' },
   { href: '/confidentialite', fr: 'Confidentialité',   ar: 'سياسة الخصوصية' },
 ];

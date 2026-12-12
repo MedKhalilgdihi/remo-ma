@@ -52,7 +52,6 @@ const HELP_LINKS: FooterLink[] = [
   { href: '/livraison',    fr: 'Livraison et frais',     ar: 'التوصيل والرسوم' },
   { href: '/track-order',  fr: 'Suivi de commande',      ar: 'تتبع طلبي' },
   { href: '#faq',          fr: 'Questions fréquentes',   ar: 'الأسئلة الشائعة' }, // → /fr#faq (homepage FAQ)
-  { href: '/guide',        fr: "Guides d'achat",         ar: 'أدلة الشراء' },
   { href: '/compatibilite', fr: 'Compatibilité',         ar: 'التوافق' },
   { href: '/a-propos',     fr: 'À propos de Remo.ma',    ar: 'من نحن' },
   { href: '/confidentialite', fr: 'Confidentialité',     ar: 'سياسة الخصوصية' },

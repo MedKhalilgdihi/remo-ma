@@ -45,6 +45,9 @@ export async function generateMetadata({
   const desc  = isAr ? campaign.metaDescAr  : campaign.metaDescFr;
 
   return {
+    // Off-topic campaigns with no products and no internal link: kept for
+    // shared links, but out of the index and the sitemap (Dec 2026).
+    robots: { index: false, follow: true },
     title,
     description: desc,
     keywords: campaign.hashtags.map(h => h.replace('#', '')),

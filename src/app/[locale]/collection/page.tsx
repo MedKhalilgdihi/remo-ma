@@ -14,6 +14,10 @@ export async function generateMetadata({
   const { locale } = await params;
   const isAr = locale === 'ar';
   return {
+    // Campaign pages (Ramadan, Black Friday, smartphones…) are linked from
+    // nowhere and hold no products: kept for shared links, out of the index
+    // and of the sitemap (indexing audit, Dec 2026).
+    robots: { index: false, follow: true },
     title: isAr ? 'المجموعات — Remo.ma' : 'Collections — Remo.ma',
     description: isAr
       ? 'اكتشفوا مجموعاتنا الخاصة: عروض رمضان، الجمعة السوداء، العودة للمدرسة والمزيد.'

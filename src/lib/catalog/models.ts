@@ -71,8 +71,9 @@ const FAMILIES: readonly Family[] = [
 ];
 
 /** Words after the code that make it another phone ("Pro", "Ultra", "2019"…) */
+// Whole words only: "Galaxy A35 Protection" must not read as "A35 Pro".
 const SUFFIX = new RegExp(
-  String.raw`^(?:\s+(?:pro\s+max|pro\s+plus|pro|max|plus|ultra|lite|mini|neo|power|fe|se|edge|play|prime|fusion|smart|compact|active|viii|vii|vi|iv|v|ix|gen\s*\d|20\d\d|[45]g))*`,
+  String.raw`^(?:\s+(?:pro\s+max|pro\s+plus|pro|max|plus|ultra|lite|mini|neo|power|fe|se|edge|play|prime|fusion|smart|compact|active|viii|vii|vi|iv|v|ix|gen\s*\d|20\d\d|[45]g)(?![a-z0-9]))*`,
   'i',
 );
 /** Bare model code used after "et" / "," ("Note 14 Pro et 14 Pro Plus") */

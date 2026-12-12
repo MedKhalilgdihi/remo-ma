@@ -11,7 +11,7 @@
  */
 
 import Link from 'next/link';
-import { ArrowRight, BookOpen, PackageSearch, Search, Truck } from 'lucide-react';
+import { ArrowRight, PackageSearch, Search, ShieldCheck, Truck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
@@ -134,11 +134,13 @@ function ServicesBanner({ locale }: { locale: string }) {
       href:  `/${locale}/track-order`,
     },
     {
-      Icon:  BookOpen,
-      title: isAr ? 'أدلة الشراء' : "Guides d'achat",
-      text:  isAr ? 'نصائح لاختيار الإكسسوار المناسب لهاتفك.' : 'Nos conseils pour bien choisir vos accessoires.',
-      cta:   isAr ? 'قراءة الأدلة' : 'Lire les guides',
-      href:  `/${locale}/guide`,
+      // Was "Guides d'achat" → /guide: those guides recommended products the
+      // store does not sell and were unpublished (lib/eeat/guides.ts).
+      Icon:  ShieldCheck,
+      title: isAr ? 'غطاء لهاتفك' : 'Une coque pour votre téléphone',
+      text:  isAr ? 'اختر علامة هاتفك ثم الموديل المناسب.' : 'Choisissez la marque, puis le modèle de votre téléphone.',
+      cta:   isAr ? 'تصفح الأغطية' : 'Voir les coques',
+      href:  `/${locale}/category/protection`,
     },
   ];
 
