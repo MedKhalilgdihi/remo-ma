@@ -1,8 +1,12 @@
 /**
+ * GET /api/track-order?id=1042&phone=0612345678
  * GET /api/track-order?id=1042&email=user@example.com
  *
- * Proxy to WooCommerce: fetches order by ID, verifies billing email matches.
+ * Proxy to WooCommerce: fetches order by ID, verifies that the phone number
+ * (required at checkout) or the billing email (optional at checkout) matches.
+ * Phone is the default: most customers leave the email empty.
  * Returns sanitised order data (no secret keys exposed to client).
+ * Simple per-IP limit against guessing (one Node process on Hostinger).
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -18,13 +22,47 @@ const WC_BASE = (
 const WC_KEY  = process.env.WOOCOMMERCE_KEY    || process.env.WC_CONSUMER_KEY    || '';
 const WC_SEC  = process.env.WOOCOMMERCE_SECRET || process.env.WC_CONSUMER_SECRET || '';
 
+/** Moroccan number reduced to its last 9 digits: 0612345678, +212 6 12 34 56 78
+ *  and 00212612345678 all give "612345678". '' when it is not a phone number. */
+function phoneKey(raw: string | null | undefined): string {
+  const digits = String(raw ?? '').replace(/\D/g, '');
+  return digits.length >= 9 ? digits.slice(-9) : '';
+}
+
+// ── Attempt limit: 10 lookups per 10 minutes per IP ─────────────────────────
+const WINDOW_MS    = 10 * 60 * 1000;
+const MAX_ATTEMPTS = 10;
+const attempts     = new Map<string, { count: number; resetAt: number }>();
+
+function tooManyAttempts(ip: string): boolean {
+  const now = Date.now();
+  if (attempts.size > 5000) {
+    for (const [k, v] of attempts) if (v.resetAt <= now) attempts.delete(k);
+  }
+  const entry = attempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    attempts.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > MAX_ATTEMPTS;
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
-  const id    = searchParams.get('id')?.trim();
-  const email = searchParams.get('email')?.trim().toLowerCase();
+  const id    = searchParams.get('id')?.trim().replace(/^#/, '');
+  const email = searchParams.get('email')?.trim().toLowerCase() || '';
+  const phone = phoneKey(searchParams.get('phone'));
 
-  if (!id || !email) {
-    return NextResponse.json({ error: 'Missing id or email' }, { status: 400 });
+  if (!id || (!email && !phone)) {
+    return NextResponse.json({ error: 'Missing id or phone' }, { status: 400 });
+  }
+
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
+    || req.headers.get('x-real-ip')
+    || 'unknown';
+  if (tooManyAttempts(ip)) {
+    return NextResponse.json({ error: 'Too many attempts' }, { status: 429 });
   }
 
   // Only allow numeric order IDs
@@ -39,7 +77,7 @@ export async function GET(req: NextRequest) {
         Authorization: `Basic ${auth}`,
         'Content-Type': 'application/json',
       },
-      next: { revalidate: 60 }, // cache 1 min
+      cache: 'no-store', // status must be current; never shared between visitors
     });
 
     if (!res.ok) {
@@ -48,9 +86,12 @@ export async function GET(req: NextRequest) {
 
     const order = await res.json();
 
-    // Security: verify billing email matches
-    if (order.billing?.email?.toLowerCase() !== email) {
-      return NextResponse.json({ error: 'Email mismatch' }, { status: 403 });
+    // Security: the phone (or email) must match the one on the order
+    const orderPhones = [order.billing?.phone, order.shipping?.phone].map(phoneKey).filter(Boolean);
+    const phoneOk = !!phone && orderPhones.includes(phone);
+    const emailOk = !!email && (order.billing?.email ?? '').toLowerCase() === email;
+    if (!phoneOk && !emailOk) {
+      return NextResponse.json({ error: 'Contact mismatch' }, { status: 403 });
     }
 
     // Return only what the client needs (no payment data)

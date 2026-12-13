@@ -14,7 +14,11 @@
  * The block is:
  *  - Rendered on the PDP in a dedicated Compatibilité tab
  *  - Injected as JSON-LD for AI crawlers
- *  - Used to generate AnswerNodes for the QAPage schema
+ *  - Used to generate AnswerNodes for the FAQPage schema
+ *
+ * Never QAPage: Google reserves it for one question asked by a user with
+ * community answers, and requires answerCount. Search Console reported
+ * "Champ answerCount manquant (dans mainEntity)" for the old QAPage markup.
  */
 
 import type { Product }            from '@/types';
@@ -191,17 +195,18 @@ export function buildCompatibilityBlock(product: Product): CompatibilityBlock | 
 
 // ── Retrieval JSON-LD for compatibility ───────────────────────────────────────
 
+/** FAQPage (a question written by the store), not QAPage — see header. */
 export function buildCompatibilityJsonLd(block: CompatibilityBlock): object {
   return {
     '@context': 'https://schema.org',
-    '@type':    'QAPage',
-    'mainEntity': {
+    '@type':    'FAQPage',
+    'mainEntity': [{
       '@type': 'Question',
       'name':  `Avec quels appareils est compatible ${block.productName} ?`,
       'acceptedAnswer': {
         '@type': 'Answer',
         'text':  block.summaryFr,
       },
-    },
+    }],
   };
 }

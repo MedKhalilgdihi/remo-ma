@@ -8,7 +8,6 @@
  *  • Two-column layout on desktop: item list (left) + order summary (right)
  *  • Single column on mobile with summary pinned below items
  *  • COD-first UX: no forced registration, no complex shipping options
- *  • Coupon code collapsible to reduce cognitive load
  *  • Empty state: clear CTA back to homepage
  *
  * Conversion focus:
@@ -26,7 +25,6 @@ import {
   Minus,
   Plus,
   Trash2,
-  Tag,
   ChevronRight,
   ArrowLeft,
   Truck,
@@ -36,10 +34,13 @@ import {
 import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore }        from '@/store/cartStore';
 import CartRecommendations     from '@/components/cart/CartRecommendations';
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const SHIPPING_THRESHOLD = 500; // MAD — free shipping above this
+import {
+  FREE_SHIPPING_THRESHOLD,
+  SHIPPING_FEE_MIN,
+  SHIPPING_FEE_MAX,
+  amountToFreeShipping,
+  qualifiesForFreeShipping,
+} from '@/lib/geo/facts';
 
 // ─── Empty State ──────────────────────────────────────────────────────────────
 
@@ -79,9 +80,9 @@ function EmptyCart({ locale, isRTL }: { locale: string; isRTL: boolean }) {
 // ─── Free Shipping Progress Bar ───────────────────────────────────────────────
 
 function FreeShippingBar({ subtotal, isRTL }: { subtotal: number; isRTL: boolean }) {
-  const remaining = Math.max(0, SHIPPING_THRESHOLD - subtotal);
-  const progress  = Math.min(100, (subtotal / SHIPPING_THRESHOLD) * 100);
-  const isFree    = subtotal >= SHIPPING_THRESHOLD;
+  const remaining = amountToFreeShipping(subtotal);
+  const progress  = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
+  const isFree    = qualifiesForFreeShipping(subtotal);
 
   return (
     <div className={cn('px-4 py-3 bg-[var(--color-surface-warm)] rounded-[var(--radius-md)]', isRTL && 'text-right')}>
@@ -213,25 +214,12 @@ function CartItemRow({ item, isRTL, locale, onRemove, onUpdateQty }: CartItemRow
 
 interface OrderSummaryProps {
   subtotal:    number;
-  shippingCost: number;
-  discount:    number;
-  total:       number;
-  couponCode?: string;
   isRTL:       boolean;
-  locale:      string;
   onCheckout:  () => void;
 }
 
-function OrderSummary({
-  subtotal, discount, couponCode, isRTL, onCheckout,
-}: OrderSummaryProps) {
-  const [couponInput, setCouponInput] = useState(couponCode ?? '');
-  const [couponOpen,  setCouponOpen]  = useState(false);
-  const applyCoupon = useCartStore(s => s.applyCoupon);
-
-  const handleApplyCoupon = () => {
-    if (couponInput.trim()) applyCoupon(couponInput.trim().toUpperCase());
-  };
+function OrderSummary({ subtotal, isRTL, onCheckout }: OrderSummaryProps) {
+  const isFree = qualifiesForFreeShipping(subtotal);
 
   return (
     <div
@@ -256,19 +244,16 @@ function OrderSummary({
         <div className={cn('flex justify-between text-[var(--color-text-secondary)]', isRTL && 'flex-row-reverse')}>
           <span>{isRTL ? 'التوصيل' : 'Livraison'}</span>
           <span className="tabular-nums">
-            {subtotal >= 500
+            {isFree
               ? <span className="text-[var(--color-success)] font-semibold">{isRTL ? 'مجاني' : 'Gratuit'}</span>
-              : <span className="text-[var(--color-text-muted)] text-[12px]">{isRTL ? 'حسب منطقتك' : 'Selon votre région'}</span>
+              : <span className="text-[var(--color-text-muted)] text-[12px]">
+                  {isRTL
+                    ? `${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهم حسب المدينة`
+                    : `${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville`}
+                </span>
             }
           </span>
         </div>
-
-        {discount > 0 && (
-          <div className={cn('flex justify-between text-[var(--color-success)]', isRTL && 'flex-row-reverse')}>
-            <span>{isRTL ? 'خصم الكوبون' : 'Réduction'}</span>
-            <span className="tabular-nums">−{formatPrice(discount)}</span>
-          </div>
-        )}
       </div>
 
       <div className="border-t border-[var(--color-surface-border)] pt-3">
@@ -277,50 +262,13 @@ function OrderSummary({
             {isRTL ? 'المجموع' : 'Total'}
           </span>
           <span className="text-[length:var(--text-price-lg)] font-black tabular-nums text-[var(--color-text-primary)]">
-            {formatPrice(subtotal - discount)}
+            {formatPrice(subtotal)}
           </span>
         </div>
-        <p className="text-[11px] text-[var(--color-text-muted)] mt-1 text-center">
-          {isRTL ? 'التوصيل يُحسب عند الطلب' : 'Livraison calculée lors du paiement'}
-        </p>
-      </div>
-
-      {/* Coupon code */}
-      <div>
-        <button
-          onClick={() => setCouponOpen(o => !o)}
-          className={cn(
-            'flex items-center gap-1.5 text-[12.5px] text-[var(--color-text-muted)]',
-            'hover:text-[var(--color-text-primary)] transition-colors',
-            isRTL && 'flex-row-reverse',
-          )}
-        >
-          <Tag size={13} />
-          {isRTL ? 'لديك كوبون خصم؟' : 'Vous avez un code promo ?'}
-        </button>
-        {couponOpen && (
-          <div className={cn('flex gap-2 mt-2', isRTL && 'flex-row-reverse')}>
-            <input
-              type="text"
-              value={couponInput}
-              onChange={e => setCouponInput(e.target.value)}
-              placeholder={isRTL ? 'أدخل الكوبون' : 'Code promo'}
-              className={cn(
-                'flex-1 px-3 h-[38px] rounded-[8px]',
-                'border border-[var(--color-surface-border)]',
-                'text-[13px] text-[var(--color-text-primary)]',
-                'focus:outline-none focus:border-[var(--color-text-primary)]',
-                'placeholder:text-[var(--color-text-subtle)]',
-                'bg-[var(--color-surface-warm)]',
-              )}
-            />
-            <button
-              onClick={handleApplyCoupon}
-              className="px-3 h-[38px] rounded-[8px] bg-[var(--color-text-primary)] text-white text-[12.5px] font-semibold whitespace-nowrap"
-            >
-              {isRTL ? 'تطبيق' : 'Appliquer'}
-            </button>
-          </div>
+        {!isFree && (
+          <p className="text-[11px] text-[var(--color-text-muted)] mt-1 text-center">
+            {isRTL ? 'رسوم التوصيل تُضاف حسب مدينتك عند الطلب' : 'Frais de livraison ajoutés selon votre ville à la commande'}
+          </p>
         )}
       </div>
 
@@ -363,7 +311,6 @@ export default function CartPage() {
   const isRTL  = locale === 'ar';
 
   const items          = useCartStore(s => s.items);
-  const couponCode     = useCartStore(s => s.couponCode);
   const removeItem     = useCartStore(s => s.removeItem);
   const updateQuantity = useCartStore(s => s.updateQuantity);
 
@@ -373,11 +320,7 @@ export default function CartPage() {
   useEffect(() => { setMounted(true); }, []);
 
   const computedSubtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
-  const computedDiscount = couponCode === 'REMO10' ? Math.round(computedSubtotal * 0.1) : 0;
   const subtotal    = mounted ? computedSubtotal : 0;
-  const discount    = mounted ? computedDiscount : 0;
-  const shippingCost = 0; // shown as "Selon votre région" in cart — calculated at checkout
-  const total       = subtotal - discount;
 
   const handleCheckout = useCallback(() => {
     router.push(`/${locale}/checkout`);
@@ -440,12 +383,7 @@ export default function CartPage() {
           <div className="lg:sticky lg:top-[80px]">
             <OrderSummary
               subtotal={subtotal}
-              shippingCost={shippingCost}
-              discount={discount}
-              total={total}
-              couponCode={couponCode}
               isRTL={isRTL}
-              locale={locale}
               onCheckout={handleCheckout}
             />
           </div>

@@ -18,6 +18,7 @@ import {
   RETURN_WINDOW_DAYS,
   DELIVERY_DAYS_TYPICAL,
   SHIPPING_FEE_MIN,
+  FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_MAX,
   daysFr,
   withinDaysAr,
@@ -68,7 +69,7 @@ export default function LocalTrustBar({ locale, className, compact = false }: Lo
       icon:  MapPin,
       label: deliveryFee
         ? (isAr ? `رسوم التوصيل ${deliveryFee}` : `Frais de livraison ${deliveryFee}`)
-        : (isAr ? `رسوم ${SHIPPING_FEE_MIN}-${SHIPPING_FEE_MAX} درهم` : `Frais ${SHIPPING_FEE_MIN}-${SHIPPING_FEE_MAX} MAD`),
+        : (isAr ? `رسوم ${SHIPPING_FEE_MIN}-${SHIPPING_FEE_MAX} درهم، مجاني من ${FREE_SHIPPING_THRESHOLD}` : `Frais ${SHIPPING_FEE_MIN}-${SHIPPING_FEE_MAX} MAD, offerts dès ${FREE_SHIPPING_THRESHOLD}`),
       color: '#D97706',
     },
     {

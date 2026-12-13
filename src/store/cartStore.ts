@@ -1,36 +1,57 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Cart, CartItem, Product } from '@/types';
+import { DEFAULT_SHIPPING_FEE, qualifiesForFreeShipping } from '@/lib/geo/facts';
 
 interface CartState extends Cart {
   addItem: (product: Product, quantity?: number, variants?: Record<string, string>) => void;
   removeItem: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => void;
   clearCart: () => void;
-  applyCoupon: (code: string) => void;
 }
 
-const SHIPPING_THRESHOLD = 500; // Free shipping above 500 MAD
-const SHIPPING_COST = 39;
-
-function computeTotals(items: CartItem[], couponCode?: string): Omit<Cart, 'items' | 'couponCode'> {
+/**
+ * Totals derived from the items. The exact delivery fee depends on the city,
+ * which is only known at checkout (orderShippingFee in lib/geo/facts.ts):
+ * here shippingCost is 0 once free delivery is reached, the default fee
+ * otherwise. No coupon: the site has no promo codes (removed 2026-12-13,
+ * the old client-only "REMO10" was never checked by WooCommerce).
+ */
+function computeTotals(items: CartItem[]): Omit<Cart, 'items' | 'couponCode'> {
   const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
-  const shippingCost = subtotal >= SHIPPING_THRESHOLD ? 0 : SHIPPING_COST;
-  const discount = couponCode === 'REMO10' ? Math.round(subtotal * 0.1) : 0;
-  const total = subtotal + shippingCost - discount;
+  const shippingCost = items.length === 0 || qualifiesForFreeShipping(subtotal) ? 0 : DEFAULT_SHIPPING_FEE;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  return { subtotal, shippingCost, discount, total, itemCount };
+  return { subtotal, shippingCost, discount: 0, total: subtotal + shippingCost, itemCount };
 }
 
 const initialCart: Cart = {
   items: [],
   subtotal: 0,
-  shippingCost: SHIPPING_COST,
+  shippingCost: 0,
   discount: 0,
   total: 0,
   itemCount: 0,
 };
+
+/** Keeps only well-formed items from a persisted (possibly old) cart. */
+function sanitizeItems(value: unknown): CartItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(
+    (i): i is CartItem =>
+      !!i && typeof i === 'object' &&
+      typeof (i as CartItem).id === 'string' &&
+      typeof (i as CartItem).quantity === 'number' && (i as CartItem).quantity > 0 &&
+      typeof (i as CartItem).unitPrice === 'number' &&
+      !!(i as CartItem).product,
+  ).map(i => ({ ...i, totalPrice: i.unitPrice * i.quantity }));
+}
+
+/** Restores a saved cart and derives its totals again (exported for tests). */
+export function mergePersistedCart<T extends Cart>(persisted: unknown, current: T): T {
+  const items = sanitizeItems((persisted as Partial<Cart> | undefined)?.items);
+  return { ...current, items, couponCode: undefined, ...computeTotals(items) };
+}
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -38,7 +59,7 @@ export const useCartStore = create<CartState>()(
       ...initialCart,
 
       addItem: (product, quantity = 1, selectedVariants = {}) => {
-        const { items, couponCode } = get();
+        const { items } = get();
 
         // Build a unique item id based on product + variant selection
         const variantKey = Object.values(selectedVariants).sort().join('-');
@@ -71,20 +92,19 @@ export const useCartStore = create<CartState>()(
           newItems = [...items, newItem];
         }
 
-        set({ items: newItems, ...computeTotals(newItems, couponCode) });
+        set({ items: newItems, ...computeTotals(newItems) });
       },
 
       removeItem: (itemId) => {
-        const { items, couponCode } = get();
-        const newItems = items.filter((i) => i.id !== itemId);
-        set({ items: newItems, ...computeTotals(newItems, couponCode) });
+        const newItems = get().items.filter((i) => i.id !== itemId);
+        set({ items: newItems, ...computeTotals(newItems) });
       },
 
       updateQuantity: (itemId, quantity) => {
-        const { items, couponCode } = get();
+        const { items } = get();
         if (quantity <= 0) {
           const newItems = items.filter((i) => i.id !== itemId);
-          set({ items: newItems, ...computeTotals(newItems, couponCode) });
+          set({ items: newItems, ...computeTotals(newItems) });
           return;
         }
         const newItems = items.map((item) =>
@@ -92,23 +112,18 @@ export const useCartStore = create<CartState>()(
             ? { ...item, quantity, totalPrice: item.unitPrice * quantity }
             : item
         );
-        set({ items: newItems, ...computeTotals(newItems, couponCode) });
+        set({ items: newItems, ...computeTotals(newItems) });
       },
 
-      clearCart: () => set({ ...initialCart }),
-
-      applyCoupon: (code) => {
-        const { items } = get();
-        set({ couponCode: code, ...computeTotals(items, code) });
-      },
+      clearCart: () => set({ ...initialCart, couponCode: undefined }),
     }),
     {
       name: 'remo-cart',
-      // Only persist the cart data, not the actions
-      partialize: (state) => ({
-        items: state.items,
-        couponCode: state.couponCode,
-      }),
+      // Only the items are stored; totals are derived again on load.
+      partialize: (state) => ({ items: state.items }),
+      // Without this, itemCount/subtotal stayed at 0 after a page reload
+      // (only items were restored), so the cart badges showed an empty cart.
+      merge: mergePersistedCart,
     }
   )
 );

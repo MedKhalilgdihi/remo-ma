@@ -3,7 +3,8 @@
 /**
  * Track Order — /[locale]/track-order
  *
- * Allows customers to look up their order status by order ID + email.
+ * Allows customers to look up their order status by order number + the phone
+ * number given at checkout (or the e-mail, which is optional at checkout).
  * Fetches from WooCommerce REST API via our Next.js proxy route.
  *
  * Order statuses mapped to Moroccan-friendly labels (FR + AR).
@@ -146,7 +147,8 @@ export default function TrackOrderPage() {
   const isRTL  = locale === 'ar';
 
   const [orderId, setOrderId]   = useState('');
-  const [email, setEmail]       = useState('');
+  /** Phone number (default) or e-mail: an "@" means e-mail */
+  const [contact, setContact]   = useState('');
   const [loading, setLoading]   = useState(false);
   const [order, setOrder]       = useState<OrderData | null>(null);
   const [error, setError]       = useState<string | null>(null);
@@ -154,23 +156,31 @@ export default function TrackOrderPage() {
   /* ── Search handler ── */
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderId.trim() || !email.trim()) return;
+    if (!orderId.trim() || !contact.trim()) return;
 
     setLoading(true);
     setError(null);
     setOrder(null);
 
     try {
+      const value = contact.trim();
+      const param = value.includes('@') ? 'email' : 'phone';
       const res = await fetch(
-        `/api/track-order?id=${encodeURIComponent(orderId.trim())}&email=${encodeURIComponent(email.trim())}`,
+        `/api/track-order?id=${encodeURIComponent(orderId.trim().replace(/^#/, ''))}&${param}=${encodeURIComponent(value)}`,
       );
       const data = await res.json();
 
-      if (!res.ok || data.error) {
+      if (res.status === 429) {
         setError(
           isRTL
-            ? 'لم يتم العثور على الطلب. تحقق من رقم الطلب والبريد الإلكتروني.'
-            : "Commande introuvable. Vérifiez le numéro de commande et l'e-mail.",
+            ? 'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.'
+            : 'Trop de tentatives. Patientez quelques minutes puis réessayez.',
+        );
+      } else if (!res.ok || data.error) {
+        setError(
+          isRTL
+            ? 'لم يتم العثور على الطلب. تحقق من رقم الطلب ورقم الهاتف المستعمل عند الطلب.'
+            : 'Commande introuvable. Vérifiez le numéro de commande et le téléphone utilisé lors de la commande.',
         );
       } else {
         setOrder(data);
@@ -202,8 +212,8 @@ export default function TrackOrderPage() {
         </h1>
         <p className="text-[13.5px] text-[var(--color-text-muted)] mt-1.5">
           {isRTL
-            ? 'أدخل رقم طلبك والبريد الإلكتروني لمتابعة حالته'
-            : 'Entrez votre numéro de commande et votre e-mail pour suivre son état'}
+            ? 'أدخل رقم طلبك ورقم الهاتف الذي استعملته عند الطلب'
+            : 'Entrez votre numéro de commande et le téléphone utilisé lors de la commande'}
         </p>
       </div>
 
@@ -214,11 +224,14 @@ export default function TrackOrderPage() {
       >
         <div className="flex flex-col gap-3">
           <div>
-            <label className="block text-[11.5px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1.5">
+            <label htmlFor="track-order-id" className="block text-[11.5px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1.5">
               {isRTL ? 'رقم الطلب' : 'Numéro de commande'}
             </label>
             <input
+              id="track-order-id"
               type="text"
+              inputMode="numeric"
+              autoComplete="off"
               value={orderId}
               onChange={(e) => setOrderId(e.target.value)}
               placeholder={isRTL ? 'مثال: 1042' : 'Ex: 1042'}
@@ -227,21 +240,25 @@ export default function TrackOrderPage() {
           </div>
 
           <div>
-            <label className="block text-[11.5px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1.5">
-              {isRTL ? 'البريد الإلكتروني' : 'Adresse e-mail'}
+            <label htmlFor="track-order-contact" className="block text-[11.5px] font-semibold text-[var(--color-text-muted)] uppercase tracking-wide mb-1.5">
+              {isRTL ? 'رقم الهاتف (أو البريد الإلكتروني)' : 'Téléphone (ou e-mail)'}
             </label>
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={isRTL ? 'البريد المستخدم عند الطلب' : 'E-mail utilisé lors de la commande'}
+              id="track-order-contact"
+              type="text"
+              inputMode="tel"
+              autoComplete="tel"
+              dir="ltr"
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              placeholder="06 XX XX XX XX"
               className="w-full h-11 px-3.5 rounded-[var(--radius-md)] border border-[var(--color-surface-border)] text-[13.5px] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-[var(--color-text-primary)] transition-colors"
             />
           </div>
 
           <button
             type="submit"
-            disabled={loading || !orderId.trim() || !email.trim()}
+            disabled={loading || !orderId.trim() || !contact.trim()}
             className={cn(
               'flex items-center justify-center gap-2 h-12 rounded-[var(--radius-md)] mt-1',
               'text-[13.5px] font-bold transition-all duration-200',

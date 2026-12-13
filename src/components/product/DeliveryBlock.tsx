@@ -50,10 +50,11 @@ export default function DeliveryBlock({
   const locale   = isRTL ? 'ar' : 'fr';
   const dateRange = formatDeliveryRange(earliest, latest, locale);
 
+  const freeThreshold: number = deliveryConfig.freeThreshold;
   const isFree =
     deliveryConfig.freeShipping &&
-    (deliveryConfig.freeThreshold === 0 ||
-      (price !== undefined && price >= deliveryConfig.freeThreshold));
+    (freeThreshold === 0 ||
+      (price !== undefined && price >= freeThreshold));
 
   const cityName = isRTL ? selectedCity.ar : selectedCity.fr;
 

@@ -49,6 +49,7 @@ const PAGES = [
   { href: '/compatibilite', fr: 'Coques par téléphone', ar: 'أغطية حسب الهاتف' },
   { href: '/a-propos',     fr: 'À propos de Remo.ma',  ar: 'من نحن' },
   { href: '/confidentialite', fr: 'Confidentialité',   ar: 'سياسة الخصوصية' },
+  { href: '/conditions-generales', fr: 'Conditions générales de vente', ar: 'شروط البيع العامة' },
 ];
 
 export default async function SiteMapPage({ params }: PageProps) {

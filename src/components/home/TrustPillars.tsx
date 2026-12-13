@@ -15,6 +15,7 @@ import {
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
   SHIPPING_FEE_MIN,
+  FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_MAX,
   daysFr,
   withinDaysAr,
@@ -34,8 +35,8 @@ function buildPillars(isAr: boolean, locale: string): Pillar[] {
       Icon:  Truck,
       title: isAr ? 'توصيل لكل المدن المغربية' : 'Livraison partout au Maroc',
       desc:  isAr
-        ? `خلال ${t.min} إلى ${t.max} أيام عمل في المتوسط. الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة.`
-        : `En ${t.min} à ${t.max} jours ouvrés en moyenne. Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville.`,
+        ? `خلال ${t.min} إلى ${t.max} أيام عمل في المتوسط. الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة، ومجاني من ${FREE_SHIPPING_THRESHOLD} درهم.`
+        : `En ${t.min} à ${t.max} jours ouvrés en moyenne. Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville, offerts dès ${FREE_SHIPPING_THRESHOLD} DH.`,
       href:  `/${locale}/livraison`,
     },
     {

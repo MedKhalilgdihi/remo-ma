@@ -3,8 +3,9 @@
  */
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { useCartStore } from '../cartStore';
+import { useCartStore, mergePersistedCart } from '../cartStore';
 import type { Product } from '@/types';
+import { DEFAULT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD } from '@/lib/geo/facts';
 
 // Minimal product fixture
 const mockProduct = (overrides: Partial<Product> = {}): Product => ({
@@ -77,24 +78,38 @@ describe('cartStore', () => {
     expect(useCartStore.getState().items).toHaveLength(0);
   });
 
-  it('calculates shipping correctly (free above 500 MAD)', () => {
+  it('calculates shipping correctly (free from 500 MAD)', () => {
     const { addItem } = useCartStore.getState();
-    // Below threshold — 39 MAD shipping
+    // Below threshold — default fee until the city is known at checkout
     addItem(mockProduct({ price: 100 }), 1);
-    expect(useCartStore.getState().shippingCost).toBe(39);
+    expect(useCartStore.getState().shippingCost).toBe(DEFAULT_SHIPPING_FEE);
 
-    // Above threshold — free
-    addItem(mockProduct({ id: '2', price: 450 }), 1);
+    // From the threshold — free
+    addItem(mockProduct({ id: '2', price: 400 }), 1);
+    expect(useCartStore.getState().subtotal).toBe(FREE_SHIPPING_THRESHOLD);
     expect(useCartStore.getState().shippingCost).toBe(0);
   });
 
-  it('applies REMO10 coupon (10% discount)', () => {
-    const { addItem, applyCoupon } = useCartStore.getState();
+  it('has no promo code discount', () => {
+    const { addItem } = useCartStore.getState();
     addItem(mockProduct({ price: 200 }), 1);
-    applyCoupon('REMO10');
-    const state = useCartStore.getState();
-    expect(state.discount).toBe(20); // 10% of 200
-    expect(state.couponCode).toBe('REMO10');
+    expect(useCartStore.getState().discount).toBe(0);
+  });
+
+  it('recomputes totals when a saved cart is restored (badge after reload)', () => {
+    const item = {
+      id: '1', productId: '1', product: mockProduct(), quantity: 2,
+      selectedVariants: {}, unitPrice: 100, totalPrice: 200,
+    };
+    const restored = mergePersistedCart(
+      { items: [item, { broken: true }], couponCode: 'REMO10' },
+      useCartStore.getState(),
+    );
+    expect(restored.items).toHaveLength(1);
+    expect(restored.itemCount).toBe(2);
+    expect(restored.subtotal).toBe(200);
+    expect(restored.discount).toBe(0);
+    expect(restored.couponCode).toBeUndefined();
   });
 
   it('clears cart completely', () => {

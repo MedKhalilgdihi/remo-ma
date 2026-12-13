@@ -12,6 +12,7 @@ import {
   RETURN_WINDOW_DAYS,
   RETURNS_ARE_FREE,
   SHIPPING_FEE_MIN,
+  qualifiesForFreeShipping,
   SHIPPING_FEE_MAX,
   DELIVERY_DAYS_MIN,
   DELIVERY_DAYS_MAX,
@@ -266,12 +267,15 @@ export function buildProductSchema(input: ProductSchemaInput) {
     // mirrored from checkout). Handling + transit add up to the city range.
     shippingDetails: {
       '@type': 'OfferShippingDetails',
-      shippingRate: {
-        '@type':    'MonetaryAmount',
-        value:      String(SHIPPING_FEE_MIN),   // cheapest zone (Rabat/Salé/Témara)
-        currency:   SITE_CURRENCY,
-        maxValue:   String(SHIPPING_FEE_MAX),   // all other cities
-      },
+      // Free from FREE_SHIPPING_THRESHOLD: a product at that price ships free.
+      shippingRate: validPrice && qualifiesForFreeShipping(price)
+        ? { '@type': 'MonetaryAmount', value: '0', currency: SITE_CURRENCY }
+        : {
+            '@type':    'MonetaryAmount',
+            value:      String(SHIPPING_FEE_MIN),   // cheapest zone (Rabat/Salé/Témara)
+            currency:   SITE_CURRENCY,
+            maxValue:   String(SHIPPING_FEE_MAX),   // all other cities
+          },
       deliveryTime: {
         '@type': 'ShippingDeliveryTime',
         handlingTime: {

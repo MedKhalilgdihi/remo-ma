@@ -356,6 +356,7 @@ export function transformProduct(p: WCProduct): Product {
     isFeatured: p.featured,
     isNew: isRecentlyAdded(p.date_created),
     isBestSeller: p.total_sales > 50,
+    salesCount: Number(p.total_sales) || 0,
     weight: parseFloat(p.weight) || undefined,
     tags: p.tags.map((t) => t.slug),
     createdAt: p.date_created,
@@ -518,6 +519,31 @@ export async function getProductLinks(options: FetchOptions = {}): Promise<Produ
         categoryIds: (p.categories ?? []).map(c => String(c.id)),
       });
     }
+    if (batch.length < PER_PAGE) break;
+  }
+  return all;
+}
+
+/**
+ * Every published product of one category as { id, name } (best sellers
+ * first) — a light request (WordPress `_fields`) used by the phone-model
+ * filter of category pages. Cached one hour.
+ */
+export async function getCategoryProductNames(
+  categoryId: string | number,
+  options: FetchOptions = {},
+): Promise<{ id: string; name: string }[]> {
+  type Row = { id: number; name: string };
+  const PER_PAGE = 100;
+  const all: { id: string; name: string }[] = [];
+
+  for (let page = 1; page <= 10; page++) {
+    const batch = await wcFetch<Row[]>(
+      '/products',
+      { category: String(categoryId), per_page: PER_PAGE, page, status: 'publish', orderby: 'popularity', order: 'desc', _fields: 'id,name' },
+      { revalidate: 3600, ...options },
+    );
+    for (const p of batch) all.push({ id: String(p.id), name: decodeEntities(p.name) });
     if (batch.length < PER_PAGE) break;
   }
   return all;

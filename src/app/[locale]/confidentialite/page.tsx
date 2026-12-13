@@ -1,8 +1,9 @@
 /**
  * /[locale]/confidentialite — Privacy policy (FR / AR).
  *
- * Required by Google AdSense (disclosure of advertising cookies) and by the
- * Moroccan law n° 09-08 on personal data. Contact e-mail comes from
+ * Required by the Moroccan law n° 09-08 on personal data. Google AdSense was
+ * removed on 2026-12-13, so the advertising paragraphs were removed too
+ * (add them back if ads return). Contact e-mail comes from
  * lib/geo/facts.ts (STORE_IDENTITY).
  */
 
@@ -10,8 +11,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { STORE_IDENTITY } from '@/lib/geo/facts';
 
-const UPDATED_FR = '12 décembre 2026';
-const UPDATED_AR = '12 دجنبر 2026';
+const UPDATED_FR = '13 décembre 2026';
+const UPDATED_AR = '13 دجنبر 2026';
 
 export async function generateMetadata({
   params,
@@ -23,8 +24,8 @@ export async function generateMetadata({
   return {
     title: isAr ? 'سياسة الخصوصية' : 'Politique de confidentialité',
     description: isAr
-      ? 'كيف يجمع ريمو.ما بياناتك الشخصية ويستعملها ويحميها، وملفات تعريف الارتباط والإعلانات، وحقوقك.'
-      : 'Comment Remo.ma collecte, utilise et protège vos données personnelles, les cookies et la publicité, et vos droits.',
+      ? 'كيف يجمع ريمو.ما بياناتك الشخصية ويستعملها ويحميها، وملفات تعريف الارتباط، وحقوقك.'
+      : 'Comment Remo.ma collecte, utilise et protège vos données personnelles, les cookies, et vos droits.',
     alternates: {
       canonical: `https://remo.ma/${locale}/confidentialite`,
       languages: { fr: '/fr/confidentialite', ar: '/ar/confidentialite' },
@@ -61,7 +62,6 @@ function sectionsFr(email: string): PolicySection[] {
         'Traiter et livrer votre commande, et vous contacter à son sujet (confirmation, livraison).',
         'Répondre à vos questions et traiter les retours.',
         'Améliorer le site et mesurer sa fréquentation.',
-        'Afficher des publicités (voir la section 5).',
         'Nous ne vendons pas vos données personnelles.',
       ],
     },
@@ -70,17 +70,16 @@ function sectionsFr(email: string): PolicySection[] {
       items: [
         'La société de livraison : nom, téléphone et adresse, uniquement pour livrer votre colis.',
         'Nos prestataires techniques : hébergement du site et logiciel de boutique, qui traitent les données pour notre compte.',
-        'Google : mesure d’audience et publicité (section 5).',
+        'Google : mesure d’audience (section 5).',
         'Les autorités, lorsque la loi l’exige.',
       ],
     },
     {
-      title: '5. Cookies et publicité',
+      title: '5. Cookies et mesure d’audience',
       items: [
         'Cookies nécessaires : votre panier et votre langue sont enregistrés dans votre navigateur pour que le site fonctionne.',
         'Mesure d’audience : nous utilisons Google Analytics, chargé par Google Tag Manager, pour comprendre comment le site est utilisé (pages vues, type d’appareil). Google dépose pour cela des cookies de mesure. Vous pouvez refuser cette mesure avec le module de désactivation de Google Analytics (tools.google.com/dlpage/gaoptout).',
-        'Publicité : ce site utilise Google AdSense. Google et ses partenaires utilisent des cookies pour diffuser des annonces basées sur vos visites précédentes sur ce site ou sur d’autres sites.',
-        'Vous pouvez désactiver la publicité personnalisée dans les paramètres des annonces Google (adssettings.google.com) ou sur www.aboutads.info. Plus d’informations : policies.google.com/technologies/ads.',
+        'Publicité : le site n’affiche pas de publicité.',
         'Vous pouvez aussi bloquer ou supprimer les cookies dans les réglages de votre navigateur.',
       ],
     },
@@ -134,7 +133,6 @@ function sectionsAr(email: string): PolicySection[] {
         'معالجة طلبك وتوصيله، والتواصل معك بشأنه (التأكيد، التوصيل).',
         'الإجابة عن أسئلتك ومعالجة الإرجاع.',
         'تحسين الموقع وقياس عدد زواره.',
-        'عرض الإعلانات (انظر الفقرة 5).',
         'لا نبيع بياناتك الشخصية.',
       ],
     },
@@ -143,17 +141,16 @@ function sectionsAr(email: string): PolicySection[] {
       items: [
         'شركة التوصيل: الاسم والهاتف والعنوان، فقط لإيصال طردك.',
         'مزوّدونا التقنيون: استضافة الموقع وبرنامج المتجر، ويعالجون البيانات لحسابنا.',
-        'Google: قياس الزيارات والإعلانات (الفقرة 5).',
+        'Google: قياس الزيارات (الفقرة 5).',
         'السلطات، عندما يفرض القانون ذلك.',
       ],
     },
     {
-      title: '5. ملفات تعريف الارتباط والإعلانات',
+      title: '5. ملفات تعريف الارتباط وقياس الزيارات',
       items: [
         'ملفات ضرورية: سلتك ولغتك تُحفظان في متصفحك ليعمل الموقع.',
         'قياس الزيارات: نستعمل Google Analytics، الذي يُحمَّل عبر Google Tag Manager، لفهم طريقة استعمال الموقع (الصفحات المعروضة ونوع الجهاز). ولهذا تضع Google ملفات تعريف ارتباط للقياس. يمكنك رفض هذا القياس بأداة إيقاف Google Analytics (tools.google.com/dlpage/gaoptout).',
-        'الإعلانات: يستعمل هذا الموقع Google AdSense. تستعمل Google وشركاؤها ملفات تعريف الارتباط لعرض إعلانات مبنية على زياراتك السابقة لهذا الموقع أو لمواقع أخرى.',
-        'يمكنك إيقاف الإعلانات المخصصة من إعدادات إعلانات Google (adssettings.google.com) أو عبر www.aboutads.info. للمزيد: policies.google.com/technologies/ads.',
+        'الإعلانات: لا يعرض الموقع أي إعلانات.',
         'يمكنك أيضاً منع ملفات تعريف الارتباط أو حذفها من إعدادات متصفحك.',
       ],
     },

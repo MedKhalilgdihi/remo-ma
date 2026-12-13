@@ -51,8 +51,9 @@ export const metadata: Metadata = {
 // verifiers require these tags in <head>.
 /** Google Search Console ownership — "Balise HTML" method */
 const GOOGLE_SITE_VERIFICATION = 'HRIyC0fe5PWvGYi9Ak-R4LCwV0FHVyWdlkeAL1yGlLA';
-/** Google AdSense publisher (also in public/ads.txt) */
-const ADSENSE_CLIENT = 'ca-pub-4515113715860261';
+// Google AdSense removed on 2026-12-13 (owner's decision): ~400 KiB of
+// third-party JS on every page, and ads could show competing shops.
+// public/ads.txt is kept so the publisher account stays valid if ads return.
 
 /** Applies the saved theme (ThemeToggle) before the first paint — no white flash.
  *  Light is the default; dark only when the visitor chose it. */
@@ -78,14 +79,6 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
-        <meta name="google-adsense-account" content={ADSENSE_CLIENT} />
-        {/* Google AdSense — async, does not block rendering.
-            Its domains are allowed in the CSP (src/middleware.ts). */}
-        <script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-          crossOrigin="anonymous"
-        />
       </head>
       {/* Page background follows the theme (--color-bg: white / near-black) */}
       <body className="min-h-full flex flex-col bg-[var(--color-bg)]">

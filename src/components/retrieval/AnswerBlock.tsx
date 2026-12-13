@@ -6,7 +6,8 @@
  * Renders a set of AnswerNodes in a format that:
  *  - LLMs can parse and cite (structured, predictable HTML)
  *  - Humans find readable and useful
- *  - Schema.org QAPage/FAQPage JSON-LD reinforces
+ *  - Schema.org FAQPage JSON-LD reinforces (never QAPage: it needs answerCount
+ *    and is reserved for user-asked questions)
  *
  * Design:
  *  - Clean accordion-style layout

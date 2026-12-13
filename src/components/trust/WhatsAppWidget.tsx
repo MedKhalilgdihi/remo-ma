@@ -6,9 +6,8 @@
  * far better than a generic "Contact us" link.
  *
  * Psychology:
- *  - Green pulsing online dot = immediate human availability
- *  - Clear support availability = low commitment, high trust
- *  - Personal avatar initial = there's a real person there
+ *  - One tap to ask a question about this exact product (message prefilled)
+ *  - No "online now" dot or hours: no verified support schedule exists
  */
 'use client';
 
@@ -79,14 +78,7 @@ export default function WhatsAppWidget({
         <div className="w-10 h-10 rounded-full bg-[#25D366] flex items-center justify-center">
           <WhatsAppIcon size={20} />
         </div>
-        {/* Online status dot */}
-        <span
-          className="absolute -bottom-[1px] -right-[1px] w-[12px] h-[12px] rounded-full bg-emerald-400 border-2 border-white"
-          aria-hidden="true"
-        >
-          {/* Pulse ring */}
-          <span className="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-60" />
-        </span>
+        {/* No "online" dot: no verified support schedule exists */}
       </div>
 
       {/* Agent info */}

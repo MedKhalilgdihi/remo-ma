@@ -101,6 +101,37 @@ export function phoneCategoryLabel(cat: Category, locale: string): PhoneCategory
   };
 }
 
+/** Brands whose cases are split in two categories ("coques-x" + "pochette-x"). */
+const SPLIT_BRANDS = new Set(['iphone', 'samsung']);
+
+/** Longer brand wording for titles, where one category covers sub-brands. */
+const TITLE_BRAND: Readonly<Record<string, { fr: string; ar: string }>> = {
+  xiaomi: { fr: 'Xiaomi, Redmi et Poco', ar: 'شاومي وريدمي وبوكو' },
+};
+
+/**
+ * Name used as H1 and page title of a phone-brand category, in the words
+ * people search: "Pochette Xiaomi" holds mostly coques, so its page is
+ * "Coques et pochettes Xiaomi, Redmi et Poco". Brands with both a "coques-"
+ * and a "pochette-" category keep two distinct names (no duplicate titles).
+ * Slugs and URLs do not change. Null for other categories (keep their name).
+ */
+export function categoryDisplayName(slug: string, locale: string): string | null {
+  const s     = slug.toLowerCase();
+  const brand = PHONE_BRANDS.find(b => s.includes(b.key));
+  if (!brand || s.includes('verre') || s.includes('tablette')) return null;
+  const isAr  = locale === 'ar';
+  const words = TITLE_BRAND[brand.key] ?? { fr: brand.fr, ar: brand.ar };
+  const name  = isAr ? words.ar : words.fr;
+
+  if (s.startsWith('coque')) return isAr ? `أغطية ${name}` : `Coques ${name}`;
+  if (s.startsWith('pochette') || s.startsWith('etui')) {
+    if (SPLIT_BRANDS.has(brand.key)) return isAr ? `حافظات ${name}` : `Pochettes et étuis ${name}`;
+    return isAr ? `أغطية وحافظات ${name}` : `Coques et pochettes ${name}`;
+  }
+  return null;
+}
+
 /** Categories that actually hold products, biggest first. */
 export function withProducts(categories: readonly Category[]): Category[] {
   return categories

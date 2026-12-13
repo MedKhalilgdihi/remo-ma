@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * CartRecommendations — "Souvent achetés avec" / Cross-sell intelligence.
+ * CartRecommendations — "Vous aimerez aussi" / Cross-sell intelligence.
  * ─────────────────────────────────────────────────────────────────────────────
  * Reads current cart items from Zustand, fetches scored recommendations
  * for the primary cart item from /api/recommendations, then surfaces
@@ -177,7 +177,10 @@ export default function CartRecommendations({
           `/api/recommendations/${anchorId}?limit=4&bundle=true`,
           { signal: controller.signal },
         );
-        if (!res.ok || controller.signal.aborted) return;
+        if (controller.signal.aborted) return;
+        // An error answer used to leave the skeleton on screen forever
+        // (state stayed 'loading'): hide the block instead.
+        if (!res.ok) { dispatch({ type: 'RESET' }); return; }
 
         const data: RecoResponse = await res.json() as RecoResponse;
 
@@ -226,7 +229,8 @@ export default function CartRecommendations({
         <h2 className={cn(
           'text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--color-text-subtle)]',
         )}>
-          {isRTL ? '\u064a\u064f\u0634\u062a\u0631\u0649 \u0645\u0639\u0647 \u063a\u0627\u0644\u0628\u0627\u064b' : 'Souvent achetés avec'}
+          {/* Not "Souvent achetés avec": these are similar products, not real co-purchase data */}
+          {isRTL ? 'قد يعجبك أيضاً' : 'Vous aimerez aussi'}
         </h2>
       </div>
 

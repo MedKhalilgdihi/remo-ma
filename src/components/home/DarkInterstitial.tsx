@@ -10,7 +10,7 @@
  */
 
 import { cn } from '@/lib/utils';
-import { DELIVERY_DAYS_TYPICAL, SHIPPING_FEE_MIN, SHIPPING_FEE_MAX, RETURN_WINDOW_DAYS } from '@/lib/geo/facts';
+import { DELIVERY_DAYS_TYPICAL, FREE_SHIPPING_THRESHOLD, RETURN_WINDOW_DAYS } from '@/lib/geo/facts';
 
 interface Stat {
   valueFr: string;
@@ -29,7 +29,7 @@ interface DarkInterstitialProps {
 // produits, 4.8★) had no source.
 const DEFAULT_STATS: Stat[] = [
   { valueFr: `${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} j`, valueAr: `${DELIVERY_DAYS_TYPICAL.min}–${DELIVERY_DAYS_TYPICAL.max} أيام`, labelFr: 'Livraison partout au Maroc', labelAr: 'توصيل في كل المغرب' },
-  { valueFr: `${SHIPPING_FEE_MIN}–${SHIPPING_FEE_MAX} DH`, valueAr: `${SHIPPING_FEE_MIN}–${SHIPPING_FEE_MAX} درهم`, labelFr: 'Frais selon la ville', labelAr: 'الرسوم حسب المدينة' },
+  { valueFr: `${FREE_SHIPPING_THRESHOLD} DH`, valueAr: `${FREE_SHIPPING_THRESHOLD} درهم`, labelFr: 'Livraison gratuite dès', labelAr: 'توصيل مجاني ابتداءً من' },
   { valueFr: 'COD', valueAr: 'COD', labelFr: 'Paiement à la livraison', labelAr: 'الدفع عند الاستلام' },
   { valueFr: `${RETURN_WINDOW_DAYS} j`, valueAr: `${RETURN_WINDOW_DAYS} أيام`, labelFr: 'Retour gratuit', labelAr: 'إرجاع مجاني' },
 ];

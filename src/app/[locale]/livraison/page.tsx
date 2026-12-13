@@ -16,6 +16,7 @@ import { buildMoroccoCoverageSchema } from '@/lib/lso/schemas';
 import {
   DELIVERY_DAYS_TYPICAL,
   SHIPPING_FEE_MIN,
+  FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_MAX,
   RETURN_WINDOW_DAYS,
   REFUND_DAYS_MAX,
@@ -46,8 +47,8 @@ export async function generateMetadata({
       ? 'التوصيل في المغرب — ريمو.ما | المدة والرسوم والدفع عند الاستلام'
       : 'Livraison au Maroc — Remo.ma | Délais, frais et paiement à la livraison',
     description: isAr
-      ? `ريمو.ما يوصل إلى جميع أنحاء المغرب خلال ${min} إلى ${max} أيام في المتوسط. الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة، والدفع عند الاستلام، والإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
-      : `Remo.ma livre partout au Maroc en ${min} à ${max} jours en moyenne. Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville, paiement à la livraison et retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`,
+      ? `ريمو.ما يوصل إلى جميع أنحاء المغرب خلال ${min} إلى ${max} أيام في المتوسط. الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة ومجانية من ${FREE_SHIPPING_THRESHOLD} درهم، والدفع عند الاستلام، والإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+      : `Remo.ma livre partout au Maroc en ${min} à ${max} jours en moyenne. Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville, offerts dès ${FREE_SHIPPING_THRESHOLD} MAD, paiement à la livraison et retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`,
     alternates: {
       canonical: base,
       languages: {
@@ -75,6 +76,7 @@ const HIGHLIGHTS_FR = [
   { icon: Clock,      text: `${DAYS_MIN} à ${DAYS_MAX} jours en moyenne` },
   { icon: Banknote,   text: 'Paiement en espèces à la livraison' },
   { icon: MapPin,     text: `Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville` },
+  { icon: Truck,      text: `Livraison gratuite dès ${FREE_SHIPPING_THRESHOLD} MAD d'achat` },
   { icon: RotateCcw,  text: `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}` },
   { icon: Wallet,     text: `Remboursement sous ${daysFr(REFUND_DAYS_MAX)} après la demande de retour` },
 ];
@@ -84,6 +86,7 @@ const HIGHLIGHTS_AR = [
   { icon: Clock,      text: `من ${DAYS_MIN} إلى ${DAYS_MAX} أيام في المتوسط` },
   { icon: Banknote,   text: 'الدفع نقداً عند الاستلام' },
   { icon: MapPin,     text: `الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة` },
+  { icon: Truck,      text: `التوصيل مجاني لكل طلب من ${FREE_SHIPPING_THRESHOLD} درهم` },
   { icon: RotateCcw,  text: `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}` },
   { icon: Wallet,     text: `استرجاع المبلغ ${withinDaysAr(REFUND_DAYS_MAX)} من طلب الإرجاع` },
 ];

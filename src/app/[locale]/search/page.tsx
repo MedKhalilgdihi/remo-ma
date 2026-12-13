@@ -21,19 +21,20 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const isAr = locale === 'ar';
 
   return {
+    // The root layout template appends " | Remo.ma"
     title: q
-      ? `${isAr ? 'نتائج البحث عن' : 'Résultats pour'} "${q}" — Remo.ma`
-      : (isAr ? 'البحث — Remo.ma' : 'Recherche — Remo.ma'),
-    robots: { index: false },
+      ? `${isAr ? 'نتائج البحث عن' : 'Résultats pour'} "${q}"`
+      : (isAr ? 'البحث' : 'Recherche'),
+    robots: { index: false, follow: true },
   };
 }
 
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyResults({ query, isAr }: { query: string; isAr: boolean }) {
-  const suggestions = isAr
-    ? ['الإلكترونيات', 'الملابس', 'المنزل', 'الرياضة']
-    : ['Électronique', 'Mode', 'Maison', 'Sport'];
+  // Searches that match the catalogue (phone cases): the old suggestions
+  // (Électronique, Mode, Maison, Sport) led to empty results.
+  const suggestions = ['iPhone', 'Samsung', 'Redmi', 'Xiaomi'];
 
   return (
     <div className="flex flex-col items-center text-center py-20 px-6">

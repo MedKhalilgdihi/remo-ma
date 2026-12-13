@@ -14,6 +14,8 @@
  * Ground truth:
  *   - Fees mirror what checkout charges (src/app/[locale]/checkout/page.tsx,
  *     prices set by the owner in WooCommerce).
+ *   - Free delivery from FREE_SHIPPING_THRESHOLD (500 MAD) in every city,
+ *     confirmed by the owner on 2026-12-13.
  *   - Payment: cash on delivery only. The owner confirmed on 2026-12-12 that
  *     card payment is not available, so no card wording is published.
  *   - Delivery time, returns and refunds come from the owner's own pages in
@@ -29,7 +31,7 @@
 export type FactsLocale = 'fr' | 'ar';
 
 /** Date these values were last synced with checkout (YYYY-MM-DD). */
-export const FACTS_SYNCED_AT = '2026-12-12';
+export const FACTS_SYNCED_AT = '2026-12-13';
 
 // ── Identity ──────────────────────────────────────────────────────────────────
 
@@ -107,10 +109,11 @@ export const SHIPPING_FEE_MIN = Math.min(...SHIPPING_ZONES.map(z => z.feeMad));
 export const SHIPPING_FEE_MAX = Math.max(...SHIPPING_ZONES.map(z => z.feeMad));
 
 /**
- * Checkout charges shipping on every order (see "Pas de livraison gratuite"
- * in checkout/page.tsx). Set a number here only once checkout applies it.
+ * Delivery is free from this order subtotal (MAD, products only), in every
+ * city. Confirmed by the owner on 2026-12-13. Applied by the cart, checkout
+ * and /api/orders through orderShippingFee() below: change it here only.
  */
-export const FREE_SHIPPING_THRESHOLD: number | null = null;
+export const FREE_SHIPPING_THRESHOLD = 500;
 
 /** Fee for any city not listed below (checkout default). */
 export const DEFAULT_SHIPPING_FEE = 30;
@@ -186,6 +189,24 @@ export function shippingFeeForCity(cityName: string): number {
   return SHIPPING_FEE_BY_CITY[cityName]
     ?? FEE_INDEX.get(normalizeCityKey(cityName))
     ?? DEFAULT_SHIPPING_FEE;
+}
+
+/** True when an order of this products subtotal ships for free. */
+export function qualifiesForFreeShipping(subtotalMad: number): boolean {
+  return subtotalMad >= FREE_SHIPPING_THRESHOLD;
+}
+
+/**
+ * Delivery fee of one order: 0 from FREE_SHIPPING_THRESHOLD, otherwise the
+ * city fee. The single rule used by the cart, checkout and /api/orders.
+ */
+export function orderShippingFee(cityName: string, subtotalMad: number): number {
+  return qualifiesForFreeShipping(subtotalMad) ? 0 : shippingFeeForCity(cityName);
+}
+
+/** Amount still missing for free delivery (0 once reached). */
+export function amountToFreeShipping(subtotalMad: number): number {
+  return Math.max(0, FREE_SHIPPING_THRESHOLD - subtotalMad);
 }
 
 // ── Payment (mirror of checkout) ──────────────────────────────────────────────
@@ -280,12 +301,18 @@ export function shippingFeeSentence(locale: FactsLocale): string {
     const where = cheapest && cheapest.citiesAr.length
       ? ` (${SHIPPING_FEE_MIN} دراهم في ${joinAr(cheapest.citiesAr.slice(0, 3))})`
       : '';
-    return `رسوم التوصيل من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة${where}.`;
+    return `رسوم التوصيل من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة${where}، والتوصيل مجاني لكل طلب من ${FREE_SHIPPING_THRESHOLD} درهم.`;
   }
   const where = cheapest && cheapest.citiesFr.length
     ? ` (${SHIPPING_FEE_MIN} MAD à ${joinFr(cheapest.citiesFr.slice(0, 3))})`
     : '';
-  return `Frais de livraison de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville${where}.`;
+  return `Frais de livraison de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville${where}, livraison gratuite dès ${FREE_SHIPPING_THRESHOLD} MAD d'achat.`;
+}
+
+/** "Livraison gratuite dès 500 MAD d'achat." */
+export function freeShippingSentence(locale: FactsLocale): string {
+  if (locale === 'ar') return `التوصيل مجاني لكل طلب من ${FREE_SHIPPING_THRESHOLD} درهم.`;
+  return `Livraison gratuite dès ${FREE_SHIPPING_THRESHOLD} MAD d'achat.`;
 }
 
 /** One line per fee zone: "10 MAD — Rabat, Salé, Témara et Skhirat". */

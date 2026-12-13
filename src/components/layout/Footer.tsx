@@ -55,6 +55,7 @@ const HELP_LINKS: FooterLink[] = [
   { href: '/compatibilite', fr: 'Compatibilité',         ar: 'التوافق' },
   { href: '/a-propos',     fr: 'À propos de Remo.ma',    ar: 'من نحن' },
   { href: '/confidentialite', fr: 'Confidentialité',     ar: 'سياسة الخصوصية' },
+  { href: '/conditions-generales', fr: 'Conditions de vente', ar: 'شروط البيع' },
 ];
 
 function validUrl(value: string | undefined): string | null {

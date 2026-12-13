@@ -77,6 +77,8 @@ export interface Product {
   isFeatured?: boolean;
   isNew?: boolean;
   isBestSeller?: boolean;
+  /** WooCommerce total_sales (real orders) */
+  salesCount?: number;
   weight?: number;             // kg, for shipping
   createdAt: string;
   updatedAt: string;

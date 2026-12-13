@@ -342,6 +342,7 @@ export default async function ProductPage({
                 locale={locale}
                 isRTL={isAr}
                 productUrl={productUrl}
+                compatibleModels={namedDevices.map(d => d.label)}
               />
 
               {/* Top review — real WooCommerce review only */}
@@ -407,9 +408,13 @@ export default async function ProductPage({
           }
           products={similar}
           href={
-            similarModel
-              ? `/${locale}/search?q=${encodeURIComponent(similarModel.query)}`
-              : product.category ? `/${locale}/category/${product.category.slug}` : undefined
+            // "Voir tout" → the category filtered on this phone model (a real
+            // page with every product for it), not the internal search
+            similarModel && product.category
+              ? `/${locale}/category/${product.category.slug}?modele=${encodeURIComponent(similarModel.key)}`
+              : similarModel
+                ? `/${locale}/search?q=${encodeURIComponent(similarModel.query)}`
+                : product.category ? `/${locale}/category/${product.category.slug}` : undefined
           }
           limit={8}
           bg="warm"

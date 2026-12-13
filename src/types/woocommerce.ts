@@ -95,7 +95,7 @@ export interface WCProductsQuery {
   min_price?: string;
   max_price?: string;
   stock_status?: 'instock' | 'outofstock';
-  orderby?: 'date' | 'id' | 'title' | 'price' | 'popularity' | 'rating';
+  orderby?: 'date' | 'id' | 'title' | 'price' | 'popularity' | 'rating' | 'include';
   order?: 'asc' | 'desc';
   attribute?: string;
   attribute_term?: string;

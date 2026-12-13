@@ -9,13 +9,13 @@
  */
 
 import { getLocale } from 'next-intl/server';
-import { Truck, Banknote, RotateCcw, MapPin } from 'lucide-react';
+import { Truck, Banknote, RotateCcw, PackageCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
-  SHIPPING_FEE_MIN,
+  FREE_SHIPPING_THRESHOLD,
   daysFr,
   withinDaysAr,
 } from '@/lib/geo/facts';
@@ -31,7 +31,7 @@ function buildItems(isAr: boolean): BarItem[] {
     { Icon: Truck,     label: isAr ? `توصيل خلال ${t.min} إلى ${t.max} أيام` : `Livraison en ${t.min} à ${t.max} jours` },
     { Icon: Banknote,  label: isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison' },
     { Icon: RotateCcw, label: isAr ? `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}` : `Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}` },
-    { Icon: MapPin,    label: isAr ? `التوصيل ابتداءً من ${SHIPPING_FEE_MIN} دراهم` : `Livraison dès ${SHIPPING_FEE_MIN} DH` },
+    { Icon: PackageCheck, label: isAr ? `التوصيل مجاني من ${FREE_SHIPPING_THRESHOLD} درهم` : `Livraison gratuite dès ${FREE_SHIPPING_THRESHOLD} DH` },
   ];
 }
 

@@ -30,7 +30,16 @@ export async function resolveProductSource(
   resolvedCategoryId?: string | number,
 ): Promise<Product[]> {
   try {
-    if (source === 'best-sellers') return await getBestSellers(limit);
+    // Only products that really sold: WooCommerce "popularity" puts the
+    // newest products right after them (ties at 0 sales), which filled
+    // "Meilleures ventes" with brand-new, never-ordered items. Fewer than 4
+    // real best sellers → empty list → the section is not shown.
+    if (source === 'best-sellers') {
+      const sold = (await getBestSellers(Math.max(limit, 24)))
+        .filter(p => (p.salesCount ?? 0) > 0)
+        .slice(0, limit);
+      return sold.length >= 4 ? sold : [];
+    }
     if (source === 'new-arrivals') return await getNewArrivals(limit);
     if (source === 'on-sale')      return await getOnSaleProducts(limit);
     if (source === 'featured')     return await getFeaturedProducts(limit);

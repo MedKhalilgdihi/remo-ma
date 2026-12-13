@@ -6,9 +6,19 @@ import { cn }          from '@/lib/utils';
 import {
   getCategories,
   getCategoryBySlug,
+  getCategoryProductNames,
+  getProducts,
   getProductsByCategory,
   getSubcategoriesByParent,
 } from '@/lib/woocommerce.server';
+import ModelFilter from '@/components/category/ModelFilter';
+import { categoryDisplayName } from '@/lib/catalog/phone-brands';
+import {
+  MODEL_PARAM,
+  activeModel,
+  modelOptions,
+  productIdsForModel,
+} from '@/lib/catalog/model-filter';
 import { getSiblingCategories } from '@/lib/linking';
 import type { WCProductsQuery } from '@/types/woocommerce';
 import type { Category }        from '@/types';
@@ -124,7 +134,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 
   if (!category) return { title: isAr ? 'الفئة غير موجودة' : 'Catégorie introuvable' };
 
-  const name  = isAr ? category.name.ar : category.name.fr;
+  const name  = categoryDisplayName(slug, locale) ?? (isAr ? category.name.ar : category.name.fr);
   const range = await getPriceRange(category.id);
 
   // Each results page is its own canonical page (?page=3), so Google keeps
@@ -326,7 +336,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const category = await getCategoryBySlug(slug);
   if (!category) notFound();
 
-  const categoryName = isAr ? category.name.ar  : category.name.fr;
+  // "Pochette Xiaomi" → "Coques et pochettes Xiaomi, Redmi et Poco" (H1/title
+  // in the words people search; slug and URL unchanged)
+  const categoryName = categoryDisplayName(slug, locale) ?? (isAr ? category.name.ar : category.name.fr);
   const categoryDesc = category.description
     ? (isAr ? category.description.ar : category.description.fr)
     : undefined;
@@ -348,12 +360,31 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
     order:   wcSort.order as 'asc' | 'desc',
   };
 
-  const [subcategories, products, priceRange, allCategories] = await Promise.all([
+  const [subcategories, pageProducts, priceRange, allCategories, productNames] = await Promise.all([
     getSubcategoriesByParent(category.id),
     getProductsByCategory(category.id, wcQuery),
     getPriceRange(category.id),
     getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
+    getCategoryProductNames(category.id).catch(() => [] as { id: string; name: string }[]),
   ]);
+
+  // ── Phone-model filter (?modele=redmi-note-13) ────────────────────────────
+  // Models come from the product titles of the whole category; with a model
+  // picked, the page lists every product for it (all pages of the category).
+  const models   = modelOptions(productNames);
+  const model    = activeModel(models, rawParams[MODEL_PARAM]);
+  const modelIds = model ? productIdsForModel(productNames, model.key) : [];
+  const modelPageIds = modelIds.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+  const products = model
+    ? (modelPageIds.length
+        ? await getProducts({
+            include:  modelPageIds.map(Number),
+            per_page: PER_PAGE,
+            orderby:  'include',
+            status:   'publish',
+          }).catch(() => pageProducts)
+        : [])
+    : pageProducts;
 
   // Parent (breadcrumb) and the other categories under it ("Voir aussi dans …")
   const parent   = category.parentId ? allCategories.find(c => c.id === category.parentId) : undefined;
@@ -362,9 +393,19 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   // Numbered pages when the total is known (no filter applied): every page
   // is one click from page 1, so Google reaches every product quickly.
   const filtered   = Boolean(minPrice || maxPrice || onSale || tags.length > 0);
-  const totalPages = !filtered && category.productCount
-    ? Math.max(1, Math.ceil(category.productCount / PER_PAGE))
-    : undefined;
+  const totalPages = model
+    ? Math.max(1, Math.ceil(modelIds.length / PER_PAGE))
+    : !filtered && category.productCount
+      ? Math.max(1, Math.ceil(category.productCount / PER_PAGE))
+      : undefined;
+
+  // Product count shown above the grid: the real total when it is known
+  // (it used to show "24 produits", the size of one page, for 129 products)
+  const knownTotal = model
+    ? modelIds.length
+    : !filtered
+      ? category.productCount
+      : currentPage === 1 && products.length < PER_PAGE ? products.length : undefined;
   const hasNextPage = totalPages ? currentPage < totalPages : products.length === PER_PAGE;
   const hasPrevPage = currentPage > 1;
 
@@ -463,9 +504,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
         />
       )}
 
+      {/* 3. PHONE MODEL — "Votre modèle" (only when the category has several) */}
+      <ModelFilter options={models} activeKey={model?.key} isRTL={isAr} />
+
       {/* 4. FACETED FILTER BAR + DRAWER + PRODUCT GRID */}
       <CategoryFiltersClient
         products={products}
+        knownTotal={knownTotal}
         isRTL={isAr}
         locale={locale}
         perPage={PER_PAGE}

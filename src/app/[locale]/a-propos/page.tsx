@@ -17,6 +17,7 @@ import Link from 'next/link';
 import {
   DELIVERY_DAYS_TYPICAL,
   SHIPPING_FEE_MIN,
+  FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_MAX,
   RETURN_WINDOW_DAYS,
   STORE_IDENTITY,
@@ -146,8 +147,8 @@ export default async function AboutPage({
       icon:    '🚚',
       titleFr: 'Livraison partout au Maroc',
       titleAr: 'التوصيل إلى جميع أنحاء المغرب',
-      descFr:  `En ${t.min} à ${t.max} jours en moyenne, avec des frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville.`,
-      descAr:  `خلال ${t.min} إلى ${t.max} أيام في المتوسط، برسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة.`,
+      descFr:  `En ${t.min} à ${t.max} jours en moyenne, avec des frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville, offerts dès ${FREE_SHIPPING_THRESHOLD} DH.`,
+      descAr:  `خلال ${t.min} إلى ${t.max} أيام في المتوسط، برسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة، ومجاناً من ${FREE_SHIPPING_THRESHOLD} درهم.`,
     },
     {
       icon:    '💵',

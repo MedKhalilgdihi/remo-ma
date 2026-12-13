@@ -14,6 +14,8 @@
 
 import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
+import { orderShippingFee } from '@/lib/geo/facts';
+import { regionForCity } from '@/lib/geo/checkout-cities';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,12 +31,14 @@ export interface CheckoutFormData {
   addressLine1: string;
   addressLine2?: string;
   city: string;
-  region: string;
+  /** Derived from the city by checkout (lib/geo/checkout-cities.ts) */
+  region?: string;
   postalCode?: string;
   // Payment: cash on delivery is the only method (owner, 2026-12-12)
   paymentMethod: 'cod';
   // Order
   notes?: string;
+  /** No longer sent (promo codes removed 2026-12-13); ignored if present. */
   couponCode?: string;
 }
 
@@ -78,8 +82,15 @@ function getAuthHeader(): string {
 }
 
 async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; number: string; total: string }> {
-  const { formData, items, shippingCost } = payload;
-  const couponCode = formData.couponCode;
+  const { formData, items } = payload;
+
+  // Delivery fee decided here, never trusted from the browser: city fee,
+  // or free from FREE_SHIPPING_THRESHOLD (same rule as cart and checkout).
+  // WooCommerce prices the line items itself from product_id.
+  const itemsSubtotal = items.reduce(
+    (sum, i) => sum + (Number(i.unitPrice) || 0) * (Number(i.quantity) || 0), 0,
+  );
+  const shippingCost = orderShippingFee(formData.city, itemsSubtotal);
 
   // Split full name (WC uses first/last name separately)
   const nameParts   = formData.fullName.trim().split(/\s+/);
@@ -105,7 +116,7 @@ async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; nu
     address_1:  formData.addressLine1,
     address_2:  formData.addressLine2 ?? '',
     city:       formData.city,
-    state:      formData.region,
+    state:      formData.region || regionForCity(formData.city),
     postcode:   formData.postalCode ?? '',
     country:    'MA',
     phone:      formData.phone,
@@ -129,11 +140,6 @@ async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; nu
       : [{ method_id: 'free_shipping', method_title: 'Livraison gratuite', total: '0' }],
     customer_note:        formData.notes ?? '',
   };
-
-  // Apply coupon if provided
-  if (couponCode) {
-    orderBody.coupon_lines = [{ code: couponCode.toLowerCase() }];
-  }
 
   const res = await fetch(`${API_BASE}/orders`, {
     method:  'POST',
@@ -161,7 +167,7 @@ function validatePayload(body: unknown): body is CheckoutPayload {
   const fd = b.formData as Record<string, unknown> | undefined;
   if (!fd) return false;
 
-  const required = ['fullName', 'phone', 'addressLine1', 'city', 'region', 'paymentMethod'];
+  const required = ['fullName', 'phone', 'addressLine1', 'city', 'paymentMethod'];
   for (const field of required) {
     if (!fd[field] || typeof fd[field] !== 'string' || !(fd[field] as string).trim()) {
       return false;
@@ -171,10 +177,15 @@ function validatePayload(body: unknown): body is CheckoutPayload {
   // 'card' is still accepted from checkout pages loaded before COD-only, and recorded as COD.
   if (!['cod', 'card'].includes(fd.paymentMethod as string)) return false;
   if (!Array.isArray(b.items) || (b.items as unknown[]).length === 0)      return false;
+  for (const it of b.items as unknown[]) {
+    const i = it as Record<string, unknown> | null;
+    if (!i || !/^\d+$/.test(String(i.productId ?? ''))) return false;
+    if (typeof i.quantity !== 'number' || !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 99) return false;
+  }
   if (typeof b.total !== 'number' || b.total <= 0)                         return false;
 
   // Phone: Moroccan format — 06/07 + 8 digits, optional +212 prefix
-  const phone = (fd.phone as string).replace(/[\s\-]/g, '');
+  const phone = (fd.phone as string).replace(/[\s\-\.]/g, '');
   const phoneRe = /^(\+212|00212|0)[67]\d{8}$/;
   if (!phoneRe.test(phone)) return false;
 

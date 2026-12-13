@@ -14,15 +14,20 @@ import { usePathname } from 'next/navigation';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
+import { useHasMounted } from '@/hooks/useHasMounted';
 
 export default function FloatingCartButton() {
   const locale    = useLocale();
   const pathname  = usePathname();
-  const itemCount = useCartStore((s) => s.itemCount);
+  const storedCount = useCartStore((s) => s.itemCount);
+  const mounted     = useHasMounted();
+  const itemCount   = mounted ? storedCount : 0;
 
-  // Hide on PDP — StickyBuyBar owns that surface
-  const isProductPage = pathname.includes('/product/');
-  if (isProductPage || itemCount === 0) return null;
+  // Hide on PDP — StickyBuyBar owns that surface; and on the cart and
+  // checkout themselves (it pointed to the page already open and covered
+  // the checkout button)
+  const hidden = pathname.includes('/product/') || pathname.endsWith('/cart') || pathname.includes('/checkout');
+  if (hidden || itemCount === 0) return null;
 
   return (
     <Link

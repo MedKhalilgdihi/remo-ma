@@ -6,7 +6,7 @@
  * or COD availability. Zero code changes needed in components.
  */
 
-import { RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
+import { RETURN_WINDOW_DAYS, FREE_SHIPPING_THRESHOLD, daysFr, withinDaysAr } from '@/lib/geo/facts';
 
 // ── WhatsApp ──────────────────────────────────────────────────────────────────
 
@@ -25,10 +25,10 @@ export const whatsappConfig = {
 
 /** Business-day windows per region. Extend with any WooCommerce shipping zone. */
 export const deliveryConfig = {
-  /** Checkout charges shipping on every order (lib/geo/facts.ts). */
-  freeShipping: false,
+  /** Free delivery from FREE_SHIPPING_THRESHOLD (lib/geo/facts.ts). */
+  freeShipping: true,
   /** Min order for free shipping (MAD). 0 = always free. */
-  freeThreshold: 0,
+  freeThreshold: FREE_SHIPPING_THRESHOLD,
   zones: {
     casablanca:  { min: 1, max: 2 },
     rabat:       { min: 1, max: 2 },

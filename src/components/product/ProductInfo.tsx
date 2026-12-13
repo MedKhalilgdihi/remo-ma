@@ -27,6 +27,7 @@ import {
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
   SHIPPING_FEE_MIN,
+  FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_MAX,
   daysFr,
   withinDaysAr,
@@ -45,6 +46,8 @@ interface ProductInfoProps {
   isRTL:       boolean;
   /** Full canonical URL of this PDP — used in WhatsApp message */
   productUrl?: string;
+  /** Phone models the title names ("iPhone 15 Plus") — shown as "Compatible :" */
+  compatibleModels?: string[];
 }
 
 type ATCState = 'idle' | 'loading' | 'success';
@@ -196,6 +199,7 @@ export default function ProductInfo({
   locale,
   isRTL,
   productUrl = '',
+  compatibleModels = [],
 }: ProductInfoProps) {
   const router = useRouter();
   const name   = isRTL ? product.name.ar : product.name.fr;
@@ -306,6 +310,24 @@ export default function ProductInfo({
         <h1 className="text-[24px] font-bold leading-[1.25] tracking-[-0.02em] text-[var(--color-text-primary)] sm:text-[28px] lg:text-[30px]">
           {name}
         </h1>
+
+        {/* ── Compatibility — models named in the title only ── */}
+        {compatibleModels.length > 0 && (
+          <div className="mt-2.5 rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] px-3 py-2">
+            <p className="flex items-start gap-1.5 text-[13.5px] font-semibold text-[var(--color-text-primary)]">
+              <Check size={15} strokeWidth={2.5} className="mt-[2px] flex-none text-[var(--color-success)]" aria-hidden="true" />
+              <span>
+                {isRTL ? 'متوافق مع: ' : 'Compatible : '}
+                <span dir="ltr">{compatibleModels.join(', ')}</span>
+              </span>
+            </p>
+            <p className="mt-1 text-[11.5px] leading-snug text-[var(--color-text-muted)]">
+              {isRTL
+                ? 'لا تعرف موديل هاتفك؟ الإعدادات ثم «حول الهاتف» (آيفون: الإعدادات ثم عام ثم «حول»).'
+                : 'Votre modèle exact : Paramètres › À propos du téléphone (iPhone : Réglages › Général › Informations).'}
+            </p>
+          </div>
+        )}
 
         {/* ── Rating — real WooCommerce reviews only ── */}
         {product.rating && product.rating >= 3.5 && product.reviewCount && product.reviewCount >= 3 && (
@@ -498,8 +520,8 @@ export default function ProductInfo({
               </p>
               <p className="text-[var(--color-text-secondary)]">
                 {isRTL
-                  ? `خلال ${t.min} إلى ${t.max} أيام عمل · من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة`
-                  : `${t.min} à ${t.max} jours ouvrés · ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville`}
+                  ? `خلال ${t.min} إلى ${t.max} أيام عمل · من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة · مجاني من ${FREE_SHIPPING_THRESHOLD} درهم`
+                  : `${t.min} à ${t.max} jours ouvrés · ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH selon la ville · gratuite dès ${FREE_SHIPPING_THRESHOLD} DH`}
               </p>
               <p className="text-[var(--color-text-secondary)]">
                 {isRTL ? 'الدفع نقداً عند الاستلام' : 'Paiement en espèces à la livraison'}

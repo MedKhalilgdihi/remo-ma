@@ -31,6 +31,9 @@ const intlMiddleware = createMiddleware({
  * Google AdSense: script, ad requests, ad iframes, consent messages (Funding
  * Choices on *.google.com) and invalid-traffic checks (*.adtrafficquality.google).
  * Without these the CSP silently blocked adsbygoogle.js.
+ * The AdSense script was removed from the layout on 2026-12-13; the origins
+ * stay allowed because GA4 Google Signals also calls *.doubleclick.net and
+ * *.google.com, and so ads can return without touching the CSP.
  */
 const GOOGLE_ADS_ORIGINS = [
   'https://pagead2.googlesyndication.com',

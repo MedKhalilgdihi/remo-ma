@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Search, ShoppingBag, Menu, X, ArrowRight } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, ArrowRight, PackageSearch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 // SearchCombobox is 609 lines — lazy loaded after interaction to reduce initial JS
 const SearchCombobox = dynamic(
@@ -18,6 +18,7 @@ import dynamic from 'next/dynamic';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import type { Category } from '@/types';
+import { OPEN_MENU_EVENT } from '@/components/layout/menu-events';
 
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), { ssr: false });
 
@@ -58,6 +59,12 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
     const handler = () => setScrolled(window.scrollY > 4);
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
+  }, []);
+
+  useEffect(() => {
+    const open = () => setMenuOpen(true);
+    window.addEventListener(OPEN_MENU_EVENT, open);
+    return () => window.removeEventListener(OPEN_MENU_EVENT, open);
   }, []);
 
   useEffect(() => {
@@ -209,6 +216,7 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
               <Logo locale={locale} />
               <button
                 onClick={() => setMenuOpen(false)}
+                aria-label={isRTL ? 'إغلاق القائمة' : 'Fermer le menu'}
                 className="flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] hover:bg-[var(--color-surface-muted)] transition-colors text-[var(--color-text-muted)]"
               >
                 <X size={18} strokeWidth={1.75} />
@@ -254,6 +262,14 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
                 {cartCount > 0 && (
                   <span className="ms-auto text-[11px] font-bold text-[var(--color-text-muted)]">{cartCount}</span>
                 )}
+              </Link>
+              <Link
+                href={`/${locale}/track-order`}
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-[var(--radius-sm)] text-[13.5px] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors"
+                onClick={() => setMenuOpen(false)}
+              >
+                <PackageSearch size={16} strokeWidth={1.75} />
+                {isRTL ? 'تتبع طلبي' : 'Suivre ma commande'}
               </Link>
               {/* Language toggle in drawer */}
               <div className="flex items-center justify-between gap-2.5 px-3 py-2">

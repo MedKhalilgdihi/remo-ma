@@ -14,6 +14,7 @@ import HeroCarousel, { type HeroSlide, type HeroSideBanner } from './HeroCarouse
 import {
   DELIVERY_DAYS_TYPICAL,
   SHIPPING_FEE_MIN,
+  FREE_SHIPPING_THRESHOLD,
 } from '@/lib/geo/facts';
 import {
   phoneCategoryLabel,
@@ -153,8 +154,8 @@ export default function HeroSection({
       tone:    'deep',
       icon:    'truck',
       eyebrow: isAr ? 'التوصيل' : 'Livraison',
-      title:   isAr ? `من ${SHIPPING_FEE_MIN} دراهم` : `Dès ${SHIPPING_FEE_MIN} DH`,
-      sub:     isAr ? `لكل المدن خلال ${t.min} إلى ${t.max} أيام` : `Partout au Maroc en ${t.min} à ${t.max} jours`,
+      title:   isAr ? `مجاني من ${FREE_SHIPPING_THRESHOLD} درهم` : `Gratuite dès ${FREE_SHIPPING_THRESHOLD} DH`,
+      sub:     isAr ? `وإلا من ${SHIPPING_FEE_MIN} دراهم، خلال ${t.min} إلى ${t.max} أيام` : `Sinon dès ${SHIPPING_FEE_MIN} DH, en ${t.min} à ${t.max} jours`,
       href:    `/${locale}/livraison`,
     },
   ];

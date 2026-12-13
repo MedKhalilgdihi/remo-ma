@@ -40,6 +40,9 @@ interface CategoryFiltersClientProps {
   locale:       string;
   perPage:      number;
   searchParams: string;
+  /** Real number of products for the current server query (all pages),
+   *  when known — shown instead of the size of the loaded page. */
+  knownTotal?:  number;
 }
 
 export default function CategoryFiltersClient({
@@ -48,6 +51,7 @@ export default function CategoryFiltersClient({
   locale,
   perPage,
   searchParams,
+  knownTotal,
 }: CategoryFiltersClientProps) {
   const router   = useRouter();
   const pathname = usePathname();
@@ -75,7 +79,13 @@ export default function CategoryFiltersClient({
     [products, filters],
   );
 
+  // Brand / tag filters run here on the loaded page only: then the count is
+  // exact only when the page was not full.
+  const clientFiltered  = Boolean(filters.brand) || filters.tags.length > 0;
   const displayedTotal  = filtered.length;
+  const countLabel      = clientFiltered
+    ? (products.length < perPage ? filtered.length : undefined)
+    : knownTotal;
   const hasMore         = displayPage * perPage < displayedTotal;
   const visibleProducts = filtered.slice(0, displayPage * perPage);
 
@@ -93,7 +103,7 @@ export default function CategoryFiltersClient({
       <FacetedFilterBar
         isRTL={isRTL}
         locale={locale}
-        total={displayedTotal}
+        total={countLabel}
         facetData={facetData}
         facetCompat={facetCompat}
         onOpenDrawer={toggleDrawer}

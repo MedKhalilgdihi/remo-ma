@@ -102,7 +102,7 @@ export interface ProductAnswerSurface {
   productSlug: string;
   nodes:      AnswerNode[];
   compatibility?: CompatibilityBlock;
-  /** JSON-LD QAPage schema ready for injection */
+  /** JSON-LD FAQPage schema ready for injection (never QAPage) */
   jsonLd:     object;
 }
 

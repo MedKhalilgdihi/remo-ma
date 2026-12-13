@@ -3,17 +3,22 @@
 /**
  * MobileBottomNav — persistent bottom navigation for mobile.
  *
- * 4 thumb-friendly tabs: Home, Categories, Cart, Account.
+ * 4 thumb-friendly tabs: Home, Categories (opens the Header drawer with the
+ * category list), Cart, Order tracking. There is no customer account on the
+ * site (orders are guest, cash on delivery), so no "Compte" tab: it used to
+ * open api.remo.ma/my-account, which only redirected to the home page.
  * Cart count driven by useCartStore (live, no prop drilling).
  * Active tab: top-edge pip indicator.
  * iOS safe area aware.
  */
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Grid2x2, ShoppingBag, User } from 'lucide-react';
+import { Home, Grid2x2, ShoppingBag, PackageSearch } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
+import { OPEN_MENU_EVENT } from '@/components/layout/menu-events';
+import { useHasMounted } from '@/hooks/useHasMounted';
 
 interface NavItem {
   href:     (locale: string) => string;
@@ -21,7 +26,8 @@ interface NavItem {
   fr:       string;
   ar:       string;
   match:    (path: string) => boolean;
-  external?: boolean;
+  /** Opens the category drawer instead of navigating */
+  opensMenu?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -33,11 +39,12 @@ const NAV_ITEMS: NavItem[] = [
     match: path => /^\/(fr|ar)?\/?$/.test(path),
   },
   {
-    href:  locale => `/${locale}/deals`,
+    href:  locale => `/${locale}/plan-du-site`,
     Icon:  Grid2x2,
     fr:    'Catégories',
     ar:    'الأقسام',
-    match: path => path.includes('/deals') || path.includes('/category'),
+    match: path => path.includes('/category'),
+    opensMenu: true,
   },
   {
     href:  locale => `/${locale}/cart`,
@@ -47,12 +54,11 @@ const NAV_ITEMS: NavItem[] = [
     match: path => path.includes('/cart'),
   },
   {
-    href:  () => 'https://api.remo.ma/my-account/',
-    Icon:  User,
-    fr:    'Compte',
-    ar:    'حسابي',
-    match: path => path.includes('/account'),
-    external: true,
+    href:  locale => `/${locale}/track-order`,
+    Icon:  PackageSearch,
+    fr:    'Suivi',
+    ar:    'تتبع الطلب',
+    match: path => path.includes('/track-order'),
   },
 ];
 
@@ -60,7 +66,13 @@ export default function MobileBottomNav() {
   const locale    = useLocale();
   const pathname  = usePathname();
   const isRTL     = locale === 'ar';
-  const cartCount = useCartStore((s) => s.itemCount);
+  const storedCount = useCartStore((s) => s.itemCount);
+  const mounted     = useHasMounted();
+  const cartCount   = mounted ? storedCount : 0;
+
+  // Checkout is a focused flow with its own sticky "Commander" button,
+  // which this bar used to cover on phones.
+  if (pathname.includes('/checkout')) return null;
 
   return (
     <nav
@@ -74,8 +86,9 @@ export default function MobileBottomNav() {
         'shadow-[0_-1px_20px_rgba(0,0,0,0.07)]',
       )}
     >
-      <ul className={cn('flex items-stretch', isRTL && 'flex-row-reverse')}>
-        {NAV_ITEMS.map(({ href, Icon, fr, ar, match, external }) => {
+      {/* Direction comes from dir="rtl": no flex-row-reverse (it un-mirrored Arabic) */}
+      <ul className="flex items-stretch">
+        {NAV_ITEMS.map(({ href, Icon, fr, ar, match, opensMenu }) => {
           const isActive = match(pathname);
           const label    = isRTL ? ar : fr;
           const isCart   = fr === 'Panier';
@@ -94,28 +107,31 @@ export default function MobileBottomNav() {
                 aria-hidden="true"
               />
 
-              {external ? (
-                <a
-                  href={href(locale)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+              {opensMenu ? (
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event(OPEN_MENU_EVENT))}
                   aria-label={label}
+                  aria-haspopup="dialog"
                   className={cn(
                     'flex flex-col items-center justify-center gap-[5px]',
                     'h-[58px] w-full pt-1',
                     'touch-manipulation',
                     'transition-colors duration-150',
-                    'text-[var(--color-text-subtle)]',
+                    isActive ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-subtle)]',
                     'active:scale-90',
                   )}
                 >
                   <span className="relative flex-none">
-                    <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
+                    <Icon size={21} strokeWidth={isActive ? 2.1 : 1.6} aria-hidden="true" />
                   </span>
-                  <span className="text-[9.5px] font-medium leading-none text-[var(--color-text-subtle)]">
+                  <span className={cn(
+                    'text-[9.5px] font-medium leading-none',
+                    isActive ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-subtle)]',
+                  )}>
                     {label}
                   </span>
-                </a>
+                </button>
               ) : (
               <Link
                 href={href(locale)}

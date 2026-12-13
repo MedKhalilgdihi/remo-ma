@@ -16,7 +16,7 @@ import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
 import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
-import { SHIPPING_FEE_MIN, SHIPPING_FEE_MAX } from '@/lib/geo/facts';
+import { SHIPPING_FEE_MIN, SHIPPING_FEE_MAX, FREE_SHIPPING_THRESHOLD } from '@/lib/geo/facts';
 import type { Category } from '@/types';
 
 interface WideBannerProps {
@@ -121,8 +121,8 @@ function ServicesBanner({ locale }: { locale: string }) {
       Icon:  Truck,
       title: isAr ? 'التوصيل إلى مدينتك' : 'Livraison dans votre ville',
       text:  isAr
-        ? `الآجال والرسوم حسب المدينة، من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً.`
-        : `Délais et frais selon la ville, de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH.`,
+        ? `الآجال والرسوم حسب المدينة، من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً، ومجاني من ${FREE_SHIPPING_THRESHOLD} درهم.`
+        : `Délais et frais selon la ville, de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} DH, offerts dès ${FREE_SHIPPING_THRESHOLD} DH.`,
       cta:   isAr ? 'رسوم التوصيل' : 'Voir les frais',
       href:  `/${locale}/livraison`,
     },

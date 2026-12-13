@@ -5,6 +5,7 @@ import { locales, localeConfig, type Locale } from '@/i18n/config';
 import { Header, Footer, MobileBottomNav, TrustBar } from '@/components/layout';
 import FloatingCartButton from '@/components/layout/FloatingCartButton';
 import CompareBar          from '@/components/product/CompareBar';
+import WhatsAppFloat       from '@/components/trust/WhatsAppFloat';
 import Analytics           from '@/components/analytics/Analytics';
 import SiteSchemas from '@/components/seo/SiteSchemas';
 import ToastContainer from '@/components/ui/ToastContainer';
@@ -88,6 +89,8 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <Footer locale={locale} brandCategories={brandCategories} />
         <MobileBottomNav />
         <FloatingCartButton />
+        {/* Hidden until NEXT_PUBLIC_WHATSAPP_NUMBER is set */}
+        <WhatsAppFloat />
         <CompareBar />
         <ToastContainer />
         <WebVitalsReporter />
