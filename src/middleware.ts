@@ -23,6 +23,10 @@ const intlMiddleware = createMiddleware({
   defaultLocale,
   localePrefix: 'always',
   localeDetection: false,
+  // next-intl v4 sets a NEXT_LOCALE cookie by default. With localeDetection
+  // off nothing ever reads it, and a Set-Cookie header on every page stops
+  // CDN/browser caching — keep the v3 behaviour: no cookie.
+  localeCookie: false,
 });
 
 // ── Security headers (edge — applied before RSC render) ───────────────────────

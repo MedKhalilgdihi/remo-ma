@@ -15,7 +15,7 @@
     "framer-motion": "^11.3.0",
     "lucide-react": "^0.400.0",
     "next": "^15.5.29",
-    "next-intl": "^3.17.0",
+    "next-intl": "^4.17.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "server-only": "^0.0.1",
@@ -35,6 +35,8 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "flatted": "^3.6.1",
+    "postcss": "^8.5.35"
   }
 }

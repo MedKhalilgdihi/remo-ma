@@ -1,4 +1,4 @@
-// next-intl v3.22+ request configuration.
+// next-intl v4 request configuration.
 // `requestLocale` is a Promise — must be awaited.
 // The resolved value must be returned in the config object alongside messages.
 // See: https://next-intl.dev/docs/getting-started/app-router/with-i18n-routing
@@ -17,7 +17,7 @@ export default getRequestConfig(async ({ requestLocale }) => {
   }
 
   return {
-    locale,  // required in next-intl v3.22+
+    locale,  // required since next-intl v3.22 (and in v4)
     messages: (await import(`../../messages/${locale}.json`)).default,
   };
 });
