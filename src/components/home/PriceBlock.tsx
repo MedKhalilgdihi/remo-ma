@@ -11,6 +11,7 @@ import { ArrowRight, BadgePercent } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
 import ProductCard from '@/components/product/ProductCard';
+import { toCardProduct } from '@/lib/product/card';
 import type { Product } from '@/types';
 
 interface PriceBlockProps {
@@ -53,7 +54,7 @@ export default function PriceBlock({ locale, title, sub, products, href }: Price
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
           {items.map(product => (
             <li key={product.id}>
-              <ProductCard product={product} />
+              <ProductCard product={toCardProduct(product)} />
             </li>
           ))}
         </ul>

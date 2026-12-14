@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
 import { DS } from '@/lib/ds';
 import ProductRail from './ProductRail';
+import { toCardProducts } from '@/lib/product/card';
 import type { Product } from '@/types';
 
 interface ProductSectionProps {
@@ -87,7 +88,7 @@ export default function ProductSection({
 
       {/* Product rail */}
       <ProductRail
-        products={products}
+        products={toCardProducts(products)}
         showRank={showRank}
         alwaysShowDiscount={alwaysShowDiscount}
         trendingIds={trendingIds}

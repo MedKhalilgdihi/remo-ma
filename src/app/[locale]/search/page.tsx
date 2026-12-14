@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Search }      from 'lucide-react';
 import { searchProducts } from '@/lib/woocommerce.server';
 import ProductGrid, { GridSkeleton } from '@/components/category/ProductGrid';
+import { toCardProducts } from '@/lib/product/card';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -147,7 +148,7 @@ export default async function SearchPage({ params, searchParams }: PageProps) {
         ) : (
           <Suspense fallback={<GridSkeleton />}>
             <ProductGrid
-              products={products}
+              products={toCardProducts(products)}
               isRTL={isAr}
               locale={locale}
               total={products.length}

@@ -12,6 +12,7 @@ import ProductCard from '@/components/product/ProductCard';
 import { SectionShell } from '@/components/ui/commerce';
 import { cn } from '@/lib/utils';
 import HomeSectionHeading from './HomeSectionHeading';
+import { toCardProduct } from '@/lib/product/card';
 import type { Product } from '@/types';
 
 interface ProductGridSectionProps {
@@ -72,7 +73,7 @@ export default function ProductGridSection({
       <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
         {items.map((product, i) => (
           <li key={product.id} className={rowFitClass(i, items.length)}>
-            <ProductCard product={product} alwaysShowDiscount={alwaysShowDiscount} />
+            <ProductCard product={toCardProduct(product)} alwaysShowDiscount={alwaysShowDiscount} />
           </li>
         ))}
       </ul>

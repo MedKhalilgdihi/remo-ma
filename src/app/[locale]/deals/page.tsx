@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { getLocale }   from 'next-intl/server';
 import { getProducts } from '@/lib/woocommerce.server';
 import DealsClient     from './DealsClient';
+import { toCardProducts } from '@/lib/product/card';
 
 export const revalidate = 300; // refresh every 5 min
 
@@ -25,7 +26,7 @@ export default async function DealsPage() {
 
   return (
     <Suspense>
-      <DealsClient products={products} />
+      <DealsClient products={toCardProducts(products)} />
     </Suspense>
   );
 }

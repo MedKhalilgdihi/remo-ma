@@ -20,7 +20,7 @@
  */
 
 import Image from 'next/image';
-import { buildProductGalleryAlt } from '@/lib/iseo';
+import { buildProductGalleryAlt } from '@/lib/iseo/alt-text';
 import Link  from 'next/link';
 import dynamic from 'next/dynamic';
 import { Plus, Check, Heart, Truck, Eye } from 'lucide-react';

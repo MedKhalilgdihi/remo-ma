@@ -3,13 +3,15 @@ import type { Metadata } from 'next';
 import { ShoppingBag, Zap, Tag } from 'lucide-react';
 import { getCampaign, getAllCampaigns } from '@/lib/smo/campaigns';
 import { getProducts } from '@/lib/woocommerce.server';
-import { SectionHeader, ProductRail } from '@/components/home';
+import SectionHeader from '@/components/home/SectionHeader';
+import ProductRail from '@/components/home/ProductRail';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import JsonLd from '@/components/seo/JsonLd';
 import { buildHashtags } from '@/lib/smo';
 import { SITE_URL } from '@/lib/seo/schemas';
 import { RETURN_WINDOW_DAYS, withinDaysAr } from '@/lib/geo/facts';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
+import { toCardProducts } from '@/lib/product/card';
 
 // Rendered on each request — see product/[slug]/page.tsx: the locale comes
 // from request headers (next-intl), so on-demand static generation fails.
@@ -233,7 +235,7 @@ export default async function CollectionPage({
                   ? `${products.length} منتجاً — متجدّد باستمرار`
                   : `${products.length} produits — mis à jour régulièrement`}
               />
-              <ProductRail products={products} />
+              <ProductRail products={toCardProducts(products)} />
             </>
           ) : (
             /* Empty state */

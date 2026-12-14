@@ -9,17 +9,25 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Search, ShoppingBag, Menu, X, ArrowRight, PackageSearch } from 'lucide-react';
 import { cn } from '@/lib/utils';
-// SearchCombobox is 609 lines — lazy loaded after interaction to reduce initial JS
+import dynamic from 'next/dynamic';
+
+/** Grey bar shown while the desktop search box loads (same height: no layout shift). */
+function SearchBoxPlaceholder() {
+  return <div className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] animate-pulse" aria-hidden="true" />;
+}
+
+// SearchCombobox is 600+ lines — its own chunk, loaded only where it is shown:
+// the desktop header bar (md and up) and the mobile drawer once opened.
 const SearchCombobox = dynamic(
   () => import('@/components/search/SearchCombobox'),
-  { ssr: false, loading: () => <div className="h-9 w-full rounded-[var(--radius-md)] bg-[var(--color-surface-muted)] animate-pulse" aria-hidden="true" /> }
+  { ssr: false, loading: SearchBoxPlaceholder }
 );
-import dynamic from 'next/dynamic';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import type { Category } from '@/types';
 import type { QuickCategory } from '@/lib/search/config';
 import { OPEN_MENU_EVENT } from '@/components/layout/menu-events';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), { ssr: false });
 
@@ -57,6 +65,10 @@ export default function Header({ cartCount = 0, locale, navCategories, searchCat
   const [menuOpen,   setMenuOpen]   = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled,   setScrolled]   = useState(false);
+  // The header search box is CSS-hidden below md (phones use the search
+  // icon → SearchOverlay). Mounting it there anyway downloaded and ran the
+  // combobox on every phone page load for nothing.
+  const isDesktop = useMediaQuery('(min-width: 768px)');
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 4);
@@ -105,7 +117,9 @@ export default function Header({ cartCount = 0, locale, navCategories, searchCat
 
             <div className="hidden md:flex flex-1 justify-center px-6 min-w-0">
               <div className="w-full max-w-[560px]">
-                <SearchCombobox locale={locale} categories={searchCategories} />
+                {isDesktop
+                  ? <SearchCombobox locale={locale} categories={searchCategories} />
+                  : <SearchBoxPlaceholder />}
               </div>
             </div>
 

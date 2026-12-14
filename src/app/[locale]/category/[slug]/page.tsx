@@ -23,6 +23,7 @@ import { getSiblingCategories } from '@/lib/linking';
 import type { WCProductsQuery } from '@/types/woocommerce';
 import type { Category }        from '@/types';
 import CategoryFiltersClient from '@/components/category/CategoryFiltersClient';
+import { toCardProducts } from '@/lib/product/card';
 import { parseFilterParams, sortToWC } from '@/lib/filters';
 import Breadcrumb   from '@/components/ui/Breadcrumb';
 import JsonLd from '@/components/seo/JsonLd';
@@ -509,7 +510,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
 
       {/* 4. FACETED FILTER BAR + DRAWER + PRODUCT GRID */}
       <CategoryFiltersClient
-        products={products}
+        products={toCardProducts(products)}
         knownTotal={knownTotal}
         isRTL={isAr}
         locale={locale}

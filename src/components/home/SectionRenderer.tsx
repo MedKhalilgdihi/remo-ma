@@ -1,24 +1,26 @@
 /**
  * SectionRenderer -- Renders any HomepageSection from config.
  */
-import {
-  HeroSection,
-  TrustPillars,
-  FlashDeals,
-  ProductSection,
-  PromoBanners,
-  EcosystemBanner,
-  DarkInterstitial,
-  CuratedCollection,
-  CommerceUniverses,
-  SplitStoryModule,
-  RankedProductGrid,
-  SpotlightSection,
-  BrandStatement,
-  EditorialBreak,
-  CollectionStory,
-  FAQSection,
-} from '@/components/home';
+// One import per file — NOT the '@/components/home' barrel: importing the
+// barrel put every client component it re-exports (CategorySpotlight with
+// framer-motion, FeaturedGrid, TabbedProductSection, SocialProofSection,
+// ReviewsSection…) in the home page's JavaScript, rendered or not.
+import HeroSection       from './HeroSection';
+import TrustPillars      from './TrustPillars';
+import FlashDeals        from './FlashDeals';
+import ProductSection    from './ProductSection';
+import PromoBanners      from './PromoBanners';
+import EcosystemBanner   from './EcosystemBanner';
+import DarkInterstitial  from './DarkInterstitial';
+import CuratedCollection from './CuratedCollection';
+import CommerceUniverses from './CommerceUniverses';
+import SplitStoryModule  from './SplitStoryModule';
+import RankedProductGrid from './RankedProductGrid';
+import SpotlightSection  from './SpotlightSection';
+import BrandStatement    from './BrandStatement';
+import EditorialBreak    from './EditorialBreak';
+import CollectionStory   from './CollectionStory';
+import FAQSection        from './FAQSection';
 import SubcategoriesStrip        from '@/components/home/SubcategoriesStrip';
 import SubcategoryColorCards      from '@/components/home/SubcategoryColorCards';
 import type { HomepageSection } from '@/config/homepage.config';

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { locales, localeConfig, type Locale } from '@/i18n/config';
 import { Header, Footer, MobileBottomNav, TrustBar } from '@/components/layout';
 import FloatingCartButton from '@/components/layout/FloatingCartButton';
-import CompareBar          from '@/components/product/CompareBar';
+import CompareBar          from '@/components/product/CompareBarLoader';
 import WhatsAppFloat       from '@/components/trust/WhatsAppFloat';
 import Analytics           from '@/components/analytics/Analytics';
 import SiteSchemas from '@/components/seo/SiteSchemas';

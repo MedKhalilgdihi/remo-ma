@@ -1,13 +1,26 @@
 /**
  * Analytics — Google Tag Manager, Google Analytics 4 and Meta Pixel (Facebook)
  *
- * Server Component: injects <script> tags via next/script (afterInteractive,
- * so the tags never delay the first render). Rendered by [locale]/layout.tsx.
+ * Server Component: renders ONE small inline script (next/script,
+ * afterInteractive). Rendered by [locale]/layout.tsx.
  *
  * Google Tag Manager (owner's container, 12/12/2026) is the default. Google
  * Analytics is configured INSIDE the container (Google tag with the G- ID),
  * so it is not loaded a second time here. The container ID is public (it is
  * visible in every page's HTML), hence the default below.
+ *
+ * Deferred loading (14/12/2026). gtm.js and fbevents.js are big third-party
+ * scripts: started right after hydration they ran on the phone's main thread
+ * while the page was becoming usable (Lighthouse mobile: Total Blocking Time
+ * 1 030 ms). Now:
+ *   1. dataLayer + gtag() and the fbq() stub are defined at once, so every
+ *      event (page view, add_to_cart, web vitals…) is queued from the start;
+ *   2. the tag scripts are downloaded at the visitor's first interaction
+ *      (tap, scroll, key, mouse) or LOAD_DELAY_MS after the page has loaded,
+ *      whichever comes first — then they replay the queue, nothing is lost
+ *      for a visitor who stays a few seconds.
+ * Only a visit that leaves within a few seconds without touching the page
+ * is no longer counted. LOAD_DELAY_MS = 0 loads them as soon as the page has loaded.
  *
  * Optional variables:
  *   NEXT_PUBLIC_GTM_ID         — overrides the container ID; "" turns GTM off
@@ -25,78 +38,62 @@ const GTM_ID       = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-WD8PV5XJ';
 const GA_ID        = GTM_ID ? undefined : process.env.NEXT_PUBLIC_GA_ID;
 const META_PIXEL   = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
+/** Fallback delay after the window "load" event when nobody interacts. */
+const LOAD_DELAY_MS = 5000;
+
+function loaderScript(): string {
+  const scripts: string[] = [];
+  if (GTM_ID) scripts.push(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`);
+  if (GA_ID)  scripts.push(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`);
+  if (META_PIXEL) scripts.push('https://connect.facebook.net/en_US/fbevents.js');
+
+  const gaConfig = GA_ID
+    ? `w.gtag('config',${JSON.stringify(GA_ID)},{page_path:w.location.pathname,anonymize_ip:true,cookie_flags:'SameSite=None;Secure'});`
+    : '';
+
+  const pixelQueue = META_PIXEL
+    ? `if(!w.fbq){var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!w._fbq)w._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];}` +
+      `w.fbq('init',${JSON.stringify(META_PIXEL)});w.fbq('track','PageView');`
+    : '';
+
+  return `(function(w,d){
+w.dataLayer=w.dataLayer||[];
+w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};
+w.gtag('js',new Date());
+${gaConfig}${pixelQueue}
+var urls=${JSON.stringify(scripts)},done=false,ev=['pointerdown','keydown','touchstart','scroll','mousemove'],opt={passive:true};
+function load(){
+if(done)return;done=true;
+ev.forEach(function(e){w.removeEventListener(e,load,opt);});
+urls.forEach(function(u){var s=d.createElement('script');s.async=true;s.src=u;d.head.appendChild(s);});
+}
+ev.forEach(function(e){w.addEventListener(e,load,opt);});
+function later(){setTimeout(load,${LOAD_DELAY_MS});}
+if(d.readyState==='complete')later();else w.addEventListener('load',later,{once:true});
+})(window,document);`;
+}
+
 export default function Analytics() {
+  if (!GTM_ID && !GA_ID && !META_PIXEL) return null;
+
   return (
     <>
-      {/* ── Google Tag Manager — installation code given by GTM (Dec 2026):
-             dataLayer + gtag('js') first, then the container script ── */}
-      {GTM_ID && (
-        <>
-          <Script id="gtm-init" strategy="afterInteractive">
-            {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-            `}
-          </Script>
-          <Script
-            id="gtm"
-            src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}
-            strategy="afterInteractive"
-          />
-        </>
-      )}
+      <Script id="analytics-loader" strategy="afterInteractive">
+        {loaderScript()}
+      </Script>
 
-      {/* ── Google Analytics 4 (direct, only without GTM) ── */}
-      {GA_ID && (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
-            strategy="afterInteractive"
-          />
-          <Script id="ga4-init" strategy="afterInteractive">
-            {`
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${GA_ID}', {
-                page_path: window.location.pathname,
-                anonymize_ip: true,
-                cookie_flags: 'SameSite=None;Secure'
-              });
-            `}
-          </Script>
-        </>
-      )}
-
-      {/* ── Meta Pixel (Facebook) ── */}
+      {/* Meta Pixel without JavaScript */}
       {META_PIXEL && (
-        <>
-          <Script id="meta-pixel-init" strategy="afterInteractive">
-            {`
-              !function(f,b,e,v,n,t,s)
-              {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-              n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-              if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-              n.queue=[];t=b.createElement(e);t.async=!0;
-              t.src=v;s=b.getElementsByTagName(e)[0];
-              s.parentNode.insertBefore(t,s)}(window, document,'script',
-              'https://connect.facebook.net/en_US/fbevents.js');
-              fbq('init', '${META_PIXEL}');
-              fbq('track', 'PageView');
-            `}
-          </Script>
-          <noscript>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              height="1"
-              width="1"
-              style={{ display: 'none' }}
-              src={`https://www.facebook.com/tr?id=${META_PIXEL}&ev=PageView&noscript=1`}
-              alt=""
-            />
-          </noscript>
-        </>
+        <noscript>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            height="1"
+            width="1"
+            style={{ display: 'none' }}
+            src={`https://www.facebook.com/tr?id=${META_PIXEL}&ev=PageView&noscript=1`}
+            alt=""
+          />
+        </noscript>
       )}
     </>
   );
