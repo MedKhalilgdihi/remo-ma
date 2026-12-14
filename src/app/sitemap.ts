@@ -112,6 +112,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.push(...localized('/comparer',  { lastModified: latestDate(comparisons.map(c => c.updatedAt)), changeFrequency: 'weekly', priority: 0.85 }));
   }
   entries.push(...localized('/a-propos',    { changeFrequency: 'monthly', priority: 0.7 }));
+  entries.push(...localized('/contact',     { changeFrequency: 'monthly', priority: 0.6 }));
   entries.push(...localized('/livraison',   { changeFrequency: 'monthly', priority: 0.75 }));
   entries.push(...localized('/track-order', { changeFrequency: 'yearly',  priority: 0.3 }));
   entries.push(...localized('/confidentialite', { changeFrequency: 'yearly', priority: 0.2 }));

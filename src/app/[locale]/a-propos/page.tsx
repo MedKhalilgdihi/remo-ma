@@ -20,13 +20,12 @@ import {
   FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_MAX,
   RETURN_WINDOW_DAYS,
-  STORE_IDENTITY,
   daysFr,
   daysAr,
   withinDaysAr,
-  getPublicWhatsAppNumber,
 } from '@/lib/geo/facts';
 import { PaymentReassurance, CODExplainer, WarrantyCard } from '@/components/trust';
+import ContactChannels from '@/components/trust/ContactChannels';
 import JsonLd from '@/components/seo/JsonLd';
 import {
   buildAboutPageSchema,
@@ -166,36 +165,6 @@ export default async function AboutPage({
     },
   ];
 
-  const whatsapp = getPublicWhatsAppNumber();
-  const CONTACTS = [
-    ...(whatsapp
-      ? [{
-          icon:    '💬',
-          titleFr: 'WhatsApp',
-          titleAr: 'واتساب',
-          valueFr: `+${whatsapp}`,
-          valueAr: `+${whatsapp}`,
-          link:    `https://wa.me/${whatsapp}`,
-        }]
-      : []),
-    {
-      icon:    '📧',
-      titleFr: 'Email',
-      titleAr: 'البريد الإلكتروني',
-      valueFr: STORE_IDENTITY.email,
-      valueAr: STORE_IDENTITY.email,
-      link:    `mailto:${STORE_IDENTITY.email}`,
-    },
-    {
-      icon:    '📍',
-      titleFr: 'Ville',
-      titleAr: 'المدينة',
-      valueFr: 'Rabat, Maroc',
-      valueAr: 'الرباط، المغرب',
-      link:    null,
-    },
-  ];
-
   return (
     <>
       <JsonLd id="schema-about" schema={aboutSchema} />
@@ -307,41 +276,21 @@ export default async function AboutPage({
             </div>
           </section>
 
-          {/* ── Contact ── target of the footer link "Nous contacter" (#contact) */}
+          {/* ── Contact ── kept for old links to /a-propos#contact; the full
+              contact page is /contact (footer link "Nous contacter") */}
           <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-24">
             <h2 id="contact-heading" className="text-[24px] font-bold text-[var(--color-text-primary)] mb-4">
               {isAr ? 'تواصل معنا' : 'Nous contacter'}
             </h2>
-            <div className="grid sm:grid-cols-3 gap-4">
-              {CONTACTS.map(c => (
-                <div
-                  key={c.titleFr}
-                  className="flex items-start gap-3 p-4 rounded-[var(--radius-lg)] bg-[var(--color-surface-card)] border border-[var(--color-surface-border)]"
-                >
-                  <span className="text-[22px]" aria-hidden="true">{c.icon}</span>
-                  <div>
-                    <p className="text-[12px] font-bold text-[var(--color-text-subtle)] mb-0.5">
-                      {isAr ? c.titleAr : c.titleFr}
-                    </p>
-                    {c.link ? (
-                      <a
-                        href={c.link}
-                        dir="ltr"
-                        className="text-[13px] font-semibold text-[var(--color-primary)] hover:underline"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {isAr ? c.valueAr : c.valueFr}
-                      </a>
-                    ) : (
-                      <p className="text-[13px] font-semibold text-[var(--color-text-primary)]">
-                        {isAr ? c.valueAr : c.valueFr}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <ContactChannels locale={locale} />
+            <p className="mt-4 text-[14px] text-[var(--color-text-secondary)]">
+              <Link href={`/${locale}/contact`} className="font-semibold text-[var(--color-primary)] hover:underline">
+                {isAr ? 'صفحة الاتصال' : 'Page Contact'}
+              </Link>
+              {isAr
+                ? ': ماذا تكتب في رسالتك، وتتبع الطلب، والإرجاع.'
+                : ' : que mettre dans votre message, suivi de commande et retours.'}
+            </p>
           </section>
 
         </div>

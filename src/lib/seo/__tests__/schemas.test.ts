@@ -10,7 +10,10 @@ import {
   buildOrganizationSchema,
   buildLocalBusinessSchema,
   buildWebSiteSchema,
+  buildProductOffersGraph,
+  PRODUCT_OFFERS_LIST_MAX,
 } from '../schemas';
+import type { Product } from '@/types';
 
 describe('buildProductSchema', () => {
   const baseInput = {
@@ -130,6 +133,58 @@ describe('Organization schema', () => {
     expect(knowsAbout).toContain('Smartphones');
     expect(knowsAbout).not.toContain('Mode');
     expect(knowsAbout).not.toContain('Sport');
+  });
+});
+
+describe('Organization @type', () => {
+  it('names Organization itself (readers that skip subtypes) and keeps OnlineStore', () => {
+    const type = buildOrganizationSchema('fr')['@type'];
+    expect(type).toEqual(['Organization', 'OnlineStore']);
+  });
+
+  it('points contactPoint to the contact page', () => {
+    const cp = (buildOrganizationSchema('ar')['contactPoint'] as Record<string, unknown>[])[0];
+    expect(cp['url']).toBe('https://remo.ma/ar/contact');
+  });
+});
+
+describe('buildProductOffersGraph (homepage prices)', () => {
+  const make = (slug: string, price: number, status: Product['status'] = 'active'): Product => ({
+    id: slug, slug, name: { fr: `Coque ${slug}`, ar: `غطاء ${slug}` }, description: { fr: '', ar: '' },
+    price, currency: 'MAD', images: [{ id: 'i', url: `https://api.remo.ma/${slug}.webp`, position: 0 }],
+    categoryId: 'c', sku: slug, stock: 1, status, createdAt: '', updatedAt: '',
+  } as Product);
+
+  it('returns null when no product has a price', () => {
+    expect(buildProductOffersGraph([make('a', 0)], 'fr')).toBeNull();
+    expect(buildProductOffersGraph([], 'fr')).toBeNull();
+  });
+
+  it('makes one top-level Product per product, each with an Offer in MAD', () => {
+    const graph = buildProductOffersGraph([make('a', 45), make('b', 149.5, 'out_of_stock')], 'fr')!;
+    expect(graph.products).toHaveLength(2);
+    const [a, b] = graph.products as Record<string, Record<string, unknown>>[];
+    expect(a['@type']).toBe('Product');
+    expect(a['@id']).toBe('https://remo.ma/fr/product/a#product');
+    expect(a['offers']).toMatchObject({ '@type': 'Offer', price: '45.00', priceCurrency: 'MAD', availability: 'https://schema.org/InStock' });
+    expect(b['offers']).toMatchObject({ price: '149.50', availability: 'https://schema.org/OutOfStock' });
+  });
+
+  it('keeps the page order in an ItemList that references the Products by @id', () => {
+    const graph = buildProductOffersGraph([make('a', 45), make('b', 99)], 'ar')!;
+    const items = graph.list['itemListElement'] as Record<string, unknown>[];
+    expect(graph.list['@type']).toBe('ItemList');
+    expect(items.map(i => i['item'])).toEqual([
+      { '@id': 'https://remo.ma/ar/product/a#product' },
+      { '@id': 'https://remo.ma/ar/product/b#product' },
+    ]);
+  });
+
+  it('drops duplicates and caps the list', () => {
+    const many = Array.from({ length: PRODUCT_OFFERS_LIST_MAX + 5 }, (_, i) => make(`p${i}`, 10 + i));
+    const graph = buildProductOffersGraph([make('p0', 10), ...many], 'fr')!;
+    expect(graph.products).toHaveLength(PRODUCT_OFFERS_LIST_MAX);
+    expect(new Set(graph.products.map(p => p['@id'])).size).toBe(PRODUCT_OFFERS_LIST_MAX);
   });
 });
 

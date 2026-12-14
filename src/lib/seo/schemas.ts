@@ -66,14 +66,17 @@ export function socialProfiles(): string[] {
 // ── Organization ─────────────────────────────────────────────────────────────
 // One canonical entity for the business. OnlineStore is the most specific
 // schema.org type (OnlineStore → OnlineBusiness → Organization) and is the
-// type Google recommends for online-only merchants.
+// type Google recommends for online-only merchants. Organization is listed
+// first as well: readers that do not resolve schema.org subtypes (Hostinger
+// "Visibilité de l'IA" scan of Dec 14, 2026: "No Organization or
+// LocalBusiness node") match the @type string itself.
 
 export function buildOrganizationSchema(locale: string) {
   const isAr = locale === 'ar';
   const whatsapp = getPublicWhatsAppNumber();
   return {
     '@context': 'https://schema.org',
-    '@type': 'OnlineStore',
+    '@type': ['Organization', 'OnlineStore'],
     '@id': `${SITE_URL}/#organization`,
     name: isAr ? SITE_NAME_AR : SITE_NAME_FR,
     alternateName: isAr ? SITE_NAME_FR : SITE_NAME_AR,
@@ -103,8 +106,8 @@ export function buildOrganizationSchema(locale: string) {
         email: SITE_EMAIL,
         // Only published when NEXT_PUBLIC_WHATSAPP_NUMBER holds a real number
         ...(whatsapp ? { telephone: `+${whatsapp}` } : {}),
-        // Contact section of the About page (footer link "Nous contacter")
-        url: `${SITE_URL}/${isAr ? 'ar' : 'fr'}/a-propos#contact`,
+        // Contact page (footer link "Nous contacter")
+        url: `${SITE_URL}/${isAr ? 'ar' : 'fr'}/contact`,
       },
     ],
     // City from the owner's WordPress FAQ ("basée à Rabat"); no street
@@ -378,12 +381,22 @@ export function buildItemListSchema(
 // ── Product offers list (homepage) ───────────────────────────────────────────
 // The products shown on a page, each with its price in MAD, so agents and
 // AI checkers read prices from the HTML without running JavaScript. Each
-// Product reuses the @id of its product page (one entity per product); the
+// Product is a top-level node of the homepage @graph (readers such as the
+// Hostinger scan only look at top-level nodes, not inside ItemList) and
+// reuses the @id of its product page (one entity per product). The ItemList
+// keeps the order shown on the page and points to the Products by @id. The
 // return policy comes from the seller (Organization.hasMerchantReturnPolicy).
 
 export const PRODUCT_OFFERS_LIST_MAX = 12;
 
-export function buildProductOffersListSchema(products: Product[], locale: string) {
+export interface ProductOffersGraph {
+  /** ItemList (homepage order) whose items reference the Product nodes */
+  list: Record<string, unknown>;
+  /** One Product node per product, each with an Offer (price, MAD, stock) */
+  products: Record<string, unknown>[];
+}
+
+export function buildProductOffersGraph(products: Product[], locale: string): ProductOffersGraph | null {
   const isAr = locale === 'ar';
   const seen = new Set<string>();
   const items = products
@@ -396,37 +409,41 @@ export function buildProductOffersListSchema(products: Product[], locale: string
 
   if (items.length === 0) return null;
 
+  const nodes = items.map(p => {
+    const url = `${SITE_URL}/${locale}/product/${p.slug}`;
+    const image = p.images[0]?.url;
+    return {
+      '@type': 'Product',
+      '@id': `${url}#product`,
+      name: isAr ? (p.name.ar || p.name.fr) : p.name.fr,
+      url,
+      ...(image ? { image } : {}),
+      offers: {
+        '@type': 'Offer',
+        price: p.price.toFixed(2),
+        priceCurrency: SITE_CURRENCY,
+        availability: p.status === 'out_of_stock'
+          ? 'https://schema.org/OutOfStock'
+          : 'https://schema.org/InStock',
+        url,
+        seller: { '@id': `${SITE_URL}/#organization` },
+      },
+    };
+  });
+
   return {
-    '@context': 'https://schema.org',
-    '@type': 'ItemList',
-    '@id': `${SITE_URL}/${locale}#products`,
-    name: isAr ? 'منتجات الصفحة الرئيسية وأسعارها' : 'Produits de la page d’accueil et leurs prix',
-    numberOfItems: items.length,
-    itemListElement: items.map((p, index) => {
-      const url = `${SITE_URL}/${locale}/product/${p.slug}`;
-      const image = p.images[0]?.url;
-      return {
+    list: {
+      '@type': 'ItemList',
+      '@id': `${SITE_URL}/${locale}#products`,
+      name: isAr ? 'منتجات الصفحة الرئيسية وأسعارها' : 'Produits de la page d’accueil et leurs prix',
+      numberOfItems: nodes.length,
+      itemListElement: nodes.map((node, index) => ({
         '@type': 'ListItem',
         position: index + 1,
-        item: {
-          '@type': 'Product',
-          '@id': `${url}#product`,
-          name: isAr ? (p.name.ar || p.name.fr) : p.name.fr,
-          url,
-          ...(image ? { image } : {}),
-          offers: {
-            '@type': 'Offer',
-            price: p.price.toFixed(2),
-            priceCurrency: SITE_CURRENCY,
-            availability: p.status === 'out_of_stock'
-              ? 'https://schema.org/OutOfStock'
-              : 'https://schema.org/InStock',
-            url,
-            seller: { '@id': `${SITE_URL}/#organization` },
-          },
-        },
-      };
-    }),
+        item: { '@id': node['@id'] },
+      })),
+    },
+    products: nodes,
   };
 }
 

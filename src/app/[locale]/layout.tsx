@@ -83,6 +83,8 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
           __html: `document.documentElement.lang="${locale}";document.documentElement.dir="${dir}";`,
         }}
       />
+      {/* Read-only WebMCP search tool for in-browser AI agents (inline, before hydration) */}
+      <WebMcpTools />
       <Analytics />
       <SiteSchemas locale={locale} />
       <div dir={dir} lang={locale} className="flex flex-col min-h-screen overflow-x-hidden">
@@ -104,8 +106,6 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <CompareBar />
         <ToastContainer />
         <WebVitalsReporter />
-        {/* Read-only WebMCP search tool for in-browser AI agents */}
-        <WebMcpTools locale={locale} />
       </div>
     </NextIntlClientProvider>
   );

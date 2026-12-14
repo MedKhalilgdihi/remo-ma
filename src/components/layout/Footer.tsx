@@ -31,6 +31,8 @@ interface FooterLink {
   href: string;
   fr:   string;
   ar:   string;
+  /** HTML link type (WHATWG): lets agents recognise legal pages in any language */
+  rel?: 'privacy-policy' | 'terms-of-service';
 }
 
 // Category slugs verified against WooCommerce (Dec 2026).
@@ -54,8 +56,8 @@ const HELP_LINKS: FooterLink[] = [
   { href: '#faq',          fr: 'Questions fréquentes',   ar: 'الأسئلة الشائعة' }, // → /fr#faq (homepage FAQ)
   { href: '/compatibilite', fr: 'Compatibilité',         ar: 'التوافق' },
   { href: '/a-propos',     fr: 'À propos de Remo.ma',    ar: 'من نحن' },
-  { href: '/confidentialite', fr: 'Confidentialité',     ar: 'سياسة الخصوصية' },
-  { href: '/conditions-generales', fr: 'Conditions de vente', ar: 'شروط البيع' },
+  { href: '/confidentialite', fr: 'Confidentialité',     ar: 'سياسة الخصوصية', rel: 'privacy-policy' },
+  { href: '/conditions-generales', fr: 'Conditions de vente', ar: 'شروط البيع', rel: 'terms-of-service' },
 ];
 
 function validUrl(value: string | undefined): string | null {
@@ -139,7 +141,7 @@ export default function Footer({ locale, brandCategories = [] }: FooterProps) {
             <ul className="flex flex-col gap-3">
               {HELP_LINKS.map(link => (
                 <li key={link.href}>
-                  <Link href={`/${locale}${link.href}`} className={linkClass}>
+                  <Link href={`/${locale}${link.href}`} rel={link.rel} className={linkClass}>
                     {isAr ? link.ar : link.fr}
                   </Link>
                 </li>
@@ -152,7 +154,7 @@ export default function Footer({ locale, brandCategories = [] }: FooterProps) {
             <p className={headClass}>{isAr ? 'تواصل معنا' : 'Contact'}</p>
             <ul className="flex flex-col gap-3">
               <li>
-                <Link href={`/${locale}/a-propos#contact`} className={linkClass}>
+                <Link href={`/${locale}/contact`} className={linkClass}>
                   {isAr ? 'اتصل بنا' : 'Nous contacter'}
                 </Link>
               </li>

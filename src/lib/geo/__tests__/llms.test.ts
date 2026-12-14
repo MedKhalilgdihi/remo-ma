@@ -54,6 +54,10 @@ describe('llms.txt', () => {
     expect(txt).toContain('https://remo.ma/agents.md');
     expect(txt).toContain('https://remo.ma/.well-known/mcp/server-card.json');
     expect(txt).not.toMatch(/ni MCP|ni WebMCP/);
+    // Contact page (not the old About anchor), in both languages
+    expect(txt).toContain('https://remo.ma/fr/contact');
+    expect(txt).toContain('https://remo.ma/ar/contact');
+    expect(txt).not.toContain('a-propos#contact');
   });
 });
 

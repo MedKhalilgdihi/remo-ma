@@ -2,8 +2,9 @@
  * HomepageSchemas — Server Component
  *
  * Renders a unified @graph JSON-LD block for the homepage.
- * Includes homepage-specific schemas: WebPage + FAQPage + HowTo, and an
- * ItemList of the products shown with their prices (Offer, MAD).
+ * Includes homepage-specific schemas: WebPage + FAQPage + HowTo, and the
+ * products shown with their prices: one top-level Product node each (Offer,
+ * MAD) plus an ItemList that keeps their order on the page.
  * Note: Organization + WebSite + LocalBusiness are in SiteSchemas (layout).
  *
  * Single @graph = best practice for AI/AEO answer engines.
@@ -13,7 +14,7 @@ import JsonLd from './JsonLd';
 import {
   buildWebPageSchema,
   buildFAQSchema,
-  buildProductOffersListSchema,
+  buildProductOffersGraph,
   getHomepageFAQ,
   SITE_URL,
 } from '@/lib/seo/schemas';
@@ -31,14 +32,14 @@ export default function HomepageSchemas({ locale, products = [] }: HomepageSchem
   const faqEntries = getHomepageFAQ(locale);
   const webpage    = buildWebPageSchema(locale);
   const faq        = buildFAQSchema(faqEntries, locale);
-  const offers     = buildProductOffersListSchema(products, locale);
+  const offers     = buildProductOffersGraph(products, locale);
 
   const graph = {
     '@context': 'https://schema.org',
     '@graph': [
       webpage,
       faq,
-      ...(offers ? [offers] : []),
+      ...(offers ? [offers.list, ...offers.products] : []),
       // HowTo — answers "comment commander / كيف أطلب" for AI engines
       {
         '@type': 'HowTo',
