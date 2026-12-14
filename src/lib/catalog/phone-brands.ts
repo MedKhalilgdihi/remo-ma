@@ -132,6 +132,26 @@ export function categoryDisplayName(slug: string, locale: string): string | null
   return null;
 }
 
+/**
+ * Short name for chips and compact lists: "Coques Samsung", "أغطية شاومي".
+ * Like categoryDisplayName, "pochette-x" reads "Coques X" because those
+ * categories hold mostly coques — except brands split in two categories
+ * (iPhone, Samsung), whose "pochette-x" reads "Pochettes X".
+ * Other categories keep their name ("Coques Tablette", "Gaming"…).
+ */
+export function shortCategoryName(cat: Category, locale: string): string {
+  const isAr  = locale === 'ar';
+  const s     = cat.slug.toLowerCase();
+  const brand = PHONE_BRANDS.find(b => s.includes(b.key));
+  const isPochette = s.startsWith('pochette') || s.startsWith('etui');
+  const isCase     = isPochette || s.startsWith('coque');
+  if (!brand || !isCase || s.includes('tablette')) return isAr ? cat.name.ar : cat.name.fr;
+
+  const pochette = isPochette && SPLIT_BRANDS.has(brand.key);
+  if (isAr) return `${pochette ? 'حافظات' : 'أغطية'} ${brand.ar}`;
+  return `${pochette ? 'Pochettes' : 'Coques'} ${brand.fr}`;
+}
+
 /** Categories that actually hold products, biggest first. */
 export function withProducts(categories: readonly Category[]): Category[] {
   return categories

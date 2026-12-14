@@ -33,7 +33,9 @@ import {
   type SearchProduct,
   type SearchCategory,
 } from '@/lib/search/useSearchState';
-import { TRENDING_SEARCHES, QUICK_CATEGORIES, SEARCH_CONFIG } from '@/lib/search/config';
+import {
+  TRENDING_SEARCHES, FALLBACK_QUICK_CATEGORIES, SEARCH_CONFIG, type QuickCategory,
+} from '@/lib/search/config';
 import type { TaxonomySuggestion } from '@/lib/search/types';
 
 // Highlight matched text
@@ -152,7 +154,9 @@ function CategoryRow({
 
 // Section header
 
-function SectionLabel({ children, onClear }: { children: React.ReactNode; onClear?: () => void }) {
+function SectionLabel({
+  children, onClear, clearLabel = 'Effacer',
+}: { children: React.ReactNode; onClear?: () => void; clearLabel?: string }) {
   return (
     <div className="flex items-center justify-between px-4 pt-3 pb-1">
       <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--color-text-subtle)]">
@@ -163,7 +167,7 @@ function SectionLabel({ children, onClear }: { children: React.ReactNode; onClea
           onClick={onClear}
           className="text-[11px] text-[var(--color-text-subtle)] hover:text-[var(--color-cta)] transition-colors"
         >
-          Effacer
+          {clearLabel}
         </button>
       )}
     </div>
@@ -254,6 +258,8 @@ function useTaxonomySuggestions(query: string, locale: string) {
 
 interface SearchComboboxProps {
   locale:    string;
+  /** Category chips — live WooCommerce categories, resolved in layout.tsx */
+  categories?: readonly QuickCategory[];
   className?: string;
   autoFocus?: boolean;
   onClose?:  () => void;
@@ -261,6 +267,7 @@ interface SearchComboboxProps {
 
 export default function SearchCombobox({
   locale,
+  categories = FALLBACK_QUICK_CATEGORIES,
   className,
   autoFocus,
   onClose,
@@ -395,7 +402,7 @@ export default function SearchCombobox({
               'transition-all duration-150',
               isRTL ? 'left-2' : 'right-2',
             )}
-            aria-label="Effacer"
+            aria-label={isRTL ? 'مسح' : 'Effacer'}
           >
             <X size={12} strokeWidth={2.5} />
           </button>
@@ -423,7 +430,7 @@ export default function SearchCombobox({
             <>
               {recentSearches.length > 0 && (
                 <div>
-                  <SectionLabel onClear={clearRecent}>
+                  <SectionLabel onClear={clearRecent} clearLabel={isRTL ? 'مسح' : 'Effacer'}>
                     {isRTL ? 'عمليات البحث الأخيرة' : 'Recherches récentes'}
                   </SectionLabel>
                   {recentSearches.map((term, i) => (
@@ -443,7 +450,7 @@ export default function SearchCombobox({
                       <button
                         onClick={(e) => { e.stopPropagation(); removeRecent(term); }}
                         className="p-1 text-[var(--color-text-subtle)] hover:text-[var(--color-cta)] transition-colors"
-                        aria-label="Supprimer"
+                        aria-label={isRTL ? 'حذف' : 'Supprimer'}
                       >
                         <X size={10} strokeWidth={2.5} />
                       </button>
@@ -457,12 +464,11 @@ export default function SearchCombobox({
                   {isRTL ? 'رائج الآن' : 'Tendances'}
                 </SectionLabel>
                 <div className="flex flex-wrap gap-2 px-4 pb-3 pt-1">
-                  {TRENDING_SEARCHES.map(t => {
-                    const label = isRTL ? t.ar : t.fr;
+                  {TRENDING_SEARCHES.map(term => {
                     return (
                       <button
-                        key={label}
-                        onClick={() => submit(label)}
+                        key={term}
+                        onClick={() => submit(term)}
                         className={cn(
                           'inline-flex items-center gap-1.5 px-3 py-1.5',
                           'rounded-full border border-[var(--color-surface-border)]',
@@ -472,7 +478,7 @@ export default function SearchCombobox({
                         )}
                       >
                         <TrendingUp size={11} strokeWidth={2} className="text-[var(--color-text-subtle)]" />
-                        {label}
+                        <bdi dir="ltr">{term}</bdi>
                       </button>
                     );
                   })}
@@ -482,7 +488,7 @@ export default function SearchCombobox({
               <div className="border-t border-[var(--color-surface-muted)]">
                 <SectionLabel>{isRTL ? 'الأقسام' : 'Catégories'}</SectionLabel>
                 <div className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
-                  {QUICK_CATEGORIES.map(cat => (
+                  {categories.map(cat => (
                     <Link
                       key={cat.slug}
                       href={`/${locale}/category/${cat.slug}`}

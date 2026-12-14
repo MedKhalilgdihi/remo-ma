@@ -18,6 +18,7 @@ import dynamic from 'next/dynamic';
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import type { Category } from '@/types';
+import type { QuickCategory } from '@/lib/search/config';
 import { OPEN_MENU_EVENT } from '@/components/layout/menu-events';
 
 const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'), { ssr: false });
@@ -26,6 +27,8 @@ interface HeaderProps {
   cartCount?:     number;
   locale:         string;
   navCategories:  Category[];
+  /** Category chips of the search dropdown (live WooCommerce categories) */
+  searchCategories?: QuickCategory[];
 }
 
 function Logo({ locale }: { locale: string }) {
@@ -48,7 +51,7 @@ const CartBadgeClient = dynamic(
   { ssr: false }
 );
 
-export default function Header({ cartCount = 0, locale, navCategories }: HeaderProps) {
+export default function Header({ cartCount = 0, locale, navCategories, searchCategories }: HeaderProps) {
   const isRTL = locale === 'ar';
 
   const [menuOpen,   setMenuOpen]   = useState(false);
@@ -102,7 +105,7 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
 
             <div className="hidden md:flex flex-1 justify-center px-6 min-w-0">
               <div className="w-full max-w-[560px]">
-                <SearchCombobox locale={locale} />
+                <SearchCombobox locale={locale} categories={searchCategories} />
               </div>
             </div>
 
@@ -169,7 +172,7 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
 
       {/* ── Mobile search overlay ── */}
       {searchOpen && (
-        <SearchOverlay locale={locale} onClose={() => setSearchOpen(false)} />
+        <SearchOverlay locale={locale} categories={searchCategories} onClose={() => setSearchOpen(false)} />
       )}
 
       {/* ── Mobile drawer — with focus trap + Escape to close ── */}
@@ -224,7 +227,7 @@ export default function Header({ cartCount = 0, locale, navCategories }: HeaderP
             </div>
 
             <div className="px-4 py-3 border-b border-[var(--color-surface-border)]">
-              <SearchCombobox locale={locale} onClose={() => setMenuOpen(false)} />
+              <SearchCombobox locale={locale} categories={searchCategories} onClose={() => setMenuOpen(false)} />
             </div>
 
             <nav className="flex-1 overflow-y-auto py-3" dir={isRTL ? 'rtl' : 'ltr'}>

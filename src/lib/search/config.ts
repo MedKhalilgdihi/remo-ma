@@ -1,7 +1,7 @@
 /**
  * lib/search/config.ts
- * Edit trending searches, categories, and localStorage key here.
- * Zero code changes needed in components.
+ * Search settings and trending searches. The category chips come from
+ * WooCommerce (lib/search/quick-categories.ts), with a fallback list here.
  */
 
 export const SEARCH_CONFIG = {
@@ -17,30 +17,42 @@ export const SEARCH_CONFIG = {
   maxProducts: 6,
   /** Category suggestions to show */
   maxCategories: 3,
+  /** Category chips shown before typing */
+  maxQuickCategories: 8,
 } as const;
 
-export interface TrendingTerm {
-  fr: string;
-  ar: string;
-}
-
-/** Trending searches — update weekly based on analytics */
-export const TRENDING_SEARCHES: TrendingTerm[] = [
-  { fr: 'iPhone',          ar: 'آيفون'         },
-  { fr: 'Samsung Galaxy',  ar: 'سامسونج'       },
-  { fr: 'Chaussures Nike', ar: 'أحذية نايك'    },
-  { fr: 'Casque Bluetooth',ar: 'سماعة بلوتوث'  },
-  { fr: 'Montre connectée', ar: 'ساعة ذكية'  },
-  { fr: 'Aspirateur',      ar: 'مكنسة كهربائية'},
+/**
+ * Trending searches — product names written as shoppers type them. Searched
+ * as-is in both languages: product titles are in French, so an Arabic word
+ * ("آيفون") would find nothing. Every term matches products in the
+ * catalogue export of 2026-12-12. Replace a term only by one that does.
+ */
+export const TRENDING_SEARCHES: readonly string[] = [
+  'iPhone 16',
+  'Galaxy S25',
+  'Redmi Note 13',
+  'Honor 200',
+  'Poco',
+  'iPad',
 ];
 
-/** Category quick-links shown in empty state */
-export const QUICK_CATEGORIES = [
-  { slug: 'electronique',  fr: 'Électronique', ar: 'الإلكترونيات' },
-  { slug: 'mode',          fr: 'Mode',           ar: 'الأزياء'       },
-  { slug: 'maison',        fr: 'Maison & Déco', ar: 'المنزل'      },
-  { slug: 'beaute',        fr: 'Beauté',       ar: 'الجمال'        },
-  { slug: 'sport',         fr: 'Sport',           ar: 'الرياضة'       },
-] as const;
+export interface QuickCategory {
+  slug: string;
+  fr:   string;
+  ar:   string;
+}
 
-export type QuickCategory = (typeof QUICK_CATEGORIES)[number];
+/**
+ * Category chips used only when WooCommerce is unreachable. The live list
+ * comes from searchQuickCategories (lib/search/quick-categories.ts).
+ * Slugs exist in WooCommerce and hold products (catalogue export of
+ * 2026-12-12).
+ */
+export const FALLBACK_QUICK_CATEGORIES: readonly QuickCategory[] = [
+  { slug: 'coques-samsung',    fr: 'Coques Samsung',  ar: 'أغطية سامسونج' },
+  { slug: 'pochette-xiaomi',   fr: 'Coques Xiaomi',   ar: 'أغطية شاومي'   },
+  { slug: 'coques-iphone',     fr: 'Coques iPhone',   ar: 'أغطية آيفون'   },
+  { slug: 'pochette-honor',    fr: 'Coques Honor',    ar: 'أغطية أونر'    },
+  { slug: 'pochette-motorola', fr: 'Coques Motorola', ar: 'أغطية موتورولا' },
+  { slug: 'pochette-oppo',     fr: 'Coques Oppo',     ar: 'أغطية أوبو'    },
+];

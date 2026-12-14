@@ -12,6 +12,8 @@ import ToastContainer from '@/components/ui/ToastContainer';
 import WebVitalsReporter from './web-vitals';
 import { getCategories, getNavCategories } from '@/lib/woocommerce.server';
 import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
+import { searchQuickCategories } from '@/lib/search/quick-categories';
+import { FALLBACK_QUICK_CATEGORIES } from '@/lib/search/config';
 import type { Category } from '@/types';
 
 interface LocaleLayoutProps {
@@ -65,6 +67,13 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   const brandCategories = withProducts(allCategories)
     .filter(cat => phoneCategoryLabel(cat, 'fr').isPhoneBrand);
 
+  // Search dropdown "Catégories" chips: the biggest categories that hold
+  // products, from the same WooCommerce list (fallback if it is unreachable)
+  const liveSearchCategories = searchQuickCategories(allCategories);
+  const searchCategories = liveSearchCategories.length > 0
+    ? liveSearchCategories
+    : [...FALLBACK_QUICK_CATEGORIES];
+
   return (
     <NextIntlClientProvider messages={messages}>
       {/* Set lang on <html> dynamically per locale — critical for screen readers + SEO */}
@@ -84,7 +93,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
           {locale === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Aller au contenu principal'}
         </a>
         <TrustBar />
-        <Header locale={locale} navCategories={navCategories} />
+        <Header locale={locale} navCategories={navCategories} searchCategories={searchCategories} />
         <main id="main-content" className="flex-1 pb-[72px] md:pb-0">{children}</main>
         <Footer locale={locale} brandCategories={brandCategories} />
         <MobileBottomNav />

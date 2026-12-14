@@ -17,14 +17,22 @@ import {
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { useSearchState } from '@/lib/search/useSearchState';
-import { TRENDING_SEARCHES, QUICK_CATEGORIES, SEARCH_CONFIG } from '@/lib/search/config';
+import {
+  TRENDING_SEARCHES, FALLBACK_QUICK_CATEGORIES, SEARCH_CONFIG, type QuickCategory,
+} from '@/lib/search/config';
 
 interface SearchOverlayProps {
   locale:  string;
+  /** Category chips — live WooCommerce categories, resolved in layout.tsx */
+  categories?: readonly QuickCategory[];
   onClose: () => void;
 }
 
-export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
+export default function SearchOverlay({
+  locale,
+  categories = FALLBACK_QUICK_CATEGORIES,
+  onClose,
+}: SearchOverlayProps) {
   const isRTL    = locale === 'ar';
   const router   = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -169,16 +177,15 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
                 {isRTL ? 'رائج الآن' : 'Tendances'}
               </p>
               <div className="flex flex-wrap gap-2">
-                {TRENDING_SEARCHES.map(t => {
-                  const label = isRTL ? t.ar : t.fr;
+                {TRENDING_SEARCHES.map(term => {
                   return (
                     <button
-                      key={label}
-                      onClick={() => submit(label)}
+                      key={term}
+                      onClick={() => submit(term)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[var(--color-surface-border)] text-[13px] text-[var(--color-text-secondary)] font-medium hover:border-[var(--color-text-subtle)] active:bg-[var(--color-surface-warm)] transition-colors"
                     >
                       <TrendingUp size={12} strokeWidth={2} className="text-[var(--color-text-subtle)]" />
-                      {label}
+                      <bdi dir="ltr">{term}</bdi>
                     </button>
                   );
                 })}
@@ -190,7 +197,7 @@ export default function SearchOverlay({ locale, onClose }: SearchOverlayProps) {
                 {isRTL ? 'الأقسام' : 'Catégories'}
               </p>
               <div className="grid grid-cols-2 gap-2">
-                {QUICK_CATEGORIES.map(cat => (
+                {categories.map(cat => (
                   <Link
                     key={cat.slug}
                     href={`/${locale}/category/${cat.slug}`}

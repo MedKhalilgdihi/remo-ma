@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server';
-import { searchProducts, getTopLevelCategories } from '@/lib/woocommerce.server';
+import { searchProducts, getCategories } from '@/lib/woocommerce.server';
+import { categoryDisplayName, shortCategoryName, withProducts } from '@/lib/catalog/phone-brands';
+import { SEARCH_CONFIG } from '@/lib/search/config';
 import type { SearchResults } from '@/lib/search/useSearchState';
 import { resolveCompatibilitySearch } from '@/lib/compatibility';
 
@@ -21,16 +23,20 @@ export async function GET(req: NextRequest) {
 
   const [rawProducts, allCategories] = await Promise.all([
     searchProducts(q, { per_page: limit }).catch(() => []),
-    getTopLevelCategories(24).catch(() => []),
+    // Same request as the layout (cached one hour). Brand categories are
+    // sub-categories of "Protection", so top-level ones alone missed them.
+    getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => []),
   ]);
 
-  // Filter categories by name match
-  const matchedCats = allCategories
-    .filter(c =>
-      (c.name.fr ?? '').toLowerCase().includes(qLow) ||
-      (c.name.ar ?? '').includes(q)
-    )
-    .slice(0, 3);
+  // Categories that hold products, matched on every name shown on the site:
+  // "redmi" finds "Pochette Xiaomi" through "Coques et pochettes Xiaomi, Redmi et Poco"
+  const matchedCats = withProducts(allCategories)
+    .filter(c => [
+      c.name.fr, c.name.ar,
+      shortCategoryName(c, 'fr'), shortCategoryName(c, 'ar'),
+      categoryDisplayName(c.slug, 'fr') ?? '', categoryDisplayName(c.slug, 'ar') ?? '',
+    ].some(name => name.toLowerCase().includes(qLow)))
+    .slice(0, SEARCH_CONFIG.maxCategories);
 
   const products = rawProducts.slice(0, limit).map(p => ({
     id:           p.id,
@@ -47,8 +53,8 @@ export async function GET(req: NextRequest) {
   const categories = matchedCats.map(c => ({
     id:     c.id,
     slug:   c.slug,
-    nameFr: c.name.fr,
-    nameAr: c.name.ar,
+    nameFr: shortCategoryName(c, 'fr'),
+    nameAr: shortCategoryName(c, 'ar'),
     count:  c.productCount ?? 0,
   }));
 
