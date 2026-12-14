@@ -84,10 +84,18 @@ export default async function HomePage({
     );
   }
 
+  // -- Products shown, for the JSON-LD price list -----------------------------
+  // Same products the sections render (cards need an image), in page order.
+  const shownProducts = plan.sections.flatMap(({ section }) =>
+    'source' in section && section.source
+      ? (data.productsMap[section.source] ?? []).filter(p => !!p.images[0]?.url)
+      : [],
+  );
+
   // -- Render -----------------------------------------------------------------
   return (
     <>
-      <HomepageSchemas locale={locale} />
+      <HomepageSchemas locale={locale} products={shownProducts} />
 
       {plan.sections.map(({ section }) => (
         <SectionRenderer

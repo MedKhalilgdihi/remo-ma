@@ -1,5 +1,6 @@
 /**
  * GET /md/{fr|ar}/{product|guide|comparer}/{slug}.md
+ * GET /md/{fr|ar}/page/home.md  (the homepage: store facts, categories, prices)
  * ─────────────────────────────────────────────────────────────────────────────
  * Markdown twin of a Remo.ma page for AI agents (ChatGPT / Claude / Perplexity
  * user-fetchers, shopping and coding agents). Same facts as the HTML page,
@@ -9,12 +10,18 @@
  * SEO safety: `Link: <html-url>; rel="canonical"` + `X-Robots-Tag: noindex`
  * keep search engines on the HTML page — agents can still read this one.
  * The ".md" suffix puts the path outside the next-intl middleware matcher.
+ *
+ * Also reached through content negotiation: src/middleware.ts rewrites an
+ * HTML URL here when an agent sends `Accept: text/markdown` and marks the
+ * request (x-remo-markdown: negotiated). That answer lives at the HTML URL,
+ * so it must never be stored by a shared cache: private, no-store.
  */
 
 import { getProduct } from '@/lib/woocommerce.server';
 import { getGuide } from '@/lib/eeat/guides';
 import { getComparison } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
+import { buildHomeMarkdown } from '@/lib/geo/llms';
 import {
   productToMarkdown,
   guideToMarkdown,
@@ -32,7 +39,7 @@ function notFoundResponse(): Response {
   });
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<Params> }) {
+export async function GET(request: Request, { params }: { params: Promise<Params> }) {
   const { locale, type, file } = await params;
 
   if ((locale !== 'fr' && locale !== 'ar') || !file.endsWith('.md')) return notFoundResponse();
@@ -47,8 +54,12 @@ export async function GET(_request: Request, { params }: { params: Promise<Param
 
   const loc = locale as MdLocale;
   let body: string | null = null;
+  let canonical = pageUrl(loc, type, slug);
 
-  if (type === 'product') {
+  if (type === 'page' && slug === 'home') {
+    body = await buildHomeMarkdown(loc);
+    canonical = `https://remo.ma/${loc}`;
+  } else if (type === 'product') {
     const product = await getProduct(slug);
     if (product) body = productToMarkdown(product, loc);
   } else if (type === 'guide') {
@@ -65,12 +76,17 @@ export async function GET(_request: Request, { params }: { params: Promise<Param
 
   if (!body) return notFoundResponse();
 
+  const negotiated = request.headers.get('x-remo-markdown') === 'negotiated';
+
   return new Response(body, {
     headers: {
       'Content-Type':     'text/markdown; charset=utf-8',
       'Content-Language': loc,
-      'Cache-Control':    'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
-      'Link':             `<${pageUrl(loc, type, slug)}>; rel="canonical"`,
+      'Cache-Control':    negotiated
+        ? 'private, no-store'
+        : 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
+      ...(negotiated ? { 'Vary': 'Accept' } : {}),
+      'Link':             `<${canonical}>; rel="canonical"`,
       'X-Robots-Tag':     'noindex, follow',
     },
   });

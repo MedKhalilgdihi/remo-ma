@@ -10,6 +10,7 @@ import Analytics           from '@/components/analytics/Analytics';
 import SiteSchemas from '@/components/seo/SiteSchemas';
 import ToastContainer from '@/components/ui/ToastContainer';
 import WebVitalsReporter from './web-vitals';
+import WebMcpTools from '@/components/agents/WebMcpTools';
 import { getCategories, getNavCategories } from '@/lib/woocommerce.server';
 import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
 import { searchQuickCategories } from '@/lib/search/quick-categories';
@@ -103,6 +104,8 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         <CompareBar />
         <ToastContainer />
         <WebVitalsReporter />
+        {/* Read-only WebMCP search tool for in-browser AI agents */}
+        <WebMcpTools locale={locale} />
       </div>
     </NextIntlClientProvider>
   );

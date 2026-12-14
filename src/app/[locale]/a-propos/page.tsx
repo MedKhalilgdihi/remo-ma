@@ -307,9 +307,9 @@ export default async function AboutPage({
             </div>
           </section>
 
-          {/* ── Contact ──────────────────────────────────────────────────── */}
-          <section>
-            <h2 className="text-[24px] font-bold text-[var(--color-text-primary)] mb-4">
+          {/* ── Contact ── target of the footer link "Nous contacter" (#contact) */}
+          <section id="contact" aria-labelledby="contact-heading" className="scroll-mt-24">
+            <h2 id="contact-heading" className="text-[24px] font-bold text-[var(--color-text-primary)] mb-4">
               {isAr ? 'تواصل معنا' : 'Nous contacter'}
             </h2>
             <div className="grid sm:grid-cols-3 gap-4">

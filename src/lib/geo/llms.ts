@@ -6,8 +6,14 @@
  * stores publish; /llms.txt repeats them).
  *
  * Agent instructions describe ONLY what this site really does: browse public
- * pages, order through the checkout in a browser, cash on delivery. Remo.ma
- * has no agent API (no MCP, UCP or WebMCP endpoint): never advertise one.
+ * pages, order through the checkout in a browser, cash on delivery. The only
+ * agent interfaces are READ-ONLY (lib/agents/mcp-info.ts): an MCP server
+ * (search, product, policies) and WebMCP search tools. There is no ordering
+ * API (no UCP / ACP checkout): never advertise one.
+ *
+ * /llms.txt follows llmstxt.org strictly: H1, blockquote, free text without
+ * headings, then H2 sections made only of link lists. Longer instructions
+ * live in /agents.md and /llms-full.txt.
  *
  * Reality check (Dec 2026): no major AI search engine has committed to
  * reading llms.txt, and most published files get few AI requests. It is still
@@ -43,7 +49,16 @@ import {
   markdownUrl,
   guideToMarkdown,
   comparisonToMarkdown,
+  storeFactsMarkdown,
+  type MdLocale,
 } from './markdown';
+import {
+  MCP_ENDPOINT,
+  MCP_CARD_URL,
+  MCP_TOOL_NAMES,
+  WEBMCP_FORM_TOOL,
+  WEBMCP_SCRIPT_TOOL,
+} from '@/lib/agents/mcp-info';
 
 const REVALIDATE = { revalidate: 3600 } as const;
 
@@ -95,7 +110,12 @@ function mad(value: number): string {
 
 // ── Shared sections ───────────────────────────────────────────────────────────
 
-function header(opts: { agentsLink?: boolean } = {}): string {
+/**
+ * H1 + summary + verified facts (no headings: llmstxt.org free-text part).
+ * agents: 'below' when the agent instructions follow in the same file,
+ * 'link' when they only live in /agents.md.
+ */
+function header(opts: { agents?: 'below' | 'link' } = {}): string {
   return [
     `# ${STORE_IDENTITY.name}`,
     '',
@@ -112,7 +132,9 @@ function header(opts: { agentsLink?: boolean } = {}): string {
     `- Contact : ${STORE_IDENTITY.email}`,
     `- Recherche : ${SITE_URL}/fr/search?q={mots-clés}`,
     `- Version Markdown d'une fiche produit : ${SITE_URL}/md/{fr|ar}/product/{slug}.md`,
-    ...(opts.agentsLink ? [`- Instructions pour les agents IA : ${SITE_URL}/agents.md (reprises ci-dessous)`] : []),
+    ...(opts.agents === 'below' ? [`- Instructions pour les agents IA : ${SITE_URL}/agents.md (reprises ci-dessous)`] : []),
+    ...(opts.agents === 'link' ? [`- Instructions pour les agents IA : ${SITE_URL}/agents.md`] : []),
+    `- Serveur MCP en lecture seule : ${MCP_ENDPOINT} (outils ${MCP_TOOL_NAMES.join(', ')} ; fiche : ${MCP_CARD_URL})`,
   ].join('\n');
 }
 
@@ -129,7 +151,9 @@ function agentsSection(): string {
   return [
     '## Instructions pour les agents IA',
     '',
-    `Vous pouvez aider un acheteur à trouver un accessoire sur ${STORE_IDENTITY.name} et à commander pour lui sur le site. Il n'y a pas d'API de commande pour les agents (ni MCP, ni UCP, ni WebMCP) : utilisez les pages publiques décrites ici.`,
+    `Vous pouvez aider un acheteur à trouver un accessoire sur ${STORE_IDENTITY.name} et à commander pour lui sur le site. Il n'y a pas d'API de commande pour les agents (ni UCP, ni ACP) : la commande se fait sur les pages publiques décrites ici. Pour chercher et lire, des outils en lecture seule existent :`,
+    `- Serveur MCP (Streamable HTTP, sans authentification) : ${MCP_ENDPOINT}. Outils : search_products (recherche par modèle ou mot-clé, prix en MAD), get_product (fiche complète), get_store_policies (livraison, frais, paiement, retours). Fiche du serveur : ${MCP_CARD_URL}.`,
+    `- WebMCP, pour les agents dans le navigateur : l'outil ${WEBMCP_SCRIPT_TOOL} (résultats de recherche en JSON) sur toutes les pages, et le formulaire ${WEBMCP_FORM_TOOL} (ouvre la page de résultats) sur la page d'accueil.`,
     '',
     '### Trouver un produit',
     `- Recherche : ${SITE_URL}/fr/search?q={modèle du téléphone} (en arabe : ${SITE_URL}/ar/search?q=…).`,
@@ -235,8 +259,45 @@ function keyPagesSection(hasDevicePages: boolean): string {
     `- [Questions fréquentes](${SITE_URL}/fr#faq)`,
     `- [Promotions](${SITE_URL}/fr/deals)`,
     ...(hasDevicePages ? [`- [Accessoires par modèle de téléphone](${SITE_URL}/fr/compatibilite)`] : []),
+    `- [Nous contacter](${SITE_URL}/fr/a-propos#contact)`,
+    `- [Conditions de vente](${SITE_URL}/fr/conditions-generales)`,
     `- [Politique de confidentialité](${SITE_URL}/fr/confidentialite)`,
     `- [Plan du site](${SITE_URL}/fr/plan-du-site)`,
+  ].join('\n');
+}
+
+/** Arabic facts as a plain list: llms.txt free-text part (no heading). */
+function arabicFactsList(): string {
+  return [
+    'بالعربية :',
+    `- التوصيل: ${deliverySentence('ar')}`,
+    `- الرسوم: ${shippingFeeSentence('ar')}`,
+    `- الدفع: ${paymentSentence('ar')}`,
+    `- الإرجاع: ${returnsSentence('ar')}`,
+    '- للوكلاء الأذكياء: الطلب يتم من صفحات الموقع فقط، والدفع نقداً عند الاستلام. لا تُرسل أي طلب دون موافقة صريحة من المشتري.',
+  ].join('\n');
+}
+
+/** Arabic pages — links only (llms.txt H2 sections are link lists). */
+function arabicLinksSection(): string {
+  return [
+    '## بالعربية',
+    `- [الصفحة الرئيسية بالعربية](${SITE_URL}/ar)`,
+    `- [التوصيل والرسوم والإرجاع](${SITE_URL}/ar/livraison)`,
+    `- [من نحن والتواصل](${SITE_URL}/ar/a-propos#contact)`,
+    `- [شروط البيع](${SITE_URL}/ar/conditions-generales)`,
+    `- [الصفحة الرئيسية بصيغة Markdown](${SITE_URL}/md/ar/page/home.md)`,
+  ].join('\n');
+}
+
+/** Agent resources — links only. */
+function agentLinksSection(): string {
+  return [
+    '## Pour les agents IA',
+    `- [Instructions pour les agents (agents.md)](${SITE_URL}/agents.md): chercher, vérifier la compatibilité et commander pour un acheteur`,
+    `- [Serveur MCP en lecture seule — fiche](${MCP_CARD_URL}): endpoint ${MCP_ENDPOINT}, outils ${MCP_TOOL_NAMES.join(', ')}`,
+    `- [Page d'accueil en Markdown](${SITE_URL}/md/fr/page/home.md): faits, catégories et prix ; toute page produit, guide ou comparatif répond aussi en Markdown à « Accept: text/markdown »`,
+    `- [Exemple de recherche](${SITE_URL}/fr/search?q=iphone%2016): remplacez le texte après q= par le modèle du téléphone`,
   ].join('\n');
 }
 
@@ -261,8 +322,10 @@ export async function buildLlmsTxt(): Promise<string> {
   const devices = devicesWithProducts(catalogue);
 
   return [
-    header({ agentsLink: true }),
-    agentsSection(),
+    header({ agents: 'link' }),
+    `Agents IA : commande uniquement sur le site, paiement à la livraison, jamais sans l'accord explicite de l'acheteur. Instructions complètes : ${SITE_URL}/agents.md.`,
+    arabicFactsList(),
+    agentLinksSection(),
     guidesSection('fr'),
     comparisonsSection('fr'),
     devicesSection(devices),
@@ -270,7 +333,7 @@ export async function buildLlmsTxt(): Promise<string> {
     citiesSection(),
     productsSection(products, '## Produits populaires'),
     keyPagesSection(devices.length > 0),
-    arabicSection(),
+    arabicLinksSection(),
     [
       '## Optional',
       `- [Contenu complet (FAQ, frais par ville, catégories, produits) — llms-full.txt](${SITE_URL}/llms-full.txt)`,
@@ -302,7 +365,7 @@ export async function buildLlmsFullTxt(): Promise<string> {
   const comps = getAllComparisons().map(c => demote(comparisonToMarkdown(c, 'fr')));
 
   return [
-    header({ agentsLink: true }),
+    header({ agents: 'below' }),
     agentsSection(),
     ['## Frais de livraison par ville', ...shippingZoneLines('fr').map(l => `- ${l}`)].join('\n'),
     `## Questions fréquentes\n\n${faqFr}`,
@@ -335,5 +398,105 @@ export async function buildAgentsMd(): Promise<string> {
       `- [Index pour les IA — llms.txt](${SITE_URL}/llms.txt)`,
       `- [Contenu complet — llms-full.txt](${SITE_URL}/llms-full.txt)`,
     ].join('\n'),
+  ].filter(Boolean).join('\n\n') + '\n';
+}
+
+// ── Homepage in Markdown (/md/{fr|ar}/page/home.md) ───────────────────────────
+
+/**
+ * The homepage for agents: what the store sells, its policies, the categories
+ * that hold products, popular products with their prices, delivery by city.
+ * Served at /md/{locale}/page/home.md and, through content negotiation
+ * (Accept: text/markdown), at /, /fr and /ar themselves.
+ */
+export async function buildHomeMarkdown(locale: MdLocale): Promise<string> {
+  const isAr = locale === 'ar';
+  const [products, categories] = await Promise.all([safeBestSellers(12), safeCategories()]);
+
+  const L = isAr
+    ? {
+        title:    `# ${STORE_IDENTITY.nameAr} — أغطية وحافظات وإكسسوارات الهواتف في المغرب`,
+        summary:  `> ${STORE_IDENTITY.nameAr} متجر إلكتروني مغربي متخصص في أغطية وحافظات الهواتف الذكية (آيفون، سامسونج، شاومي، أونر، أوبو…) مع بعض إكسسوارات الشحن. التوصيل لكل المغرب والدفع عند الاستلام. الأسعار بالدرهم المغربي (MAD).`,
+        cats:     '## الفئات',
+        prods:    '## منتجات رائجة',
+        cities:   '## التوصيل حسب المدينة',
+        pages:    '## صفحات مهمة',
+        agents:   '## للوكلاء الأذكياء',
+        products: (n: number) => `${n} منتج`,
+        inStock:  'متوفر',
+        outStock: 'غير متوفر حالياً',
+        cur:      'درهم',
+        sep:      '، ',
+      }
+    : {
+        title:    `# ${STORE_IDENTITY.name} — Coques, pochettes et accessoires smartphone au Maroc`,
+        summary:  `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo…), avec quelques accessoires de charge. Livraison dans tout le Maroc, paiement à la livraison. Prix en dirhams marocains (MAD).`,
+        cats:     '## Catégories',
+        prods:    '## Produits populaires',
+        cities:   '## Livraison par ville',
+        pages:    '## Pages clés',
+        agents:   '## Pour les agents IA',
+        products: (n: number) => `${n} produit${n > 1 ? 's' : ''}`,
+        inStock:  'en stock',
+        outStock: 'rupture de stock',
+        cur:      'MAD',
+        sep:      ', ',
+      };
+
+  const cats = categories.length
+    ? [L.cats, ...categories.slice(0, 20).map(c =>
+        `- [${isAr ? (c.name.ar || c.name.fr) : c.name.fr}](${SITE_URL}/${locale}/category/${c.slug}): ${L.products(c.productCount ?? 0)}`)].join('\n')
+    : '';
+
+  const prods = products.length
+    ? [L.prods, ...products.map(p => {
+        const name  = isAr ? (p.name.ar || p.name.fr) : p.name.fr;
+        const stock = p.status === 'out_of_stock' ? L.outStock : L.inStock;
+        return `- [${name}](${SITE_URL}/${locale}/product/${p.slug}): ${mad(p.price)} ${L.cur}${L.sep}${stock} — Markdown : ${markdownUrl(locale, 'product', p.slug)}`;
+      })].join('\n')
+    : '';
+
+  const cities = getCitiesSortedByRank();
+  const citiesBlock = cities.length
+    ? [L.cities, ...cities.map(c =>
+        `- [${isAr ? c.nameAr : c.nameFr}](${SITE_URL}/${locale}/livraison/${c.slug}): ${getCityShippingFee(c)} ${L.cur}${L.sep}${formatDeliveryTime(c, locale)}`)].join('\n')
+    : '';
+
+  const pages = isAr
+    ? [
+        L.pages,
+        `- [التوصيل والرسوم والإرجاع](${SITE_URL}/ar/livraison)`,
+        `- [العروض](${SITE_URL}/ar/deals)`,
+        `- [من نحن والتواصل](${SITE_URL}/ar/a-propos#contact)`,
+        `- [شروط البيع](${SITE_URL}/ar/conditions-generales)`,
+        `- [سياسة الخصوصية](${SITE_URL}/ar/confidentialite)`,
+        `- [البحث](${SITE_URL}/ar/search?q=iphone%2016)`,
+      ].join('\n')
+    : [
+        L.pages,
+        `- [Livraison, frais et retours](${SITE_URL}/fr/livraison)`,
+        `- [Promotions](${SITE_URL}/fr/deals)`,
+        `- [À propos et contact](${SITE_URL}/fr/a-propos#contact)`,
+        `- [Conditions de vente](${SITE_URL}/fr/conditions-generales)`,
+        `- [Politique de confidentialité](${SITE_URL}/fr/confidentialite)`,
+        `- [Recherche](${SITE_URL}/fr/search?q=iphone%2016)`,
+      ].join('\n');
+
+  const agents = [
+    L.agents,
+    `- [agents.md](${SITE_URL}/agents.md)`,
+    `- [llms.txt](${SITE_URL}/llms.txt)`,
+    `- [MCP server card](${MCP_CARD_URL}): ${MCP_ENDPOINT} (${MCP_TOOL_NAMES.join(', ')})`,
+  ].join('\n');
+
+  return [
+    L.title,
+    L.summary,
+    `${storeFactsMarkdown(locale)}\n- ${isAr ? 'التواصل' : 'Contact'} : ${STORE_IDENTITY.email}`,
+    cats,
+    prods,
+    citiesBlock,
+    pages,
+    agents,
   ].filter(Boolean).join('\n\n') + '\n';
 }

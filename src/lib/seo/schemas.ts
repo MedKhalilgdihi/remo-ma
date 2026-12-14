@@ -20,6 +20,7 @@ import {
   getPublicWhatsAppNumber,
 } from '@/lib/geo/facts';
 import { getStoreFAQ } from '@/lib/geo/faq';
+import type { Product } from '@/types';
 
 // ── Site constants ────────────────────────────────────────────────────────────
 
@@ -89,6 +90,10 @@ export function buildOrganizationSchema(locale: string) {
     description: isAr
       ? 'ريمو.ما — متجر إلكتروني مغربي لأغطية وحافظات وإكسسوارات الهواتف الذكية، مع التوصيل لكل المدن والدفع عند الاستلام.'
       : 'Remo.ma — Boutique en ligne marocaine de coques, pochettes et accessoires pour smartphones, livrés partout au Maroc avec paiement à la livraison.',
+    // Top-level email/telephone too: some readers (AI visibility checkers,
+    // knowledge panels) only look at the Organization itself.
+    email: SITE_EMAIL,
+    ...(whatsapp ? { telephone: `+${whatsapp}` } : {}),
     contactPoint: [
       {
         '@type': 'ContactPoint',
@@ -98,6 +103,8 @@ export function buildOrganizationSchema(locale: string) {
         email: SITE_EMAIL,
         // Only published when NEXT_PUBLIC_WHATSAPP_NUMBER holds a real number
         ...(whatsapp ? { telephone: `+${whatsapp}` } : {}),
+        // Contact section of the About page (footer link "Nous contacter")
+        url: `${SITE_URL}/${isAr ? 'ar' : 'fr'}/a-propos#contact`,
       },
     ],
     // City from the owner's WordPress FAQ ("basée à Rabat"); no street
@@ -105,6 +112,7 @@ export function buildOrganizationSchema(locale: string) {
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Rabat',
+      addressRegion: 'Rabat-Salé-Kénitra',
       addressCountry: SITE_COUNTRY,
     },
     hasMerchantReturnPolicy: buildMerchantReturnPolicy(),
@@ -364,6 +372,61 @@ export function buildItemListSchema(
       url: item.url,
       ...(item.image ? { image: item.image } : {}),
     })),
+  };
+}
+
+// ── Product offers list (homepage) ───────────────────────────────────────────
+// The products shown on a page, each with its price in MAD, so agents and
+// AI checkers read prices from the HTML without running JavaScript. Each
+// Product reuses the @id of its product page (one entity per product); the
+// return policy comes from the seller (Organization.hasMerchantReturnPolicy).
+
+export const PRODUCT_OFFERS_LIST_MAX = 12;
+
+export function buildProductOffersListSchema(products: Product[], locale: string) {
+  const isAr = locale === 'ar';
+  const seen = new Set<string>();
+  const items = products
+    .filter(p => {
+      if (!p.slug || !(p.price > 0) || seen.has(p.slug)) return false;
+      seen.add(p.slug);
+      return true;
+    })
+    .slice(0, PRODUCT_OFFERS_LIST_MAX);
+
+  if (items.length === 0) return null;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    '@id': `${SITE_URL}/${locale}#products`,
+    name: isAr ? 'منتجات الصفحة الرئيسية وأسعارها' : 'Produits de la page d’accueil et leurs prix',
+    numberOfItems: items.length,
+    itemListElement: items.map((p, index) => {
+      const url = `${SITE_URL}/${locale}/product/${p.slug}`;
+      const image = p.images[0]?.url;
+      return {
+        '@type': 'ListItem',
+        position: index + 1,
+        item: {
+          '@type': 'Product',
+          '@id': `${url}#product`,
+          name: isAr ? (p.name.ar || p.name.fr) : p.name.fr,
+          url,
+          ...(image ? { image } : {}),
+          offers: {
+            '@type': 'Offer',
+            price: p.price.toFixed(2),
+            priceCurrency: SITE_CURRENCY,
+            availability: p.status === 'out_of_stock'
+              ? 'https://schema.org/OutOfStock'
+              : 'https://schema.org/InStock',
+            url,
+            seller: { '@id': `${SITE_URL}/#organization` },
+          },
+        },
+      };
+    }),
   };
 }
 

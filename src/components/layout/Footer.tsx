@@ -152,6 +152,11 @@ export default function Footer({ locale, brandCategories = [] }: FooterProps) {
             <p className={headClass}>{isAr ? 'تواصل معنا' : 'Contact'}</p>
             <ul className="flex flex-col gap-3">
               <li>
+                <Link href={`/${locale}/a-propos#contact`} className={linkClass}>
+                  {isAr ? 'اتصل بنا' : 'Nous contacter'}
+                </Link>
+              </li>
+              <li>
                 <a href={`mailto:${STORE_IDENTITY.email}`} className={linkClass}>
                   {STORE_IDENTITY.email}
                 </a>

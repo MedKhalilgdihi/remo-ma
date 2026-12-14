@@ -5,7 +5,9 @@
  * Responsibilities:
  *   1. i18n locale routing via next-intl
  *   2. Security headers injection at edge (before any page render)
- *   3. Bot/crawler fast-path (no locale redirect for known bots)
+ *   3. Markdown for agents: `Accept: text/markdown` on a page that has a
+ *      Markdown twin (home, product, guide, comparison) → the twin, same URL
+ *   4. Link header on the homepage (llms.txt, Markdown twin, MCP card)
  *
  * Keep this file SLIM — every byte adds cold-start latency.
  * No Node.js imports (fs, path, crypto, Buffer) — Edge only.
@@ -15,6 +17,7 @@ import createMiddleware from 'next-intl/middleware';
 import { NextResponse }  from 'next/server';
 import type { NextRequest } from 'next/server';
 import { locales, defaultLocale } from './i18n/config';
+import { markdownTwinPath, prefersMarkdown, homepageLinkHeader } from './lib/agents/negotiation';
 
 // ── i18n middleware ───────────────────────────────────────────────────────────
 
@@ -88,6 +91,20 @@ const SECURITY_HEADERS: [string, string][] = [
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 export default function middleware(req: NextRequest): NextResponse {
+  const { pathname } = req.nextUrl;
+  const twin = markdownTwinPath(pathname);
+
+  // Markdown for agents — same URL, Markdown body. Never stored by a shared
+  // cache (private, no-store): a CDN must not hand it to a browser later.
+  if (twin && prefersMarkdown(req.headers.get('accept'))) {
+    const headers = new Headers(req.headers);
+    headers.set('x-remo-markdown', 'negotiated');
+    const md = NextResponse.rewrite(new URL(twin, req.url), { request: { headers } });
+    md.headers.set('Vary', 'Accept');
+    md.headers.set('Cache-Control', 'private, no-store');
+    return md;
+  }
+
   // Run i18n routing — returns a redirect or a pass-through response
   let res = intlMiddleware(req) as NextResponse;
 
@@ -105,6 +122,17 @@ export default function middleware(req: NextRequest): NextResponse {
   // Inject security headers on every response
   for (const [key, value] of SECURITY_HEADERS) {
     res.headers.set(key, value);
+  }
+
+  // "/" answers Markdown or a redirect depending on Accept: a cache must not
+  // replay the redirect to an agent. Only "/" (a tiny redirect) says so; the
+  // HTML pages do not, to keep them cacheable by hcdn (a cached HTML page
+  // sent to an agent is harmless, a Markdown answer is never stored).
+  if (pathname === '/') res.headers.append('Vary', 'Accept');
+
+  // Homepage: advertise the machine-readable resources (RFC 8288)
+  if (pathname === '/' || pathname === '/fr' || pathname === '/ar') {
+    res.headers.set('Link', homepageLinkHeader(pathname === '/ar' ? 'ar' : 'fr'));
   }
 
   return res;

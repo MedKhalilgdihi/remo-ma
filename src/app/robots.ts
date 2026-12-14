@@ -18,6 +18,12 @@ import type { MetadataRoute } from 'next';
  *    meta-externalagent, Amazonbot
  *  Googlebot and Bingbot (AI Overviews / AI Mode / Copilot) fall under "*".
  *
+ * Content Signals (contentsignals.org): every group also says how the
+ * content may be used — search=yes (search results and links),
+ * ai-input=yes (answers built from the page: RAG, grounding),
+ * ai-train=yes (model training, same choice as the training group above).
+ * To refuse training later, set ai-train=no in CONTENT_SIGNAL.
+ *
  * NOTE: robots.txt cannot override a CDN/WAF block. If Vercel Firewall
  * "AI bots" rules are enabled, these crawlers never reach this file.
  */
@@ -60,12 +66,28 @@ const AI_TRAINING_AGENTS = [
   'Amazonbot',
 ];
 
+const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
+
+/**
+ * Next's robots serializer has no field for Content-Signal. It writes each
+ * user agent as `User-Agent: ${agent}\n` verbatim, so the directive rides on
+ * the group's last user agent and lands right under the User-Agent lines,
+ * where contentsignals.org puts it. src/app/__tests__/robots.test.ts pins
+ * the serialized output, so a Next upgrade that changes this fails the tests.
+ */
+function withContentSignal(agents: string[]): string[] {
+  return [
+    ...agents.slice(0, -1),
+    `${agents[agents.length - 1]}\nContent-Signal: ${CONTENT_SIGNAL}`,
+  ];
+}
+
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: '*',                       allow: '/', disallow: DISALLOW },
-      { userAgent: AI_SEARCH_AND_USER_AGENTS, allow: '/', disallow: DISALLOW },
-      { userAgent: AI_TRAINING_AGENTS,        allow: '/', disallow: DISALLOW },
+      { userAgent: withContentSignal(['*']),                       allow: '/', disallow: DISALLOW },
+      { userAgent: withContentSignal(AI_SEARCH_AND_USER_AGENTS), allow: '/', disallow: DISALLOW },
+      { userAgent: withContentSignal(AI_TRAINING_AGENTS),        allow: '/', disallow: DISALLOW },
     ],
     sitemap: [
       `${BASE}/sitemap.xml`,

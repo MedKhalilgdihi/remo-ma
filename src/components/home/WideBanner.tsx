@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
 import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
 import { SHIPPING_FEE_MIN, SHIPPING_FEE_MAX, FREE_SHIPPING_THRESHOLD } from '@/lib/geo/facts';
+import { WEBMCP_FORM_TOOL } from '@/lib/agents/mcp-info';
 import type { Category } from '@/types';
 
 interface WideBannerProps {
@@ -58,7 +59,17 @@ function FinderBanner({ locale, phoneCategories }: { locale: string; phoneCatego
               : 'Tapez le modèle de votre téléphone pour voir les coques et pochettes disponibles.'}
           </p>
 
-          <form action={`/${locale}/search`} method="get" role="search" className="mx-auto mt-7 max-w-[560px]">
+          {/* Also a WebMCP tool (declarative): in-browser agents can run this
+              read-only search. Autosubmit is safe — it only opens results. */}
+          <form
+            action={`/${locale}/search`}
+            method="get"
+            role="search"
+            className="mx-auto mt-7 max-w-[560px]"
+            toolname={WEBMCP_FORM_TOOL}
+            tooldescription="Search the Remo.ma catalogue (phone cases and pouches sold in Morocco, prices in MAD) by phone model, and open the results page. Read-only."
+            toolautosubmit=""
+          >
             <label htmlFor="finder-search" className="sr-only">
               {isAr ? 'طراز الهاتف' : 'Modèle de téléphone'}
             </label>
@@ -72,6 +83,8 @@ function FinderBanner({ locale, phoneCategories }: { locale: string; phoneCatego
                 minLength={2}
                 autoComplete="off"
                 placeholder={isAr ? 'مثال: iPhone 15 Pro أو Galaxy A55' : 'Ex. : iPhone 15 Pro, Galaxy A55, Redmi Note 13'}
+                toolparamdescription="Exact phone model or keywords, e.g. iPhone 15 Pro, Galaxy A55, Redmi Note 13 (at least 2 characters)."
+
                 className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-[var(--color-text-primary)] outline-none placeholder:text-[var(--color-text-muted)]"
               />
               <button
