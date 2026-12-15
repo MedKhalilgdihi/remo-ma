@@ -3,7 +3,23 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
+// ── Metadata in <head> for crawlers and agents that do not run JavaScript ────
+// Since Next 15.2, generateMetadata output (title, description, canonical,
+// hreflang, robots, Open Graph) is STREAMED into <body> for any user agent
+// not in Next's "HTML-limited bots" list; React moves it into <head> only
+// once JavaScript runs. GPTBot, ClaudeBot, PerplexityBot, OAI-SearchBot…
+// are not in that list and do not run JavaScript: they received <title> and
+// <link rel="canonical"> inside <body> (seen live with the W3C checker, Dec
+// 2026), where crawlers ignore canonical and hreflang. This list = Next's
+// default (next/dist/shared/lib/router/utils/html-bots.js, 15.5) + AI
+// crawlers, search bots and HTTP tools. Browsers keep streaming.
+const NEXT_DEFAULT_HTML_LIMITED_BOTS = String.raw`[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight`;
+const AGENTS_AND_TOOLS = String.raw`Googlebot|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|meta-externalagent|meta-externalfetcher|Amazonbot|CCBot|Bytespider|cohere-ai|DuckAssistBot|MistralAI-User|YouBot|Diffbot|HeadlessChrome|Validator|bot\b|crawler|spider|curl|Wget|python-requests|node-fetch|axios|Go-http-client`;
+
 const nextConfig: NextConfig = {
+
+  // ── Crawlers get metadata in <head> (see the note above) ──────────────────
+  htmlLimitedBots: new RegExp(`${NEXT_DEFAULT_HTML_LIMITED_BOTS}|${AGENTS_AND_TOOLS}`, 'i'),
 
   // ── Build ──────────────────────────────────────────────────────────────────
   eslint:     { ignoreDuringBuilds: false },

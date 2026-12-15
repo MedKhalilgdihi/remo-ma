@@ -17,6 +17,7 @@ import {
   getCategoryBySlug,
   getSubcategoriesByParent,
 } from '@/lib/woocommerce.server';
+import { getDeviceIndex } from '@/lib/catalog/device-index.server';
 import type { HomepageSection, ProductSource } from '@/config/homepage.config';
 import type { Product, Category } from '@/types';
 
@@ -131,6 +132,11 @@ export interface HomepageData {
   subcategoryProducts: Record<string, Product[]>;
   /** Biggest real discount among on-sale products (0 when none) */
   maxDiscountPct: number;
+  /**
+   * Published products, from the listing sitemap.xml and llms.txt use
+   * (0 when WooCommerce is unreachable): one number for one fact.
+   */
+  catalogProducts: number;
 }
 
 /** How many sub-categories get product photos (tiles show up to 8). */
@@ -231,13 +237,17 @@ export async function fetchHomepageData(
     .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
     .slice(0, SHOWCASE_SUBCATEGORIES);
 
-  const showcase = await Promise.all(
-    showcaseCats.map(cat =>
-      getProductsByCategory(cat.id, { per_page: 4, orderby: 'popularity', order: 'desc' }, { revalidate: 3600 })
-        .then(products => [cat.slug, products.filter(p => !!p.images[0]?.url)] as [string, Product[]])
-        .catch(() => [cat.slug, [] as Product[]] as [string, Product[]]),
+  const [showcase, deviceIndex] = await Promise.all([
+    Promise.all(
+      showcaseCats.map(cat =>
+        getProductsByCategory(cat.id, { per_page: 4, orderby: 'popularity', order: 'desc' }, { revalidate: 3600 })
+          .then(products => [cat.slug, products.filter(p => !!p.images[0]?.url)] as [string, Product[]])
+          .catch(() => [cat.slug, [] as Product[]] as [string, Product[]]),
+      ),
     ),
-  );
+    // Same hourly-cached listing as sitemap.xml and llms.txt (never throws)
+    getDeviceIndex(),
+  ]);
   const subcategoryProducts: Record<string, Product[]> = Object.fromEntries(showcase);
 
   // Biggest real discount (before de-duplication) — for the promo banner
@@ -264,5 +274,8 @@ export async function fetchHomepageData(
     productsMap[sk] = dd;
   }
 
-  return { categories, productsMap, subcategoriesMap, subcategoryProducts, maxDiscountPct };
+  return {
+    categories, productsMap, subcategoriesMap, subcategoryProducts, maxDiscountPct,
+    catalogProducts: deviceIndex.totals.products,
+  };
 }

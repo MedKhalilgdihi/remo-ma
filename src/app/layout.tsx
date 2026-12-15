@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
 import './globals.css';
 
@@ -67,15 +68,33 @@ export const viewport: Viewport = {
   themeColor: '#047857',
 };
 
-export default function RootLayout({
+/**
+ * Locale of the request, from the header the next-intl middleware sets for
+ * every /fr and /ar page. Routes outside the locale tree (root not-found)
+ * fall back to French, the default locale.
+ */
+async function requestLocale(): Promise<'fr' | 'ar'> {
+  const h = await headers();
+  return h.get('x-next-intl-locale') === 'ar' ? 'ar' : 'fr';
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // lang is set dynamically in [locale]/layout.tsx — not hardcoded here
-  // This prevents Arabic pages from being announced as French by screen readers
+  // lang and dir are in the server HTML (Dec 2026): crawlers and AI agents
+  // that do not run JavaScript saw <html> with no lang, so /ar pages did not
+  // declare Arabic / RTL. [locale]/layout.tsx still updates them on the
+  // client after a language switch.
+  const locale = await requestLocale();
   return (
-    <html className={`${inter.variable} h-full`} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={locale === 'ar' ? 'rtl' : 'ltr'}
+      className={`${inter.variable} h-full`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />

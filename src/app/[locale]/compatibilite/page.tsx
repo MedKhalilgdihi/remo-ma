@@ -1,25 +1,34 @@
 /**
  * /[locale]/compatibilite
  * ─────────────────────────────────────────────────────────────────────────────
- * Compatibility hub — lists all devices with links to their landing pages.
+ * Every phone and tablet model the catalogue covers, grouped by brand, with
+ * the number of cases in stock and a link to the model's page.
  *
- * SEO purpose: internal linking hub that distributes PageRank to all
- * device-specific compatibility pages. Also indexed as a CollectionPage
- * by Google, Perplexity, and Bing for generic queries like:
- *   "accessoires téléphone maroc"
- *   "guide compatibilité coques maroc"
+ * Dec 2026 (GEO audit): the hub listed six hand-picked devices while the
+ * catalogue covers more than 500 models. It now reads the live device index
+ * (lib/catalog/device-index.ts): Brand → Device → Products, the same graph as
+ * the device pages, the sitemap and llms.txt.
+ * Models with MIN_PRODUCTS_TO_INDEX in-stock products or more come first
+ * (indexed pages); the others are listed compactly (noindex, follow pages).
  */
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { DEVICE_ENTITIES, ECOSYSTEMS } from '@/lib/knowledge/EntityGraph';
+import { getDeviceIndex } from '@/lib/catalog/device-index.server';
+import { brandName, isIndexableDevice, indexableDevices, type DeviceIndex } from '@/lib/catalog/device-index';
+import { productsAr } from '@/lib/catalog/phone-brands';
 import JsonLd from '@/components/seo/JsonLd';
 import Breadcrumb from '@/components/ui/Breadcrumb';
-import { SITE_URL } from '@/lib/seo/schemas';
+import { SITE_URL, buildBreadcrumbSchema } from '@/lib/seo/schemas';
 
-export const revalidate = 86400;
+// Reads the live catalogue (cached one hour by wcFetch); the locale layout
+// reads request headers, so the page renders per request anyway.
+export const revalidate = 0;
+
+function brandAnchor(brand: string): string {
+  return `marque-${brand.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+}
 
 export async function generateMetadata({
   params,
@@ -27,13 +36,19 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const isAr = locale === 'ar';
+  const isAr  = locale === 'ar';
+  const index = await getDeviceIndex();
+  const n     = index.devices.length;
 
   // The root layout adds "| Remo.ma" to every title
-  const titleFr = 'Coques par téléphone : Samsung, iPhone, Xiaomi';
-  const titleAr = 'أغطية حسب الهاتف: سامسونغ، آيفون، شاومي';
-  const descFr  = "Choisissez votre téléphone (Samsung Galaxy, iPhone, Xiaomi, Redmi) pour voir les coques et étuis Remo.ma prévus pour ce modèle. Livraison au Maroc, paiement à la livraison.";
-  const descAr  = "اختر هاتفك (سامسونغ Galaxy، آيفون، شاومي، ريدمي) لعرض أغطية وحافظات ريمو.ما المخصصة لهذا الموديل. توصيل في المغرب والدفع عند الاستلام.";
+  const titleFr = 'Coques par modèle de téléphone : Samsung, iPhone, Xiaomi…';
+  const titleAr = 'أغطية حسب موديل الهاتف: سامسونج، آيفون، شاومي…';
+  const descFr  = n > 0
+    ? `Trouvez la coque de votre téléphone parmi ${n} modèles (Samsung Galaxy, iPhone, Redmi, Honor, Oppo, Motorola…). Livraison au Maroc, paiement à la livraison.`
+    : 'Trouvez la coque de votre téléphone (Samsung Galaxy, iPhone, Redmi, Honor, Oppo, Motorola…). Livraison au Maroc, paiement à la livraison.';
+  const descAr  = n > 0
+    ? `ابحث عن غطاء هاتفك بين ${n} موديلاً (سامسونج، آيفون، ريدمي، أونر، أوبو، موتورولا…). توصيل في المغرب والدفع عند الاستلام.`
+    : 'ابحث عن غطاء هاتفك (سامسونج، آيفون، ريدمي، أونر، أوبو، موتورولا…). توصيل في المغرب والدفع عند الاستلام.';
 
   return {
     title:       isAr ? titleAr : titleFr,
@@ -41,8 +56,9 @@ export async function generateMetadata({
     alternates: {
       canonical: `${SITE_URL}/${locale}/compatibilite`,
       languages: {
-        fr: `${SITE_URL}/fr/compatibilite`,
-        ar: `${SITE_URL}/ar/compatibilite`,
+        fr:          `${SITE_URL}/fr/compatibilite`,
+        ar:          `${SITE_URL}/ar/compatibilite`,
+        'x-default': `${SITE_URL}/fr/compatibilite`,
       },
     },
   };
@@ -50,34 +66,41 @@ export async function generateMetadata({
 
 // ── Schema ────────────────────────────────────────────────────────────────────
 
-function buildHubSchema(locale: string) {
-  const isAr = locale === 'ar';
+function buildHubSchema(locale: string, index: DeviceIndex) {
+  const isAr    = locale === 'ar';
+  const pageUrl = `${SITE_URL}/${locale}/compatibilite`;
+  const listed  = indexableDevices(index);
   return {
     '@context': 'https://schema.org',
-    '@type':    'CollectionPage',
-    '@id':      `${SITE_URL}/${locale}/compatibilite#page`,
-    name: isAr
-      ? 'أغطية حسب الهاتف — ريمو.ما'
-      : 'Coques par téléphone — Remo.ma',
-    url:    `${SITE_URL}/${locale}/compatibilite`,
-    hasPart: DEVICE_ENTITIES.map(d => ({
-      '@type': 'WebPage',
-      name:    isAr ? d.nameAr : d.nameFr,
-      url:     `${SITE_URL}/${locale}/compatibilite/${d.id}`,
-    })),
+    '@graph': [
+      {
+        '@type':    'CollectionPage',
+        '@id':      pageUrl,
+        url:        pageUrl,
+        name:       isAr ? 'أغطية حسب موديل الهاتف — ريمو.ما' : 'Coques par modèle de téléphone — Remo.ma',
+        inLanguage: isAr ? 'ar' : 'fr',
+        isPartOf:   { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: SITE_URL },
+        breadcrumb: buildBreadcrumbSchema([
+          { name: isAr ? 'الرئيسية' : 'Accueil', url: `${SITE_URL}/${locale}` },
+          { name: isAr ? 'الأغطية حسب الهاتف' : 'Compatibilité' },
+        ]),
+        ...(listed.length ? { mainEntity: { '@id': `${pageUrl}#devices` } } : {}),
+      },
+      ...(listed.length ? [{
+        '@type':         'ItemList',
+        '@id':           `${pageUrl}#devices`,
+        name:            isAr ? 'الموديلات التي لها غطاءان أو أكثر' : 'Modèles avec au moins deux coques en stock',
+        numberOfItems:   listed.length,
+        itemListElement: listed.map((d, i) => ({
+          '@type':  'ListItem',
+          position: i + 1,
+          name:     d.label,
+          url:      `${SITE_URL}/${locale}/compatibilite/${d.key}`,
+        })),
+      }] : []),
+    ],
   };
 }
-
-// ── Brand icons ───────────────────────────────────────────────────────────────
-
-const BRAND_ICONS: Record<string, string> = {
-  samsung: '🌌',
-  apple:   '🍎',
-  xiaomi:  '🔴',
-  huawei:  '🔷',
-  oppo:    '🟢',
-  google:  '🔵',
-};
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
@@ -87,118 +110,118 @@ export default async function CompatibiliteHubPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const isAr = locale === 'ar';
-
-  // Group devices by ecosystem/brand
-  const ecosystemGroups = ECOSYSTEMS.map(eco => ({
-    eco,
-    devices: DEVICE_ENTITIES.filter(d => d.ecosystem === eco.id),
-  })).filter(g => g.devices.length > 0);
+  const isAr  = locale === 'ar';
+  const index = await getDeviceIndex();
+  const brands = index.brands.filter(b => b.devices.some(d => d.inStock > 0));
+  const models = brands.reduce((n, b) => n + b.devices.filter(d => d.inStock > 0).length, 0);
 
   const breadcrumbs = [
-    { label: isAr ? 'الرئيسية'     : 'Accueil',         href: `/${locale}` },
-    { label: isAr ? 'دليل التوافق' : 'Compatibilité' },
+    { label: isAr ? 'الرئيسية' : 'Accueil', href: `/${locale}` },
+    { label: isAr ? 'الأغطية حسب الهاتف' : 'Compatibilité' },
   ];
 
   return (
     <>
-      <JsonLd id="schema-compat-hub" schema={buildHubSchema(locale)} />
+      <JsonLd id="schema-compat-hub" schema={buildHubSchema(locale, index)} />
 
-      <div className="bg-white min-h-screen">
+      <div className="min-h-screen bg-[var(--color-bg)]">
         <div className="container-remo py-6 sm:py-10" dir={isAr ? 'rtl' : 'ltr'}>
 
-          <Breadcrumb items={breadcrumbs} isRTL={isAr} className="mb-6" />
+          <Breadcrumb items={breadcrumbs} isRTL={isAr} className="mb-5" />
 
-          {/* Header */}
-          <div className={cn('mb-8', isAr && 'text-right')}>
-            <h1 className="text-[24px] sm:text-[30px] font-extrabold text-[var(--color-text-primary)] leading-[1.2] mb-3">
-              {isAr
-                ? 'دليل التوافق — أغطية حسب الهاتف'
-                : 'Guide de compatibilité — Coques par téléphone'}
+          <header className="mb-6" data-speakable="intro">
+            <h1 className="mb-3 text-[24px] font-extrabold leading-[1.2] text-[var(--color-text-primary)] sm:text-[30px]">
+              {isAr ? 'أغطية حسب موديل الهاتف' : 'Coques par modèle de téléphone'}
             </h1>
-            <p className="text-[14px] text-[var(--color-text-muted)] leading-[1.7] max-w-[600px]">
-              {isAr
-                ? 'اختر هاتفك لعرض الأغطية والحافظات المخصصة لموديله، مع التوصيل في جميع أنحاء المغرب والدفع عند الاستلام.'
-                : 'Choisissez votre téléphone pour voir les coques et étuis prévus pour son modèle, livrés partout au Maroc avec paiement à la livraison.'}
+            <p className="max-w-[640px] text-[14px] leading-[1.7] text-[var(--color-text-muted)]">
+              {models > 0
+                ? (isAr
+                    ? `أغطية وحافظات متوفرة لـ ${models} موديلاً من ${brands.length} علامة. اختر هاتفك: كل صفحة تعرض الأغطية التي يذكر اسمها هذا الموديل بالضبط، مع السعر والتوفر.`
+                    : `Des coques et étuis en stock pour ${models} modèles de ${brands.length} marques. Choisissez votre téléphone : chaque page montre les coques dont le titre nomme exactement ce modèle, avec prix et disponibilité.`)
+                : (isAr
+                    ? 'اختر هاتفك لعرض الأغطية والحافظات المخصصة لموديله.'
+                    : 'Choisissez votre téléphone pour voir les coques et étuis prévus pour son modèle.')}
             </p>
-          </div>
+            <p className="mt-2 max-w-[640px] text-[12.5px] leading-[1.6] text-[var(--color-text-muted)]">
+              {isAr
+                ? 'لا تعرف موديل هاتفك؟ الإعدادات ثم «حول الهاتف» (آيفون: الإعدادات ثم عام ثم «حول»).'
+                : 'Votre modèle exact : Paramètres › À propos du téléphone (iPhone : Réglages › Général › Informations).'}
+            </p>
+          </header>
 
-          {/* Grouped by ecosystem */}
+          {/* Jump to a brand */}
+          {brands.length > 1 && (
+            <nav aria-label={isAr ? 'العلامات' : 'Marques'} className="mb-8">
+              <ul className="flex flex-wrap gap-2">
+                {brands.map(b => (
+                  <li key={b.brand}>
+                    <a
+                      href={`#${brandAnchor(b.brand)}`}
+                      className="inline-flex rounded-full border border-[var(--color-surface-border)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-text-primary)]"
+                    >
+                      {brandName(b.brand, locale)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+
           <div className="space-y-10">
-            {ecosystemGroups.map(({ eco, devices }) => (
-              <section key={eco.id}>
-                {/* Ecosystem header */}
-                <div className={cn('flex items-center gap-3 mb-4', isAr && 'flex-row-reverse')}>
-                  <span
-                    className="text-2xl"
-                    aria-hidden="true"
-                  >
-                    {BRAND_ICONS[eco.brandSlug] ?? '📱'}
-                  </span>
-                  <div className={isAr ? 'text-right' : ''}>
-                    <h2 className="text-[16px] font-bold text-[var(--color-text-primary)]">
-                      {isAr ? eco.nameAr : eco.nameFr}
-                    </h2>
-                    <p className="text-[11.5px] text-[var(--color-text-muted)]">
-                      {isAr ? eco.taglineAr : eco.taglineFr}
-                    </p>
-                  </div>
-                </div>
+            {brands.map(b => {
+              const live  = b.devices.filter(d => d.inStock > 0);
+              const main  = live.filter(isIndexableDevice);
+              const other = live.filter(d => !isIndexableDevice(d));
+              return (
+                <section key={b.brand} id={brandAnchor(b.brand)} className="scroll-mt-24">
+                  <h2 className="mb-1 text-[18px] font-bold text-[var(--color-text-primary)]">
+                    {isAr ? `أغطية ${brandName(b.brand, locale)}` : `Coques ${b.brand}`}
+                  </h2>
+                  <p className="mb-4 text-[12.5px] text-[var(--color-text-muted)]">
+                    {isAr
+                      ? `${live.length} موديلاً، ${productsAr(b.inStock)}`
+                      : `${live.length === 1 ? '1 modèle' : `${live.length} modèles`}, ${b.inStock === 1 ? '1 produit' : `${b.inStock} produits`}`}
+                  </p>
 
-                {/* Device cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {devices.map(device => {
-                    const dName = isAr ? device.nameAr : device.nameFr;
-                    const href  = `/${locale}/compatibilite/${device.id}`;
-                    return (
-                      <Link
-                        key={device.id}
-                        href={href}
-                        className={cn(
-                          'group flex items-center gap-3',
-                          'rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]',
-                          'bg-[var(--color-surface-warm)] hover:bg-white hover:shadow-md',
-                          'hover:border-[var(--color-text-primary)]',
-                          'transition-all duration-200 p-4',
-                          isAr && 'flex-row-reverse',
-                        )}
-                      >
-                        {/* Device icon */}
-                        <div
-                          className={cn(
-                            'w-11 h-11 rounded-xl flex-none',
-                            'bg-white border border-[var(--color-surface-border)]',
-                            'flex items-center justify-center text-xl',
-                          )}
-                          aria-hidden="true"
-                        >
-                          📱
-                        </div>
+                  {main.length > 0 && (
+                    <ul className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                      {main.map(d => (
+                        <li key={d.key}>
+                          <Link
+                            href={`/${locale}/compatibilite/${d.key}`}
+                            className="flex h-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-surface-border)] bg-[var(--color-surface-warm)] px-3 py-2.5 transition-colors hover:border-[var(--color-text-primary)]"
+                          >
+                            <span className="text-[13px] font-semibold leading-tight text-[var(--color-text-primary)]" dir="ltr">
+                              {d.label.replace(new RegExp(`^${b.brand}\\s+`), '')}
+                            </span>
+                            <span className="flex-none text-[11px] text-[var(--color-text-muted)]">
+                              {isAr ? productsAr(d.inStock) : `${d.inStock} coques`}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
-                        {/* Name + meta */}
-                        <div className={cn('flex-1 min-w-0', isAr && 'text-right')}>
-                          <p className="text-[13px] font-bold text-[var(--color-text-primary)] leading-[1.3]">
-                            {dName}
-                          </p>
-                        </div>
-
-                        <ChevronRight
-                          size={15}
-                          className={cn(
-                            'text-[var(--color-text-muted)] flex-none',
-                            'group-hover:text-[var(--color-text-primary)] transition-colors',
-                            isAr && 'rotate-180',
-                          )}
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
-            ))}
+                  {other.length > 0 && (
+                    <ul className={cn('flex flex-wrap gap-x-3 gap-y-1.5 text-[12.5px]', main.length > 0 && 'mt-2')}>
+                      {other.map(d => (
+                        <li key={d.key}>
+                          <Link
+                            href={`/${locale}/compatibilite/${d.key}`}
+                            className="text-[var(--color-text-muted)] underline-offset-2 hover:text-[var(--color-text-primary)] hover:underline"
+                            dir="ltr"
+                          >
+                            {d.label.replace(new RegExp(`^${b.brand}\\s+`), '')}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              );
+            })}
           </div>
-
         </div>
       </div>
     </>

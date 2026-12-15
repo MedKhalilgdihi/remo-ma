@@ -33,7 +33,7 @@ import ProductGridSection    from './ProductGridSection';
 import BrandBanners          from './BrandBanners';
 import PriceBlock            from './PriceBlock';
 import WideBanner            from './WideBanner';
-import { withProducts, roundedCatalogSize } from '@/lib/catalog/phone-brands';
+import { withProducts, catalogSize } from '@/lib/catalog/phone-brands';
 
 /** Products shown by a grid section (more are fetched to survive de-duplication). */
 const GRID_DISPLAY_LIMIT = 8;
@@ -98,7 +98,7 @@ export default function SectionRenderer({
         products={section.source ? (data.productsMap[section.source] ?? []) : []}
         phoneCategories={withProducts(heroParent ? (data.subcategoriesMap?.[heroParent] ?? []) : [])}
         productsBySlug={data.subcategoryProducts ?? {}}
-        catalogSize={roundedCatalogSize(data.categories)}
+        catalogSize={catalogSize(data.catalogProducts ?? 0)}
         maxDiscountPct={data.maxDiscountPct ?? 0}
       />
     );

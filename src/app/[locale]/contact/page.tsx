@@ -78,7 +78,7 @@ export default async function ContactPage({
     { href: '/livraison',            fr: 'Livraison et frais',            ar: 'التوصيل والرسوم' },
     { href: '/conditions-generales', fr: 'Retours et conditions de vente', ar: 'الإرجاع وشروط البيع' },
     { href: '#faq',                  fr: 'Questions fréquentes',          ar: 'الأسئلة الشائعة' },
-    { href: '/compatibilite',        fr: 'Compatibilité des coques',      ar: 'توافق الأغطية' },
+    { href: '/compatibilite',        fr: 'Coques par téléphone',          ar: 'أغطية حسب الهاتف' },
     { href: '/a-propos',             fr: 'À propos de Remo.ma',           ar: 'من نحن' },
   ];
 

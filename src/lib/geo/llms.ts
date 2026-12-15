@@ -28,7 +28,7 @@ import { getBestSellers, getCategories, getProducts } from '@/lib/woocommerce.se
 import { getAllGuides } from '@/lib/eeat/guides';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
-import type { DeviceEntity } from '@/lib/knowledge/EntityGraph';
+import type { DeviceEntry } from '@/lib/catalog/device-index';
 import { devicesWithProducts } from '@/lib/catalog/device-pages';
 import { getCitiesSortedByRank, formatDeliveryTime, getCityShippingFee } from '@/lib/lso/cities';
 import type { Product, Category } from '@/types';
@@ -210,12 +210,23 @@ function comparisonsSection(locale: 'fr' | 'ar'): string {
   ].join('\n');
 }
 
-/** Only device pages that hold products (others are noindex — lib/catalog/device-pages.ts). */
-function devicesSection(devices: readonly DeviceEntity[]): string {
+/**
+ * Device pages (lib/catalog/device-index.ts): only indexed ones (two in-stock
+ * products or more). llms.txt keeps the `limit` biggest and links the hub;
+ * llms-full.txt lists them all with their count and price range.
+ */
+function devicesSection(devices: readonly DeviceEntry[], limit?: number): string {
   if (!devices.length) return '';
+  const shown = limit ? devices.slice(0, limit) : devices;
+  const price = (d: DeviceEntry) => d.minPrice > 0
+    ? (d.minPrice === d.maxPrice ? `, ${mad(d.minPrice)} MAD` : `, ${mad(d.minPrice)} à ${mad(d.maxPrice)} MAD`)
+    : '';
   return [
-    '## Accessoires par appareil',
-    ...devices.map(d => `- [${d.nameFr}](${SITE_URL}/fr/compatibilite/${d.id}): coques et étuis prévus pour ce modèle`),
+    '## Coques par modèle de téléphone',
+    ...shown.map(d => `- [Coques ${d.label}](${SITE_URL}/fr/compatibilite/${d.key}): ${d.inStock} en stock${price(d)}`),
+    ...(limit && devices.length > limit
+      ? [`- [Tous les modèles (${devices.length} pages)](${SITE_URL}/fr/compatibilite): liste complète par marque`]
+      : []),
   ].join('\n');
 }
 
@@ -329,7 +340,7 @@ export async function buildLlmsTxt(): Promise<string> {
     agentLinksSection(),
     guidesSection('fr'),
     comparisonsSection('fr'),
-    devicesSection(devices),
+    devicesSection(devices, 25),
     categoriesSection(categories),
     citiesSection(),
     productsSection(products, '## Produits populaires'),

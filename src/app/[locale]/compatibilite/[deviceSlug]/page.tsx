@@ -1,34 +1,38 @@
 /**
  * /[locale]/compatibilite/[deviceSlug]
  * ─────────────────────────────────────────────────────────────────────────────
- * One page per device in EntityGraph: the cases and pouches Remo.ma really
- * sells for it.
+ * One page per phone or tablet model the catalogue covers: the cases and
+ * pouches Remo.ma really sells for it, with their price, stock, version
+ * (4G / 5G) and the attributes their titles state.
  *
- * Example URL: /fr/compatibilite/galaxy-s25-ultra
- * Example URL: /ar/compatibilite/iphone-16-pro-max
+ * Example URL: /fr/compatibilite/galaxy-a16
+ * Example URL: /ar/compatibilite/redmi-note-13
  *
- * Rewritten Dec 2026 (indexing audit):
- *  - products: found by the device's model name and kept only when their
- *    title names that exact model (was: any product of the brand)
- *  - links: real WooCommerce categories of the brand (five of the six old
- *    tiles pointed to categories that do not exist → 404)
- *  - claims: delivery, payment and returns come from lib/geo/facts.ts (was
- *    "Livraison 24–48h", "Compatibilité vérifiée", chargers, earphones…)
- *  - URL: exact device id only, canonical on it; a page with no product is
- *    noindex and left out of the sitemap
- *  - FAQ: the visible FAQ and the FAQPage markup share one builder
+ * Dec 2026 (GEO audit): the pages used to exist for six hand-picked devices
+ * (lib/knowledge/EntityGraph). They now come from the live catalogue
+ * (lib/catalog/device-index.ts): every model a product title names has a
+ * page. Indexed from MIN_PRODUCTS_TO_INDEX in-stock products; below that the
+ * page stays reachable with noindex, follow and out of the sitemap.
+ * Kept from the previous rewrite: exact model ids only, claims from
+ * lib/geo/facts.ts only, visible FAQ = FAQPage markup.
  */
 
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Image from 'next/image';
 import { ChevronRight, RotateCcw, Banknote, Truck } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { DEVICE_ENTITIES, type DeviceEntity } from '@/lib/knowledge/EntityGraph';
-import { getCategories, searchProducts } from '@/lib/woocommerce.server';
-import { extractModels, namesModel } from '@/lib/catalog/models';
+import { getCategories, getProducts } from '@/lib/woocommerce.server';
+import { getDeviceIndex } from '@/lib/catalog/device-index.server';
+import {
+  brandName,
+  isIndexableDevice,
+  type DeviceEntry,
+  type DeviceIndex,
+} from '@/lib/catalog/device-index';
+import { productAttributes, featureLabel, materialLabel } from '@/lib/catalog/attributes';
+import { networkVersions } from '@/lib/catalog/models';
 import { phoneCategoryLabel, productsAr } from '@/lib/catalog/phone-brands';
+import { toCardProduct } from '@/lib/product/card';
 import {
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
@@ -36,13 +40,13 @@ import {
 } from '@/lib/geo/facts';
 import JsonLd from '@/components/seo/JsonLd';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import ProductCard from '@/components/product/ProductCard';
 import {
   buildCompatibilityFaqs,
-  buildCompatibilityPageSchemas,
-  type CompatibilityPageData,
+  buildCompatibilityPageSchema,
+  featureCounts,
 } from '@/lib/seo/compatibility-schema';
 import { SITE_URL } from '@/lib/seo/schemas';
-import { PRERENDER_CATALOG } from '@/lib/build-flags';
 import type { Category, Product } from '@/types';
 
 // Rendered on each request — see product/[slug]/page.tsx: the locale comes
@@ -50,60 +54,60 @@ import type { Category, Product } from '@/types';
 // WooCommerce responses stay cached by wcFetch (next.revalidate).
 export const revalidate = 0;
 
-// ── Static params ─────────────────────────────────────────────────────────────
-// Off at build time unless PRERENDER_CATALOG=1 (lib/build-flags.ts): each
-// device page calls WooCommerce. They render on first visit (ISR).
-
-export function generateStaticParams() {
-  if (!PRERENDER_CATALOG) return [];
-  return DEVICE_ENTITIES.flatMap(device => [
-    { locale: 'fr', deviceSlug: device.id },
-    { locale: 'ar', deviceSlug: device.id },
-  ]);
-}
+/** Most products shown on one device page (the largest model has 7). */
+const MAX_PRODUCTS = 48;
 
 // ── Data ──────────────────────────────────────────────────────────────────────
 
-/** Exact id only: resolveDevice() also accepts aliases and fragments
- *  ("ultra"), which would publish the same page under endless URLs. */
-function findDevice(slug: string): DeviceEntity | undefined {
-  return DEVICE_ENTITIES.find(d => d.id === slug);
-}
-
-/**
- * In-stock products whose title names this device's exact model — the same
- * rule as "similar products" on product pages (lib/catalog/models.ts).
- */
-async function getDeviceProducts(device: DeviceEntity): Promise<Product[]> {
-  const model = extractModels(device.nameFr)[0];
-  if (!model) return [];
-  // Titles often skip "Galaxy" ("Coque … Samsung S25 Ultra"): search without
-  // it, the title check below keeps exact matches only.
-  const query = model.brand === 'Samsung' ? model.query.replace(/^Galaxy\s+/i, '') : model.query;
-  const found = await searchProducts(query, { per_page: 48 }).catch(() => [] as Product[]);
-  return found.filter(p =>
-    p.status !== 'out_of_stock' && !!p.images[0]?.url && namesModel(p.name.fr, model),
-  );
+/** In-stock products of the device, in the index order (cheapest first). */
+async function getDeviceProducts(device: DeviceEntry): Promise<Product[]> {
+  const ids = device.productIds.slice(0, MAX_PRODUCTS).map(Number).filter(Boolean);
+  if (!ids.length) return [];
+  const found = await getProducts(
+    { include: ids, per_page: MAX_PRODUCTS, status: 'publish', orderby: 'include' },
+    { revalidate: 3600 },
+  ).catch(() => [] as Product[]);
+  const rank = new Map(device.productIds.map((id, i) => [id, i]));
+  return found
+    .filter(p => p.status !== 'out_of_stock')
+    .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
 }
 
 /** Slug fragments of the brand's WooCommerce categories ("coques-samsung"…). */
 const BRAND_CATEGORY_KEYS: Record<string, readonly string[]> = {
-  samsung: ['samsung'],
-  apple:   ['iphone', 'apple'],
-  xiaomi:  ['xiaomi', 'redmi', 'poco'],
+  Apple:  ['iphone', 'apple', 'ipad'],
+  Xiaomi: ['xiaomi', 'redmi', 'poco'],
+  Google: ['google', 'pixel'],
 };
 
-/** Real categories holding products: the brand's, then "Protection". */
-async function getDeviceCategories(device: DeviceEntity): Promise<Category[]> {
+/** Real categories of the brand that hold products, biggest first. */
+async function getBrandCategories(device: DeviceEntry): Promise<Category[]> {
   const categories = await getCategories({ per_page: 100 }, { revalidate: 3600 })
     .catch(() => [] as Category[]);
-  const keys = BRAND_CATEGORY_KEYS[device.brandSlug] ?? [device.brandSlug];
-  const filled = categories.filter(c => (c.productCount ?? 0) > 0);
-  const brand = filled
-    .filter(c => keys.some(k => c.slug.toLowerCase().includes(k)))
-    .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0));
-  const protection = filled.find(c => c.slug === 'protection');
-  return protection ? [...brand, protection] : brand;
+  const keys = BRAND_CATEGORY_KEYS[device.brand] ?? [device.brand.toLowerCase()];
+  return categories
+    .filter(c => (c.productCount ?? 0) > 0 && keys.some(k => c.slug.toLowerCase().includes(k)))
+    .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
+    .slice(0, 3);
+}
+
+/** Other models of the same brand with an indexed page, nearest first. */
+function siblingDevices(index: DeviceIndex, device: DeviceEntry, max = 12): DeviceEntry[] {
+  const brand = index.brands.find(b => b.brand === device.brand);
+  if (!brand) return [];
+  const list = brand.devices;
+  const at   = list.findIndex(d => d.key === device.key);
+  return list
+    .map((d, i) => ({ d, distance: Math.abs(i - at) }))
+    .filter(({ d }) => d.key !== device.key && isIndexableDevice(d))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, max)
+    .map(({ d }) => d)
+    .sort((a, b) => list.indexOf(a) - list.indexOf(b));
+}
+
+function mad(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
@@ -114,36 +118,38 @@ export async function generateMetadata({
   params: Promise<{ locale: string; deviceSlug: string }>;
 }): Promise<Metadata> {
   const { locale, deviceSlug } = await params;
-  const device = findDevice(deviceSlug);
+  const index  = await getDeviceIndex();
+  const device = index.byKey.get(deviceSlug);
   if (!device) return { title: 'Appareil introuvable', robots: { index: false } };
 
-  const isAr     = locale === 'ar';
-  const name     = isAr ? device.nameAr : device.nameFr;
-  const pageUrl  = `${SITE_URL}/${locale}/compatibilite/${device.id}`;
-  const products = await getDeviceProducts(device);
-  const count    = products.length;
-  const t        = DELIVERY_DAYS_TYPICAL;
+  const isAr    = locale === 'ar';
+  const name    = device.label;
+  const pageUrl = `${SITE_URL}/${locale}/compatibilite/${device.key}`;
+  const count   = device.inStock;
+  const t       = DELIVERY_DAYS_TYPICAL;
+  const price   = device.minPrice > 0 ? device.minPrice : 0;
 
-  const titleFr = `Coques et étuis ${name} au Maroc | Remo.ma`;
-  const titleAr = `أغطية وحافظات ${name} في المغرب | ريمو.ما`;
+  const titleFr = `Coque ${name} au Maroc${price ? ` dès ${mad(price)} MAD` : ''} | Remo.ma`;
+  const titleAr = `غطاء ${name} في المغرب${price ? ` ابتداءً من ${mad(price)} درهم` : ''} | ريمو.ما`;
   const descFr  = count > 0
-    ? `${count === 1 ? '1 coque' : `${count} coques et étuis`} pour le ${name} sur Remo.ma. Livraison en ${t.min} à ${t.max} jours ouvrés au Maroc, paiement à la livraison, retour gratuit sous ${RETURN_WINDOW_DAYS} jours.`
+    ? `${count === 1 ? '1 coque' : `${count} coques et étuis`} pour le ${name}${price ? ` dès ${mad(price)} MAD` : ''}. Livraison en ${t.min} à ${t.max} jours au Maroc, paiement à la livraison, retour gratuit sous ${RETURN_WINDOW_DAYS} jours.`
     : `Coques et étuis pour le ${name} sur Remo.ma.`;
   const descAr  = count > 0
-    ? `${productsAr(count)} لهاتف ${name} في ريمو.ما. توصيل خلال ${t.min} إلى ${t.max} أيام عمل في المغرب، الدفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+    ? `${productsAr(count)} لهاتف ${name}${price ? ` ابتداءً من ${mad(price)} درهم` : ''}. توصيل خلال ${t.min} إلى ${t.max} أيام في المغرب، الدفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
     : `أغطية وحافظات لهاتف ${name} في ريمو.ما.`;
 
   return {
     // absolute: the titles already end with the site name
     title:       { absolute: isAr ? titleAr : titleFr },
     description: isAr ? descAr : descFr,
-    // Nothing to buy for this device yet: keep the page out of the index
-    ...(count === 0 ? { robots: { index: false, follow: true } } : {}),
+    // One product (or none in stock): the product page answers better
+    ...(isIndexableDevice(device) ? {} : { robots: { index: false, follow: true } }),
     alternates: {
       canonical: pageUrl,
       languages: {
-        fr: `${SITE_URL}/fr/compatibilite/${device.id}`,
-        ar: `${SITE_URL}/ar/compatibilite/${device.id}`,
+        fr:          `${SITE_URL}/fr/compatibilite/${device.key}`,
+        ar:          `${SITE_URL}/ar/compatibilite/${device.key}`,
+        'x-default': `${SITE_URL}/fr/compatibilite/${device.key}`,
       },
     },
     openGraph: {
@@ -165,262 +171,223 @@ export default async function CompatibilityDevicePage({
   params: Promise<{ locale: string; deviceSlug: string }>;
 }) {
   const { locale, deviceSlug } = await params;
-  const device = findDevice(deviceSlug);
+  const index  = await getDeviceIndex();
+  const device = index.byKey.get(deviceSlug);
   if (!device) notFound();
 
   const isAr = locale === 'ar';
-  const name = isAr ? device.nameAr : device.nameFr;
+  const name = device.label;
   const t    = DELIVERY_DAYS_TYPICAL;
 
   const [products, categories] = await Promise.all([
     getDeviceProducts(device),
-    getDeviceCategories(device),
+    getBrandCategories(device),
   ]);
-  const shown = products.slice(0, 24);
-  const count = products.length;
-
-  const faqs = buildCompatibilityFaqs(device, locale, products.map(p => p.name.fr));
-
-  const pageData: CompatibilityPageData = {
-    device,
-    locale,
-    products: shown.map(p => ({
-      name: p.name.fr,
-      url:  `${SITE_URL}/${locale}/product/${p.slug}`,
-    })),
-    faqs,
-  };
-  const schemas = buildCompatibilityPageSchemas(pageData);
+  const count    = products.length;
+  const siblings = siblingDevices(index, device);
+  const types    = featureCounts(products).slice(0, 6);
+  const faqs     = buildCompatibilityFaqs(device, locale, products);
+  const schema   = buildCompatibilityPageSchema({ device, locale, products, faqs });
+  const brand    = brandName(device.brand, locale);
+  const prices   = products.map(p => p.price).filter(p => p > 0);
+  const min      = prices.length ? Math.min(...prices) : 0;
+  const max      = prices.length ? Math.max(...prices) : 0;
+  const n4       = products.filter(p => networkVersions(p.name.fr).includes('4G')).length;
+  const n5       = products.filter(p => networkVersions(p.name.fr).includes('5G')).length;
 
   const breadcrumbs = [
-    { label: isAr ? 'الرئيسية'     : 'Accueil',         href: `/${locale}` },
-    { label: isAr ? 'دليل التوافق' : 'Compatibilité',   href: `/${locale}/compatibilite` },
+    { label: isAr ? 'الرئيسية' : 'Accueil',                  href: `/${locale}` },
+    { label: isAr ? 'الأغطية حسب الهاتف' : 'Compatibilité', href: `/${locale}/compatibilite` },
     { label: name },
   ];
 
   // Store facts only (lib/geo/facts.ts)
   const chips = [
-    { icon: <Truck size={11} />,     fr: `Livraison en ${t.min} à ${t.max} jours ouvrés`, ar: `التوصيل خلال ${t.min} إلى ${t.max} أيام عمل` },
-    { icon: <Banknote size={11} />,  fr: 'Paiement à la livraison',                         ar: 'الدفع عند الاستلام' },
-    { icon: <RotateCcw size={11} />, fr: `Retour gratuit sous ${RETURN_WINDOW_DAYS} jours`, ar: `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}` },
+    { icon: <Truck size={12} />,     fr: `Livraison en ${t.min} à ${t.max} jours`,         ar: `التوصيل خلال ${t.min} إلى ${t.max} أيام` },
+    { icon: <Banknote size={12} />,  fr: 'Paiement à la livraison',                         ar: 'الدفع عند الاستلام' },
+    { icon: <RotateCcw size={12} />, fr: `Retour gratuit sous ${RETURN_WINDOW_DAYS} jours`, ar: `إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}` },
+  ];
+
+  // "En bref": the facts an answer engine quotes, as a definition list
+  const facts: Array<{ k: string; v: string }> = [
+    { k: isAr ? 'الهاتف' : 'Modèle',                     v: name },
+    { k: isAr ? 'العلامة' : 'Marque',                    v: brand },
+    { k: isAr ? 'المنتجات المتوفرة' : 'Produits en stock', v: isAr ? productsAr(count) : String(count) },
+    ...(min > 0 ? [{
+      k: isAr ? 'السعر' : 'Prix',
+      v: min === max
+        ? (isAr ? `${mad(min)} درهم` : `${mad(min)} MAD`)
+        : (isAr ? `من ${mad(min)} إلى ${mad(max)} درهم` : `de ${mad(min)} à ${mad(max)} MAD`),
+    }] : []),
+    ...(n4 + n5 > 0 ? [{
+      k: isAr ? 'النسخة المذكورة' : 'Version indiquée',
+      v: [n5 ? `5G (${n5})` : '', n4 ? `4G (${n4})` : ''].filter(Boolean).join(' · '),
+    }] : []),
+    { k: isAr ? 'التوصيل' : 'Livraison', v: isAr ? `${t.min} إلى ${t.max} أيام، الدفع عند الاستلام` : `${t.min} à ${t.max} jours, paiement à la livraison` },
   ];
 
   return (
     <>
-      {schemas.map((schema, i) => (
-        <JsonLd key={i} id={`schema-compat-${i}`} schema={schema} />
-      ))}
+      <JsonLd id="schema-compat" schema={schema} />
 
-      <div className="bg-white min-h-screen">
+      <div className="min-h-screen bg-[var(--color-bg)]">
         <div className="container-remo py-6 sm:py-10" dir={isAr ? 'rtl' : 'ltr'}>
 
-          {/* Breadcrumb */}
-          <Breadcrumb items={breadcrumbs} isRTL={isAr} className="mb-6" />
+          <Breadcrumb items={breadcrumbs} isRTL={isAr} className="mb-5" />
 
           {/* ── Hero ── */}
-          <div
+          <header
             data-speakable="intro"
-            className={cn(
-              'rounded-[var(--radius-xl)] overflow-hidden mb-8',
-              'bg-gradient-to-br from-[var(--color-surface-warm)] to-[var(--color-bg)]',
-              'border border-[var(--color-surface-border)]',
-              'p-6 sm:p-10',
-            )}
+            className="mb-8 rounded-[var(--radius-xl)] border border-[var(--color-surface-border)] bg-[var(--color-surface-warm)] p-5 sm:p-8"
           >
-            <div className={cn('flex items-start gap-4', isAr && 'flex-row-reverse')}>
-              <div
-                className={cn(
-                  'w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex-none',
-                  'bg-white shadow-md border border-[var(--color-surface-border)]',
-                  'flex items-center justify-center text-3xl sm:text-4xl',
-                )}
-                aria-hidden="true"
-              >
-                📱
-              </div>
-              <div className={cn('flex-1', isAr && 'text-right')}>
-                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--color-brand)] mb-1.5">
-                  {isAr ? 'دليل التوافق' : 'Guide de compatibilité'}
-                </p>
-                <h1 className="text-[22px] sm:text-[28px] font-extrabold text-[var(--color-text-primary)] leading-[1.2] mb-2">
-                  {isAr ? `أغطية وحافظات لهاتف ${name}` : `Coques et étuis pour ${name}`}
-                </h1>
-                <p className="text-[13.5px] text-[var(--color-text-muted)] leading-[1.7] max-w-[560px]">
-                  {count > 0
-                    ? (isAr
-                        ? `أغطية وحافظات مصممة لهاتف ${name}، متوفرة الآن في ريمو.ما (${productsAr(count)}). كل صفحة منتج تذكر الموديل المتوافق بالضبط.`
-                        : `${count === 1 ? '1 coque conçue' : `${count} coques et étuis conçus`} pour le ${name}, disponibles sur Remo.ma. Chaque fiche indique le modèle exact compatible.`)
-                    : (isAr
-                        ? `لا يتوفر حالياً أي غطاء لهاتف ${name}. تصفح أغطية العلامة أدناه.`
-                        : `Aucune coque pour le ${name} n'est disponible pour le moment. Parcourez les coques de la marque ci-dessous.`)}
-                </p>
+            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--color-brand)]">
+              {isAr ? `أغطية ${brand}` : `Coques ${brand}`}
+            </p>
+            <h1 className="mb-2 text-[22px] font-extrabold leading-[1.2] text-[var(--color-text-primary)] sm:text-[30px]">
+              {isAr ? `أغطية وحافظات ${name}` : `Coques et étuis pour ${name}`}
+            </h1>
+            <p className="max-w-[620px] text-[14px] leading-[1.7] text-[var(--color-text-muted)]">
+              {count > 0
+                ? (isAr
+                    ? `${productsAr(count)} لهاتف ${name} متوفرة الآن في ريمو.ما${min > 0 ? `، ابتداءً من ${mad(min)} درهم` : ''}. اسم كل منتج يذكر الموديل المتوافق بالضبط.`
+                    : `${count === 1 ? '1 coque conçue' : `${count} coques et étuis conçus`} pour le ${name}, en stock sur Remo.ma${min > 0 ? ` à partir de ${mad(min)} MAD` : ''}. Le titre de chaque produit indique le modèle exact compatible.`)
+                : (isAr
+                    ? `لا يتوفر حالياً أي غطاء لهاتف ${name}. تصفح أغطية ${brand} أدناه.`
+                    : `Aucune coque pour le ${name} n'est en stock pour le moment. Parcourez les coques ${brand} ci-dessous.`)}
+            </p>
 
-                {/* Trust chips */}
-                <div className={cn('flex flex-wrap gap-2 mt-4', isAr && 'justify-end')}>
-                  {chips.map((chip, i) => (
-                    <span
-                      key={i}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 px-2.5 py-1',
-                        'rounded-full text-[11px] font-semibold',
-                        'bg-white border border-[var(--color-surface-border)]',
-                        'text-[var(--color-text-muted)]',
-                      )}
-                    >
-                      <span className="text-[var(--color-brand)]">{chip.icon}</span>
-                      {isAr ? chip.ar : chip.fr}
-                    </span>
-                  ))}
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {chips.map((chip, i) => (
+                <li
+                  key={i}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-surface-border)] bg-[var(--color-bg)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--color-text-muted)]"
+                >
+                  <span className="text-[var(--color-brand)]" aria-hidden="true">{chip.icon}</span>
+                  {isAr ? chip.ar : chip.fr}
+                </li>
+              ))}
+            </ul>
+          </header>
+
+          {/* ── En bref ── */}
+          <section aria-labelledby="en-bref" className="mb-8">
+            <h2 id="en-bref" className="mb-3 text-[16px] font-bold text-[var(--color-text-primary)]">
+              {isAr ? 'باختصار' : 'En bref'}
+            </h2>
+            <dl className="grid grid-cols-1 overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-surface-border)] sm:grid-cols-2">
+              {facts.map(({ k, v }) => (
+                <div key={k} className="flex justify-between gap-4 border-b border-[var(--color-surface-border)] px-4 py-2.5 text-[13px] last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0">
+                  <dt className="text-[var(--color-text-muted)]">{k}</dt>
+                  <dd className="text-end font-semibold text-[var(--color-text-primary)]">{v}</dd>
                 </div>
-              </div>
-            </div>
-          </div>
+              ))}
+            </dl>
+          </section>
 
           {/* ── Products for this exact model ── */}
-          {shown.length > 0 && (
-            <section>
-              <h2 className={cn(
-                'text-[18px] font-bold text-[var(--color-text-primary)] mb-5',
-                isAr && 'text-right',
-              )}>
+          {count > 0 && (
+            <section aria-labelledby="produits" className="mb-10">
+              <h2 id="produits" className="mb-2 text-[18px] font-bold text-[var(--color-text-primary)]">
                 {isAr ? `الأغطية المتوفرة لهاتف ${name}` : `Coques et étuis disponibles pour le ${name}`}
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                {shown.map(product => {
-                  const pName  = isAr ? product.name.ar : product.name.fr;
-                  const pImage = product.images[0]?.url;
+              {types.length > 0 && (
+                <p className="mb-5 text-[12.5px] text-[var(--color-text-muted)]">
+                  {isAr ? 'حسب أسماء المنتجات: ' : "D'après les titres : "}
+                  {types.map(t => `${featureLabel(t.feature, locale)} (${t.count})`).join(' · ')}
+                </p>
+              )}
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
+                {products.map((product, i) => {
+                  const attrs    = productAttributes(product.name.fr);
+                  const versions = networkVersions(product.name.fr);
+                  const tags     = [
+                    ...versions,
+                    ...attrs.materials.slice(0, 1).map(m => materialLabel(m, locale)),
+                    ...attrs.features.filter(f => f !== 'transparent').slice(0, 2).map(f => featureLabel(f, locale)),
+                  ];
                   return (
-                    <Link
-                      key={product.id}
-                      href={`/${locale}/product/${product.slug}`}
-                      className={cn(
-                        'group flex flex-col gap-2',
-                        'rounded-[var(--radius-md)] border border-[var(--color-surface-border)]',
-                        'bg-[var(--color-surface-warm)] hover:bg-white hover:shadow-md',
-                        'transition-all duration-200 p-3',
-                        isAr && 'text-right',
+                    <li key={product.id} className="flex flex-col gap-2">
+                      <ProductCard product={toCardProduct(product)} priority={i < 2} />
+                      {tags.length > 0 && (
+                        <ul className="flex flex-wrap gap-1" aria-label={isAr ? 'الخصائص' : 'Caractéristiques'}>
+                          {tags.map(tag => (
+                            <li key={tag} className="rounded-full bg-[var(--color-surface-muted)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--color-text-muted)]">
+                              {tag}
+                            </li>
+                          ))}
+                        </ul>
                       )}
-                    >
-                      <div className="relative w-full aspect-square rounded-[var(--radius-sm)] overflow-hidden bg-white">
-                        {pImage ? (
-                          <Image
-                            unoptimized
-                            src={pImage}
-                            alt={pName}
-                            fill
-                            className="object-contain p-1"
-                            sizes="(max-width: 640px) 45vw, 16vw"
-                            quality={70}
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-2xl">📦</div>
-                        )}
-                      </div>
-                      <p className="text-[11.5px] font-medium text-[var(--color-text-primary)] line-clamp-2 leading-[1.3]">
-                        {pName}
-                      </p>
-                      <p className="text-[12px] font-bold text-[var(--color-brand)]">
-                        {product.price} MAD
-                      </p>
-                    </Link>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             </section>
           )}
 
-          {/* ── Real categories of the brand ── */}
-          {categories.length > 0 && (
-            <section className={shown.length > 0 ? 'mt-10' : ''}>
-              <h2 className={cn(
-                'text-[18px] font-bold text-[var(--color-text-primary)] mb-5',
-                isAr && 'text-right',
-              )}>
-                {isAr ? 'تصفح حسب الفئة' : 'Parcourir par catégorie'}
+          {/* ── Same brand: other models, then the brand's categories ── */}
+          {(siblings.length > 0 || categories.length > 0) && (
+            <section aria-labelledby="autres-modeles" className="mb-10">
+              <h2 id="autres-modeles" className="mb-4 text-[18px] font-bold text-[var(--color-text-primary)]">
+                {isAr ? `موديلات ${brand} أخرى` : `Autres modèles ${brand}`}
               </h2>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-                {categories.map(cat => {
-                  const label = phoneCategoryLabel(cat, locale).title;
-                  const n     = cat.productCount ?? 0;
-                  return (
-                    <Link
-                      key={cat.id}
-                      href={`/${locale}/category/${cat.slug}`}
-                      className={cn(
-                        'group rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]',
-                        'bg-[var(--color-surface-warm)] hover:bg-white',
-                        'hover:border-[var(--color-text-primary)] hover:shadow-md',
-                        'transition-all duration-200',
-                        'p-4 sm:p-5',
-                        'flex flex-col gap-2',
-                        isAr && 'text-right items-end',
-                      )}
-                    >
-                      <p className="text-[13px] font-bold text-[var(--color-text-primary)] leading-[1.3]">
-                        {label}
-                      </p>
-                      <p className="text-[11.5px] text-[var(--color-text-muted)] leading-[1.4]">
-                        {isAr ? productsAr(n) : (n === 1 ? '1 produit' : `${n} produits`)}
-                      </p>
-                      <span className={cn(
-                        'inline-flex items-center gap-1 mt-auto',
-                        'text-[11px] font-semibold text-[var(--color-brand)]',
-                        'group-hover:gap-2 transition-all',
-                        isAr && 'flex-row-reverse',
-                      )}>
-                        {isAr ? 'عرض المنتجات' : 'Voir les produits'}
-                        <ChevronRight size={11} className={isAr ? 'rotate-180' : ''} />
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
+              {siblings.length > 0 && (
+                <ul className="mb-4 flex flex-wrap gap-2">
+                  {siblings.map(d => (
+                    <li key={d.key}>
+                      <Link
+                        href={`/${locale}/compatibilite/${d.key}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-surface-border)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-text-primary)]"
+                      >
+                        <span dir="ltr">{d.label}</span>
+                        <span className="text-[11px] font-medium text-[var(--color-text-muted)]">{d.inStock}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {categories.length > 0 && (
+                <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                  {categories.map(cat => (
+                    <li key={cat.id}>
+                      <Link
+                        href={`/${locale}/category/${cat.slug}`}
+                        className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--color-brand)] hover:underline"
+                      >
+                        {phoneCategoryLabel(cat, locale).title}
+                        <span className="font-normal text-[var(--color-text-muted)]">
+                          ({isAr ? productsAr(cat.productCount ?? 0) : `${cat.productCount ?? 0} produits`})
+                        </span>
+                        <ChevronRight size={13} className="rtl:rotate-180" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
 
           {/* ── FAQ — same text as the FAQPage markup ── */}
-          <section
-            data-speakable="faq"
-            className="mt-10"
-          >
-            <h2 className={cn(
-              'text-[18px] font-bold text-[var(--color-text-primary)] mb-5',
-              isAr && 'text-right',
-            )}>
+          <section data-speakable="faq" aria-labelledby="faq" className="mb-10">
+            <h2 id="faq" className="mb-4 text-[18px] font-bold text-[var(--color-text-primary)]">
               {isAr ? 'أسئلة شائعة' : 'Questions fréquentes'}
             </h2>
-
-            <div className="divide-y divide-[var(--color-surface-border)] border border-[var(--color-surface-border)] rounded-[var(--radius-lg)] overflow-hidden">
+            <div className="divide-y divide-[var(--color-surface-border)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]">
               {faqs.map(({ q, a }, i) => (
-                <div key={i} className={cn('bg-white p-4', isAr && 'text-right')}>
-                  <h3 className="text-[13.5px] font-bold text-[var(--color-text-primary)] mb-1.5">
-                    {q}
-                  </h3>
-                  <p className="text-[12.5px] text-[var(--color-text-muted)] leading-[1.7]">
-                    {a}
-                  </p>
+                <div key={i} className="bg-[var(--color-bg)] p-4">
+                  <h3 className="mb-1.5 text-[14px] font-bold text-[var(--color-text-primary)]">{q}</h3>
+                  <p className="text-[13px] leading-[1.7] text-[var(--color-text-muted)]">{a}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          {/* ── CTA back to hub ── */}
-          <div className={cn('mt-10 pt-8 border-t border-[var(--color-surface-border)]', isAr && 'text-right')}>
-            <Link
-              href={`/${locale}/compatibilite`}
-              className={cn(
-                'inline-flex items-center gap-1.5 text-[12.5px] font-semibold',
-                'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]',
-                'transition-colors',
-                isAr && 'flex-row-reverse',
-              )}
-            >
-              <ChevronRight size={13} className={isAr ? '' : 'rotate-180'} />
-              {isAr ? 'جميع الأجهزة' : 'Tous les appareils'}
-            </Link>
-          </div>
-
+          <Link
+            href={`/${locale}/compatibilite`}
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
+          >
+            <ChevronRight size={14} className="rotate-180 rtl:rotate-0" aria-hidden="true" />
+            {isAr ? 'كل الهواتف' : 'Tous les téléphones'}
+          </Link>
         </div>
       </div>
     </>

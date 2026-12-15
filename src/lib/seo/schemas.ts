@@ -247,7 +247,7 @@ export interface ProductSchemaInput {
   category?: string;
   condition?: 'NewCondition' | 'UsedCondition' | 'RefurbishedCondition';
   /** Devices named in the title → isAccessoryOrSparePartFor (see lib/geo/devices.ts) */
-  compatibleDevices?: Array<{ name: string; brand?: string }>;
+  compatibleDevices?: Array<{ name: string; brand?: string; url?: string }>;
 }
 
 export function buildProductSchema(input: ProductSchemaInput) {
@@ -332,6 +332,8 @@ export function buildProductSchema(input: ProductSchemaInput) {
       '@type': 'Product',
       name:    d.name,
       ...(d.brand ? { brand: { '@type': 'Brand', name: d.brand } } : {}),
+      // The model's page on Remo.ma (/compatibilite/…): every case for it
+      ...(d.url ? { url: d.url } : {}),
     }));
   }
 

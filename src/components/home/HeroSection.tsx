@@ -32,7 +32,7 @@ interface HeroSectionProps {
   phoneCategories: Category[];
   /** Product photos per sub-category slug */
   productsBySlug:  Record<string, Product[]>;
-  /** Rounded catalogue size, or null to omit the number */
+  /** Exact number of products in the catalogue, or null to omit it */
   catalogSize:     number | null;
   /** Biggest real discount in % (0 = none) */
   maxDiscountPct:  number;
@@ -90,8 +90,8 @@ export default function HeroSection({
     eyebrow:      isAr ? 'توصيل لكل المدن · الدفع عند الاستلام' : 'Livraison partout au Maroc · Paiement à la livraison',
     title:        isAr ? 'أغطية وحافظات لهاتفك الذكي' : 'Coques et pochettes pour votre smartphone',
     sub:          isAr
-      ? `${catalogSize ? `أكثر من ${catalogSize} منتج` : 'أغطية وحافظات'}${brandList ? ` لهواتف ${brandList}` : ''}.`
-      : `${catalogSize ? `Plus de ${catalogSize} modèles` : 'Des coques et pochettes'}${brandList ? ` pour ${brandList}` : ''}.`,
+      ? `${catalogSize ? productsAr(catalogSize) : 'أغطية وحافظات'}${brandList ? ` لهواتف ${brandList}` : ''}.`
+      : `${catalogSize ? `${catalogSize} coques et accessoires` : 'Des coques et pochettes'}${brandList ? ` pour ${brandList}` : ''}.`,
     ctaLabel:     isAr ? 'اختر هاتفك' : 'Choisir mon téléphone',
     ctaHref:      `/${locale}#shop-by-phone`,
     secondaryLabel: maxDiscountPct >= 5

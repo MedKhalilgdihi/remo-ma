@@ -46,8 +46,9 @@ interface ProductInfoProps {
   isRTL:       boolean;
   /** Full canonical URL of this PDP — used in WhatsApp message */
   productUrl?: string;
-  /** Phone models the title names ("iPhone 15 Plus") — shown as "Compatible :" */
-  compatibleModels?: string[];
+  /** Phone models the title names ("iPhone 15 Plus") — shown as "Compatible :",
+   *  linked to the model's page (/compatibilite/…) when it is indexed */
+  compatibleModels?: Array<{ label: string; href?: string }>;
 }
 
 type ATCState = 'idle' | 'loading' | 'success';
@@ -318,7 +319,22 @@ export default function ProductInfo({
               <Check size={15} strokeWidth={2.5} className="mt-[2px] flex-none text-[var(--color-success)]" aria-hidden="true" />
               <span>
                 {isRTL ? 'متوافق مع: ' : 'Compatible : '}
-                <span dir="ltr">{compatibleModels.join(', ')}</span>
+                <span dir="ltr">
+                  {compatibleModels.map((model, i) => (
+                    <span key={model.label}>
+                      {i > 0 && ', '}
+                      {model.href ? (
+                        <Link
+                          href={model.href}
+                          className="underline decoration-[var(--color-surface-border)] underline-offset-2 hover:decoration-current"
+                          title={isRTL ? `كل أغطية ${model.label}` : `Toutes les coques ${model.label}`}
+                        >
+                          {model.label}
+                        </Link>
+                      ) : model.label}
+                    </span>
+                  ))}
+                </span>
               </span>
             </p>
             <p className="mt-1 text-[11.5px] leading-snug text-[var(--color-text-muted)]">

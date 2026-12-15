@@ -13,7 +13,8 @@ import { devicesWithProducts as devicePagesWithProducts } from '@/lib/catalog/de
 //  - /collection/… campaign pages (Ramadan, Black Friday, smartphones…):
 //    linked from nowhere, no products, noindex.
 //  - /guide and /comparer while no guide or comparison is published.
-//  - device pages (/compatibilite/…) without a product for that model.
+//  - device pages (/compatibilite/…) with fewer than MIN_PRODUCTS_TO_INDEX
+//    in-stock products (noindex: the product page answers better).
 
 const BASE    = 'https://remo.ma';
 const LOCALES = ['fr', 'ar'] as const;
@@ -168,15 +169,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
   }
 
-  // ── Device pages: only models with an in-stock product ────────────────────
-  // Same rule as the page (compatibilite/[deviceSlug]): a product counts when
-  // its title names the device's exact model. Pages without one are noindex.
+  // ── Device pages: models with MIN_PRODUCTS_TO_INDEX in-stock products ─────
+  // Same graph and rule as the pages (lib/catalog/device-index.ts): a product
+  // counts when its title names the exact model. Other models are noindex.
   const devicesWithProducts = devicePagesWithProducts(products);
   if (devicesWithProducts.length) {
     entries.push(...localized('/compatibilite', { changeFrequency: 'weekly', priority: 0.8 }));
   }
   for (const device of devicesWithProducts) {
-    entries.push(...localized(`/compatibilite/${device.id}`, {
+    entries.push(...localized(`/compatibilite/${device.key}`, {
       changeFrequency: 'weekly',
       priority:        0.75,
     }));

@@ -37,6 +37,8 @@ import {
 import { isAccessoryProduct } from '@/lib/geo/devices';
 import { getProductCatalogLinks } from '@/lib/linking';
 import { extractModels, namesModel, type DeviceModel } from '@/lib/catalog/models';
+import { getDeviceIndex } from '@/lib/catalog/device-index.server';
+import { isIndexableDevice } from '@/lib/catalog/device-index';
 import {
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
@@ -210,10 +212,11 @@ export default async function ProductPage({
   const titleModels = extractModels(product.name.fr);
   const titleModel  = titleModels[0];
 
-  const [similarResult, reviews, categories] = await Promise.all([
+  const [similarResult, reviews, categories, deviceIndex] = await Promise.all([
     getSimilarProducts(product, titleModel),
     getProductReviews(product.id, 3),
     getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
+    getDeviceIndex(),
   ]);
   const similar = similarResult.products;
   // Title "Autres produits pour iPhone 16e" only when that is what we show
@@ -250,6 +253,11 @@ export default async function ProductPage({
   const namedDevices = isAccessoryProduct(product.name.fr, product.category?.slug)
     ? titleModels.slice(0, 4)
     : [];
+  // Each named model links to its page (/compatibilite/…) when that page is indexed
+  const devicePageUrl = (model: DeviceModel): string | undefined =>
+    isIndexableDevice(deviceIndex.byKey.get(model.key))
+      ? `/${locale}/compatibilite/${model.key}`
+      : undefined;
 
   // ItemPage — ties the URL to the Product and exposes the REAL modification
   // date from WooCommerce (honest freshness signal for AI engines)
@@ -281,7 +289,10 @@ export default async function ProductPage({
       : undefined,
     // → isAccessoryOrSparePartFor (schema.org) — explicit title match only
     compatibleDevices: namedDevices.length
-      ? namedDevices.map(d => ({ name: d.label, brand: d.brand }))
+      ? namedDevices.map(d => {
+          const path = devicePageUrl(d);
+          return { name: d.label, brand: d.brand, ...(path ? { url: `${SITE_URL}${path}` } : {}) };
+        })
       : undefined,
   });
 
@@ -342,7 +353,7 @@ export default async function ProductPage({
                 locale={locale}
                 isRTL={isAr}
                 productUrl={productUrl}
-                compatibleModels={namedDevices.map(d => d.label)}
+                compatibleModels={namedDevices.map(d => ({ label: d.label, href: devicePageUrl(d) }))}
               />
 
               {/* Top review — real WooCommerce review only */}

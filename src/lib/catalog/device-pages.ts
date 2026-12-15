@@ -1,23 +1,35 @@
 /**
  * lib/catalog/device-pages.ts
  * ─────────────────────────────────────────────────────────────────────────────
- * Which /compatibilite/{device} pages have real content.
+ * Which /compatibilite/{device} pages are indexed, from a list of products the
+ * caller already fetched (sitemap.xml, llms.txt). Same graph and same rule as
+ * the pages themselves (lib/catalog/device-index.ts): a model counts when
+ * MIN_PRODUCTS_TO_INDEX in-stock products name it in their French title.
  *
- * Same rule as the page itself (compatibilite/[deviceSlug]/page.tsx sets
- * noindex without it): a device counts when an in-stock product with an image
- * names the device's exact model in its French title. Shared by the sitemap
- * and llms.txt / agents.md, so neither lists an empty, noindex page.
+ * Until Dec 2026 this listed the six hand-picked devices of
+ * lib/knowledge/EntityGraph; every model of the catalogue now has a page.
  */
 
-import { DEVICE_ENTITIES, type DeviceEntity } from '@/lib/knowledge/EntityGraph';
-import { extractModels, namesModel } from '@/lib/catalog/models';
+import { buildDeviceIndex, indexableDevices, type CatalogRow, type DeviceEntry, type DeviceIndex } from './device-index';
 import type { Product } from '@/types';
 
-export function devicesWithProducts(products: readonly Product[]): DeviceEntity[] {
-  return DEVICE_ENTITIES.filter(device => {
-    const model = extractModels(device.nameFr)[0];
-    return !!model && products.some(p =>
-      p.status !== 'out_of_stock' && !!p.images[0]?.url && namesModel(p.name.fr, model),
-    );
-  });
+export function rowsFromProducts(products: readonly Product[]): CatalogRow[] {
+  return products
+    .filter(p => !!p.slug)
+    .map(p => ({
+      id:      p.id,
+      name:    p.name.fr,
+      slug:    p.slug,
+      price:   p.price,
+      inStock: p.status !== 'out_of_stock',
+    }));
+}
+
+export function deviceIndexFromProducts(products: readonly Product[]): DeviceIndex {
+  return buildDeviceIndex(rowsFromProducts(products));
+}
+
+/** Device pages to list (indexed ones), most products first. */
+export function devicesWithProducts(products: readonly Product[]): DeviceEntry[] {
+  return indexableDevices(deviceIndexFromProducts(products));
 }

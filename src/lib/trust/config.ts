@@ -119,11 +119,6 @@ export const WHATSAPP_AGENT = {
   number:       '212600000000',
 } as const;
 
-// ── Trust stats ───────────────────────────────────────────────────────────────
-
-export const TRUST_STATS = [
-  { valueFr: '50 000+', valueAr: '+50,000', labelFr: 'Clients satisfaits', labelAr: 'عميل راضٍ' },
-  { valueFr: '4.9 / 5', valueAr: '4.9 / 5', labelFr: 'Note moyenne',       labelAr: 'متوسط التقييم' },
-  { valueFr: '98 %',    valueAr: '98 %',    labelFr: 'Livraisons réussies', labelAr: 'توصيل ناجح' },
-  { valueFr: '7j/7',    valueAr: '7 أيام',  labelFr: 'Support WhatsApp',    labelAr: 'دعم واتساب' },
-] as const;
+// ── Trust stats ── removed Dec 2026: "50 000+ clients", "4.9 / 5", "98 %"
+// and "7j/7" had no source (nothing used them). Real figures only, from
+// WooCommerce or lib/geo/facts.ts.

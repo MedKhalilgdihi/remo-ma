@@ -171,15 +171,17 @@ export function brandNames(categories: readonly Category[], locale: string, max 
 }
 
 /**
- * Catalogue size rounded DOWN for display ("plus de 650"), from the
- * top-level categories (WooCommerce counts include sub-categories).
- * Returns null when the number would not be meaningful.
+ * Exact catalogue size for display ("663 coques et accessoires"): the number
+ * of published products, from the same WooCommerce listing as sitemap.xml,
+ * llms.txt and the device pages (lib/catalog/device-index.server.ts).
+ *
+ * Was rounded down ("Plus de 650 modèles") until Dec 2026: answer engines
+ * read the homepage, the site map and llms.txt together, and two different
+ * numbers for one fact (650 vs 663) lower the trust they give the site.
+ * Returns null when the number would not be meaningful (WooCommerce down).
  */
-export function roundedCatalogSize(topLevel: readonly Category[]): number | null {
-  const total = topLevel.reduce((sum, c) => sum + (c.productCount ?? 0), 0);
-  if (total < 20) return null;
-  const step = total >= 100 ? 50 : 10;
-  return Math.floor(total / step) * step;
+export function catalogSize(publishedProducts: number): number | null {
+  return publishedProducts < 20 ? null : publishedProducts;
 }
 
 /** "1 modèle" / "218 modèles" */

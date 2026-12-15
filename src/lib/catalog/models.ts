@@ -9,12 +9,16 @@
  *     → Galaxy Tab S9 Plus, Galaxy Tab S10 Plus
  *
  * Used to link products made for the SAME model to each other (internal
- * linking) and to search the catalogue for that model. Tested against the
- * live catalogue (Dec 2026): 618 of 663 titles resolve; the rest are
+ * linking), to search the catalogue for that model and to build the device
+ * pages (lib/catalog/device-index.ts). Tested against the live catalogue
+ * (Dec 2026): 618 of 663 titles resolve, 548 distinct models; the rest are
  * accessories without a model or titles cut short in WooCommerce.
  *
- * 4G / 5G are ignored (the same case fits both, and titles say which);
- * Pro, Plus, Ultra, Lite, FE… are kept — they are different phones.
+ * 4G / 5G are folded into one model (one device page), but the 4G and 5G
+ * versions of a phone do not always share the same body (Redmi Note 13 4G
+ * and 5G differ), so networkVersions() reads the version a title names and
+ * the device pages show it. Pro, Plus, Ultra, Lite, FE… are kept — they are
+ * different phones.
  * Pure functions, no I/O — server or client.
  */
 
@@ -99,6 +103,8 @@ function normalize(name: string): string {
 
 function pretty(family: Family, word: string): string {
   if (/^(se|fe|xr|xs|xl|xe|fs|ne|ii|iii|iv|vi|vii|viii|ix|gt|ce|cmf|rog)$/.test(word)) return word.toUpperCase();
+  // Samsung writes its "s" / "e" models in lower case: Galaxy A05s, A21s, A04e
+  if (family.brand === 'Samsung' && /^[a-z]\d+[se]$/.test(word)) return word.slice(0, -1).toUpperCase() + word.slice(-1);
   if (/^[a-z]{1,2}\d/.test(word)) return word.toUpperCase();                       // a06 → A06
   if (/^\d+[a-z]+$/.test(word)) {
     // iPhone 16e, Pixel 9a, Phone 2a keep their lower case; 14t → 14T
@@ -110,12 +116,16 @@ function pretty(family: Family, word: string): string {
 function makeModel(family: Family, core: string, suffix: string): DeviceModel {
   const words = `${core} ${suffix}`
     .replace(SPACED_SERIES, '$1 $2')
+    .replace(/\bce(\d)/g, 'ce $1')                 // "Nord CE4 Lite" = "Nord CE 4 Lite"
+    .replace(/\b(\d{1,2})(i{1,3}|iv|vi{1,3}|ix)\b/g, '$1 $2') // "Xperia 1VI" = "Xperia 1 VI"
     .split(/\s+/)
     .filter(word => word && !NETWORK.test(word));
-  const short = `${family.series} ${words.map(w => pretty(family, w)).join(' ')}`
+  // "Motorola G24" and "Moto G24" are one phone: the G and E series are "Moto"
+  const series = family.brand === 'Motorola' && /^[ge]\d/.test(words[0] ?? '') ? 'Moto' : family.series;
+  const short = `${series} ${words.map(w => pretty(family, w)).join(' ')}`
     .replace(/^Asus\s+/, '')
     .trim();
-  const label = family.series === family.brand || family.brand === 'Apple' ? short : `${family.brand} ${short}`;
+  const label = series === family.brand || family.brand === 'Apple' ? short : `${family.brand} ${short}`;
   return {
     key:   short.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
     label,
@@ -173,4 +183,13 @@ export function primaryModel(productName: string): DeviceModel | undefined {
 /** True when the product title names this model. */
 export function namesModel(productName: string, model: DeviceModel): boolean {
   return extractModels(productName).some(m => m.key === model.key);
+}
+
+/** Network versions a title names ("… Note 13 Pro 4G et 5G" → 4G, 5G). Empty when it names none. */
+export function networkVersions(productName: string): Array<'4G' | '5G'> {
+  const text = normalize(productName);
+  const found: Array<'4G' | '5G'> = [];
+  if (/(?<![a-z0-9])4g(?![a-z0-9])/.test(text)) found.push('4G');
+  if (/(?<![a-z0-9])5g(?![a-z0-9])/.test(text)) found.push('5G');
+  return found;
 }

@@ -22,6 +22,7 @@ import type {
 
 import type { Product, Category } from '@/types';
 import { categoryNameAr, categoryDescription } from '@/lib/catalog/category-copy';
+import type { CatalogRow } from '@/lib/catalog/device-index';
 import { log, logTimer } from '@/lib/logger';
 import { IS_BUILD_PHASE } from '@/lib/build-flags';
 
@@ -517,6 +518,38 @@ export async function getProductLinks(options: FetchOptions = {}): Promise<Produ
         name:        decodeEntities(p.name),
         slug:        p.slug,
         categoryIds: (p.categories ?? []).map(c => String(c.id)),
+      });
+    }
+    if (batch.length < PER_PAGE) break;
+  }
+  return all;
+}
+
+/**
+ * Every published product as { id, name, slug, price, stock } — a light
+ * request (WordPress `_fields`) for the device index (lib/catalog/
+ * device-index.ts): device pages, their hub, the sitemap and llms.txt.
+ * Cached one hour.
+ */
+export async function getCatalogRows(options: FetchOptions = {}): Promise<CatalogRow[]> {
+  type Row = { id: number; name: string; slug: string; price?: string; stock_status?: string };
+  const PER_PAGE = 100;
+  const all: CatalogRow[] = [];
+
+  for (let page = 1; page <= 20; page++) {
+    const batch = await wcFetch<Row[]>(
+      '/products',
+      { per_page: PER_PAGE, page, status: 'publish', orderby: 'id', order: 'asc', _fields: 'id,name,slug,price,stock_status' },
+      { revalidate: 3600, ...options },
+    );
+    for (const p of batch) {
+      if (!p.slug) continue;
+      all.push({
+        id:      String(p.id),
+        name:    decodeEntities(p.name),
+        slug:    p.slug,
+        price:   parseFloat(p.price ?? '') || 0,
+        inStock: p.stock_status === 'instock',
       });
     }
     if (batch.length < PER_PAGE) break;

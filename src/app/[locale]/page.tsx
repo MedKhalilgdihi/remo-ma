@@ -55,6 +55,7 @@ export default async function HomePage({
     subcategoriesMap:    {} as Record<string, import('@/types').Category[]>,
     subcategoryProducts: {} as Record<string, import('@/types').Product[]>,
     maxDiscountPct:      0,
+    catalogProducts:     0,
   }));
 
 
