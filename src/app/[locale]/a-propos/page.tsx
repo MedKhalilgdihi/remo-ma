@@ -173,7 +173,8 @@ export default async function AboutPage({
       <div className="bg-white min-h-screen" dir={isAr ? 'rtl' : 'ltr'}>
 
         {/* ── Hero ──────────────────────────────────────────────────────── */}
-        <section className="bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] text-white py-16 px-4">
+        {/* id="about": the footer links to /a-propos#about (see Footer.tsx) */}
+        <section id="about" className="bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-secondary)] text-white py-16 px-4">
           <div className="container-remo">
             <div className="max-w-[640px]">
               <span className="inline-block text-[12px] font-bold uppercase tracking-widest opacity-75 mb-3">

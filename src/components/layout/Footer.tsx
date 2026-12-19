@@ -50,14 +50,19 @@ const FALLBACK_BRANDS: FooterLink[] = [
   { href: '/category/pochette-xiaomi', fr: 'Pochette Xiaomi',  ar: 'حافظات شاومي' },
 ];
 
+// "#about" and "#terms" point at the top of those pages (ids there). Agents
+// that look for an about / terms link by English keywords in the URL found
+// neither the French slugs nor rel="terms-of-service" (Hostinger "Visibilité
+// de l'IA", Dec 2026: "No link found for: about, terms"); a fragment adds the
+// word without a new URL, a redirect or a slug change.
 const HELP_LINKS: FooterLink[] = [
   { href: '/livraison',    fr: 'Livraison et frais',     ar: 'التوصيل والرسوم' },
   { href: '/track-order',  fr: 'Suivi de commande',      ar: 'تتبع طلبي' },
   { href: '#faq',          fr: 'Questions fréquentes',   ar: 'الأسئلة الشائعة' }, // → /fr#faq (homepage FAQ)
   { href: '/compatibilite', fr: 'Coques par téléphone',  ar: 'أغطية حسب الهاتف' },
-  { href: '/a-propos',     fr: 'À propos de Remo.ma',    ar: 'من نحن' },
+  { href: '/a-propos#about', fr: 'À propos de Remo.ma',  ar: 'من نحن' },
   { href: '/confidentialite', fr: 'Confidentialité',     ar: 'سياسة الخصوصية', rel: 'privacy-policy' },
-  { href: '/conditions-generales', fr: 'Conditions de vente', ar: 'شروط البيع', rel: 'terms-of-service' },
+  { href: '/conditions-generales#terms', fr: 'Conditions générales de vente', ar: 'شروط البيع', rel: 'terms-of-service' },
 ];
 
 function validUrl(value: string | undefined): string | null {

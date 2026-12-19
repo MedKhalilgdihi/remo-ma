@@ -27,13 +27,20 @@ const nextConfig: NextConfig = {
 
   // ── Image optimisation ────────────────────────────────────────────────────
   images: {
-    // AVIF served first (30-50% smaller than WebP), WebP fallback.
-    // Next.js negotiates via Accept header — zero JS, pure HTTP.
-    formats: ['image/avif', 'image/webp'],
+    // WebP only (Dec 2026). AVIF was served first, but on our own Node.js
+    // server (Hostinger, no image CDN) every AVIF version costs several times
+    // the CPU of a WebP one, for each width, after every redeploy (the image
+    // cache lives in .next/cache). Every phone in our market reads WebP.
+    formats: ['image/webp'],
 
-    // Exact spec: 5 device breakpoints × 4 fixed sizes = 20 slots per image.
-    // Combined with 2 formats (AVIF + WebP): 40 max cache entries per image URL.
-    // Previous config (8×8) generated 128 — 3× more.
+    // Only the qualities the components use (75 = next/image default,
+    // 85 = product gallery).
+    // Without this list any ?q=1…100 was accepted, so one photo could be
+    // re-encoded hundreds of times by changing the query string.
+    qualities: [60, 65, 70, 72, 75, 85],
+
+    // Exact spec: 5 device breakpoints × 4 fixed sizes = 20 slots per image
+    // and per quality, in one format (WebP).
     deviceSizes: [640, 768, 1024, 1280, 1536],
     imageSizes:  [64, 128, 256, 384],
 
@@ -42,13 +49,14 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 7776000,
 
     dangerouslyAllowSVG: false,
+    // Our own hosts only. images.unsplash.com and http://localhost were
+    // allowed but never used: anyone could make this server download and
+    // re-encode any Unsplash photo through /_next/image.
     remotePatterns: [
       { protocol: 'https', hostname: 'remo.ma' },
       { protocol: 'https', hostname: '*.remo.ma' },
       { protocol: 'https', hostname: 'cdn.remo.ma' },
       { protocol: 'https', hostname: 'api.remo.ma' },
-      { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'http',  hostname: 'localhost' },
     ],
   },
 
@@ -58,6 +66,10 @@ const nextConfig: NextConfig = {
       'lucide-react',
       'next-intl',
     ],
+    // One libvips thread per image (Next's default is half the CPU cores
+    // the machine reports — on shared hosting that is the whole physical
+    // server, far above our plan's share, so bursts hit the CPU limit).
+    imgOptConcurrency: 1,
   },
 
   compress:       true,

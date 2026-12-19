@@ -10,7 +10,16 @@ import { ImageResponse } from 'next/og';
 import { getComparison } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
 
-export const runtime     = 'edge';
+// Node.js runtime and a one-day cache (Dec 2026): on the edge runtime each of
+// these routes ran in its own sandbox (memory held for good) and the card was
+// drawn again on every request from a crawler or a link preview.
+export const revalidate = 86400;
+// No card is drawn at build time: each one is drawn on its first request,
+// then served from the cache (without this, Next treats the route as
+// dynamic and `revalidate` has no effect).
+export function generateStaticParams() {
+  return [];
+}
 export const contentType = 'image/jpeg';
 export const size        = { width: 1200, height: 630 };
 

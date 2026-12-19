@@ -12,7 +12,8 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const q      = searchParams.get('q') ?? '';
   const locale = searchParams.get('locale') ?? 'fr';
-  const limit  = Math.min(parseInt(searchParams.get('limit') ?? '6', 10), 12);
+  // A non-numeric ?limit= gave NaN, sent to WooCommerce as per_page=NaN
+  const limit  = Math.min(Math.max(parseInt(searchParams.get('limit') ?? '6', 10) || 6, 1), 12);
 
   if (q.length < 2) {
     return Response.json({ products: [], categories: [] } satisfies SearchResults);

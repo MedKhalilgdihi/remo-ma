@@ -75,6 +75,49 @@ const MAX_RETRIES       = IS_BUILD_PHASE ? 0 : 2;         // runtime: 3 attempts
 const RETRY_BASE_MS     = 600;     // exponential back-off: 600 ms, 1200 ms
 const RETRYABLE_CODES   = new Set([429, 500, 502, 503, 504]);
 
+// ── Server load (Dec 2026) ────────────────────────────────────────────────────
+//
+// Every page is rendered on request (the root layout reads headers), so
+// these WooCommerce calls run each time a cached answer expires — once per
+// URL and per crawler pass. Three settings keep api.remo.ma light:
+//
+// 1. DEFAULT_REVALIDATE — how long a WooCommerce answer is reused. It was
+//    120 s, so nearly every visit by a crawler (which comes back after more
+//    than two minutes) refetched every list of the page. Orders are priced
+//    by WooCommerce itself from product_id (api/orders), so a price shown up
+//    to 10 minutes late can never be charged. The webhook route
+//    (api/revalidate, WooCommerce webhook) clears the 'products' and
+//    'categories' tags at once when it is configured.
+const DEFAULT_REVALIDATE = 600;
+
+// 2. PRODUCT_FIELDS — WooCommerce only computes the fields it is asked for
+//    (WC_REST_Products_V2_Controller::get_product_data). Without `_fields`
+//    every product of every list also cost related_ids (related-product
+//    queries, i.e. N+1 per list), price_html, permalink, upsells… that
+//    transformProduct never reads, and the answers were 3–4× bigger.
+//    Keep this list in step with transformProduct below.
+export const PRODUCT_FIELDS = [
+  'id', 'name', 'slug', 'status', 'featured',
+  'description', 'short_description', 'sku',
+  'price', 'regular_price', 'stock_quantity', 'stock_status',
+  'average_rating', 'rating_count', 'total_sales', 'weight',
+  'date_created', 'date_modified',
+  'categories', 'tags', 'images', 'attributes', 'meta_data',
+].join(',');
+export const CATEGORY_FIELDS = 'id,name,slug,parent,description,image,count,menu_order';
+
+// 3. Logging — a line per WooCommerce call (cache hits included) filled the
+//    Hostinger runtime log (≈13 lines per page view). Only slow calls and
+//    errors are logged now.
+const SLOW_FETCH_MS = 1_500;
+
+/** Cache tag for an endpoint, so api/revalidate can clear products or categories. */
+function cacheTags(endpoint: string): string[] {
+  return endpoint.startsWith('/products/categories') ? ['categories']
+    : endpoint.startsWith('/products') ? ['products']
+    : [];
+}
+
 // ── Fetch type ────────────────────────────────────────────────────────────────
 
 type FetchOptions = {
@@ -103,6 +146,7 @@ async function wcFetch<T>(
 
   const url = `${API_BASE}${endpoint}${qs.toString() ? `?${qs}` : ''}`;
 
+  const startedAt = Date.now();
   const done = logTimer('wc:fetch', endpoint);
   let lastError: Error | undefined;
 
@@ -133,8 +177,8 @@ async function wcFetch<T>(
           // Removing the dynamic header restores full ISR effectiveness.
         },
         next: {
-          revalidate: options.revalidate ?? 120,
-          tags: options.tags,
+          revalidate: options.revalidate ?? DEFAULT_REVALIDATE,
+          tags: options.tags ?? cacheTags(endpoint),
         },
       });
 
@@ -159,7 +203,9 @@ async function wcFetch<T>(
       }
 
       const data = await res.json() as T;
-      done({ status: res.status, attempt });
+      if (attempt > 0 || Date.now() - startedAt >= SLOW_FETCH_MS) {
+        done({ status: res.status, attempt });
+      }
       return data;
 
     } catch (err) {
@@ -395,7 +441,7 @@ export async function getProducts(
 ): Promise<Product[]> {
   const wc = await wcFetch<WCProduct[]>(
     '/products',
-    query as Record<string, string | number | boolean | number[]>,
+    { _fields: PRODUCT_FIELDS, ...query } as Record<string, string | number | boolean | number[]>,
     options
   );
   return wc.map(transformProduct);
@@ -409,12 +455,12 @@ export async function getProduct(
     if (typeof slugOrId === 'string' && isNaN(Number(slugOrId))) {
       const results = await wcFetch<WCProduct[]>(
         '/products',
-        { slug: slugOrId, per_page: 1 },
+        { slug: slugOrId, per_page: 1, _fields: PRODUCT_FIELDS },
         options
       );
       return results[0] ? transformProduct(results[0]) : null;
     }
-    const p = await wcFetch<WCProduct>(`/products/${slugOrId}`, {}, options);
+    const p = await wcFetch<WCProduct>(`/products/${slugOrId}`, { _fields: PRODUCT_FIELDS }, options);
     return transformProduct(p);
   } catch {
     return null;
@@ -474,7 +520,8 @@ export async function getRelatedProducts(
   limit = 6
 ): Promise<Product[]> {
   try {
-    const p = await wcFetch<WCProduct>(`/products/${productId}`);
+    // The one request that needs related_ids (WooCommerce computes them only when asked)
+    const p = await wcFetch<Pick<WCProduct, 'id' | 'related_ids'>>(`/products/${productId}`, { _fields: 'id,related_ids' });
     if (!p.related_ids?.length) return [];
     return getProducts({ include: p.related_ids.slice(0, limit) });
   } catch {
@@ -590,7 +637,7 @@ export async function getCategories(
 ): Promise<Category[]> {
   const wc = await wcFetch<WCCategory[]>(
     '/products/categories',
-    { hide_empty: false, ...query } as Record<string, string | number | boolean | number[]>,
+    { hide_empty: false, _fields: CATEGORY_FIELDS, ...query } as Record<string, string | number | boolean | number[]>,
     { revalidate: 3600, ...options }
   );
   return wc.map(transformCategory);
@@ -603,7 +650,7 @@ export async function getCategoryBySlug(
   try {
     const results = await wcFetch<WCCategory[]>(
       '/products/categories',
-      { slug, per_page: 1 },
+      { slug, per_page: 1, _fields: CATEGORY_FIELDS },
       { revalidate: 3600, ...options }
     );
     return results[0] ? transformCategory(results[0]) : null;
@@ -619,7 +666,7 @@ export async function getSubcategoriesByParent(
   try {
     const results = await wcFetch<WCCategory[]>(
       '/products/categories',
-      { parent: String(parentId), hide_empty: false, per_page: 100 },
+      { parent: String(parentId), hide_empty: false, per_page: 100, _fields: CATEGORY_FIELDS },
       { revalidate: 3600, ...options }
     );
     return results.map(transformCategory);
@@ -635,7 +682,7 @@ export async function getTopLevelCategories(
   try {
     const results = await wcFetch<WCCategory[]>(
       '/products/categories',
-      { parent: 0, hide_empty: false, per_page: limit, orderby: 'id', order: 'asc' },
+      { parent: 0, hide_empty: false, per_page: limit, orderby: 'id', order: 'asc', _fields: CATEGORY_FIELDS },
       { revalidate: 3600, ...options }
     );
     return results.map(transformCategory);

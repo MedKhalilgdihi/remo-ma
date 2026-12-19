@@ -14,7 +14,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^11.3.0",
     "lucide-react": "^0.400.0",
-    "next": "^15.5.29",
+    "next": "^15.5.31",
     "next-intl": "^4.17.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",

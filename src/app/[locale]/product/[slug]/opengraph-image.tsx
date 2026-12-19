@@ -15,7 +15,16 @@
 import { ImageResponse } from 'next/og';
 import { getProduct } from '@/lib/woocommerce.server';
 
-export const runtime = 'edge';
+// Node.js runtime and a one-day cache (Dec 2026): on the edge runtime each of
+// these routes ran in its own sandbox (memory held for good) and the card was
+// drawn again on every request from a crawler or a link preview.
+export const revalidate = 86400;
+// No card is drawn at build time: each one is drawn on its first request,
+// then served from the cache (without this, Next treats the route as
+// dynamic and `revalidate` has no effect).
+export function generateStaticParams() {
+  return [];
+}
 export const contentType = 'image/jpeg';
 export const size = { width: 1200, height: 630 };
 export const alt = 'Remo.ma Product';
@@ -107,8 +116,10 @@ export default async function Image({ params }: Props) {
               style={{
                 position:     'absolute',
                 bottom:       '28px',
-                left:         isAr ? undefined : '28px',
-                right:        isAr ? '28px' : undefined,
+                // Only the side that applies: an `undefined` style value
+                // makes next/og throw ("reading 'trim'"), and the whole
+                // image answered 500 for every product (Dec 2026).
+                ...(isAr ? { right: '28px' } : { left: '28px' }),
                 background:   PRIMARY,
                 color:        'white',
                 fontSize:     '28px',

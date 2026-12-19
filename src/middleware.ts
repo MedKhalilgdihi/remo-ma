@@ -8,6 +8,7 @@
  *   3. Markdown for agents: `Accept: text/markdown` on a page that has a
  *      Markdown twin (home, product, guide, comparison) → the twin, same URL
  *   4. Link header on the homepage (llms.txt, Markdown twin, MCP card)
+ *   5. Unknown paths without a language answer 404, not a redirect
  *
  * Keep this file SLIM — every byte adds cold-start latency.
  * No Node.js imports (fs, path, crypto, Buffer) — Edge only.
@@ -17,6 +18,7 @@ import createMiddleware from 'next-intl/middleware';
 import { NextResponse }  from 'next/server';
 import type { NextRequest } from 'next/server';
 import { locales, defaultLocale } from './i18n/config';
+import { isLocalizedRoute } from './i18n/routes';
 import { markdownTwinPath, prefersMarkdown, homepageLinkHeader } from './lib/agents/negotiation';
 
 // ── i18n middleware ───────────────────────────────────────────────────────────
@@ -103,6 +105,20 @@ export default function middleware(req: NextRequest): NextResponse {
     md.headers.set('Vary', 'Accept');
     md.headers.set('Cache-Control', 'private, no-store');
     return md;
+  }
+
+  // Unknown page without a language (/wp-admin, /xyz-123): no 308 to
+  // /fr/xyz-123 but a 404 at the same URL. It is rendered from /fr/xyz-123
+  // (internal rewrite, French 404 page of app/not-found.tsx): left as is,
+  // /xyz-123 would match [locale] with locale "xyz-123", and the 404 came
+  // back as an empty error shell. Pages that exist under app/[locale] still
+  // get /fr added (see i18n/routes.ts).
+  if (!isLocalizedRoute(pathname)) {
+    const url = req.nextUrl.clone();
+    url.pathname = `/${defaultLocale}${pathname}`;
+    const missing = NextResponse.rewrite(url);
+    for (const [key, value] of SECURITY_HEADERS) missing.headers.set(key, value);
+    return missing;
   }
 
   // Run i18n routing — returns a redirect or a pass-through response
