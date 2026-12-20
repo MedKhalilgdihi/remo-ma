@@ -32,6 +32,14 @@ const intlMiddleware = createMiddleware({
   // off nothing ever reads it, and a Set-Cookie header on every page stops
   // CDN/browser caching — keep the v3 behaviour: no cookie.
   localeCookie: false,
+  // No hreflang `Link` response header. next-intl's header gives x-default
+  // as the URL WITHOUT a language (https://remo.ma/product/x), which only
+  // 308-redirects to /fr/product/x: Googlebot read it on every page and
+  // listed one such URL per page under "Page avec redirection" in Search
+  // Console (724 in Dec 2026), and it contradicted the x-default of the HTML.
+  // Every page already declares its hreflang (fr, ar, x-default → /fr/…) in
+  // <head> via generateMetadata, and sitemap.xml repeats it.
+  alternateLinks: false,
 });
 
 // ── Security headers (edge — applied before RSC render) ───────────────────────
