@@ -135,7 +135,7 @@ export default async function GuidePage({
                   priority
                   className="object-cover"
                   sizes="(max-width: 767px) 100vw, (max-width: 1280px) 80vw, 720px"
-                  quality={78}
+                  quality={75}
                 />
                 {/* Overlay */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />

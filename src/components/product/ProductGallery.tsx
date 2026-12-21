@@ -169,7 +169,7 @@ export default function ProductGallery({
                     fill
                     className="object-contain p-6 sm:p-10 mix-blend-multiply"
                     sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 560px"
-                    quality={78}
+                    quality={75}
                     priority
                   />
                 </motion.div>
