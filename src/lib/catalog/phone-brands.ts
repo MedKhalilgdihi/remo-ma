@@ -9,6 +9,7 @@
  */
 
 import type { Category } from '@/types';
+import type { BrandLogoId } from './brand-logos';
 
 interface PhoneBrand {
   /** Substring searched in the category slug */
@@ -17,23 +18,25 @@ interface PhoneBrand {
   ar:    string;
   /** Brand colour, used as a small accent only */
   color: string;
+  /** One-colour logo (lib/catalog/brand-logos.ts); none → photo tile */
+  logo?: BrandLogoId;
 }
 
 const PHONE_BRANDS: readonly PhoneBrand[] = [
-  { key: 'iphone',   fr: 'iPhone',       ar: 'آيفون',      color: '#1D1D1F' },
-  { key: 'apple',    fr: 'iPhone',       ar: 'آيفون',      color: '#1D1D1F' },
-  { key: 'samsung',  fr: 'Samsung',      ar: 'سامسونج',    color: '#1428A0' },
-  { key: 'redmi',    fr: 'Redmi',        ar: 'ريدمي',      color: '#FF6900' },
-  { key: 'xiaomi',   fr: 'Xiaomi',       ar: 'شاومي',      color: '#FF6900' },
-  { key: 'honor',    fr: 'Honor',        ar: 'أونر',       color: '#2B2B2B' },
-  { key: 'oppo',     fr: 'Oppo',         ar: 'أوبو',       color: '#1BA784' },
-  { key: 'realme',   fr: 'Realme',       ar: 'ريلمي',      color: '#D9A400' },
-  { key: 'oneplus',  fr: 'OnePlus',      ar: 'ون بلس',     color: '#EB0028' },
-  { key: 'google',   fr: 'Google Pixel', ar: 'جوجل بكسل',  color: '#4285F4' },
-  { key: 'pixel',    fr: 'Google Pixel', ar: 'جوجل بكسل',  color: '#4285F4' },
-  { key: 'huawei',   fr: 'Huawei',       ar: 'هواوي',      color: '#C7000B' },
-  { key: 'motorola', fr: 'Motorola',     ar: 'موتورولا',   color: '#5C92FA' },
-  { key: 'vivo',     fr: 'Vivo',         ar: 'فيفو',       color: '#415FFF' },
+  { key: 'iphone',   fr: 'iPhone',       ar: 'آيفون',      color: '#1D1D1F', logo: 'apple' },
+  { key: 'apple',    fr: 'iPhone',       ar: 'آيفون',      color: '#1D1D1F', logo: 'apple' },
+  { key: 'samsung',  fr: 'Samsung',      ar: 'سامسونج',    color: '#1428A0', logo: 'samsung' },
+  { key: 'redmi',    fr: 'Redmi',        ar: 'ريدمي',      color: '#FF6900', logo: 'xiaomi' },
+  { key: 'xiaomi',   fr: 'Xiaomi',       ar: 'شاومي',      color: '#FF6900', logo: 'xiaomi' },
+  { key: 'honor',    fr: 'Honor',        ar: 'أونر',       color: '#2B2B2B', logo: 'honor' },
+  { key: 'oppo',     fr: 'Oppo',         ar: 'أوبو',       color: '#1BA784', logo: 'oppo' },
+  { key: 'realme',   fr: 'Realme',       ar: 'ريلمي',      color: '#D9A400', logo: 'realme' },
+  { key: 'oneplus',  fr: 'OnePlus',      ar: 'ون بلس',     color: '#EB0028', logo: 'oneplus' },
+  { key: 'google',   fr: 'Google Pixel', ar: 'جوجل بكسل',  color: '#4285F4', logo: 'google' },
+  { key: 'pixel',    fr: 'Google Pixel', ar: 'جوجل بكسل',  color: '#4285F4', logo: 'google' },
+  { key: 'huawei',   fr: 'Huawei',       ar: 'هواوي',      color: '#C7000B', logo: 'huawei' },
+  { key: 'motorola', fr: 'Motorola',     ar: 'موتورولا',   color: '#5C92FA', logo: 'motorola' },
+  { key: 'vivo',     fr: 'Vivo',         ar: 'فيفو',       color: '#415FFF', logo: 'vivo' },
   { key: 'tecno',    fr: 'Tecno',        ar: 'تكنو',       color: '#0057B8' },
   { key: 'infinix',  fr: 'Infinix',      ar: 'إنفينكس',    color: '#2B2B2B' },
   { key: 'nothing',  fr: 'Nothing',      ar: 'نوثينغ',     color: '#2B2B2B' },
@@ -72,6 +75,8 @@ export interface PhoneCategoryLabel {
   /** Full title: FR keeps the WooCommerce name, AR is composed */
   title: string;
   color: string;
+  /** One-colour brand logo, null when the brand has none (or no brand) */
+  logo:  BrandLogoId | null;
   /** True when the slug matched a known phone brand */
   isPhoneBrand: boolean;
 }
@@ -88,7 +93,7 @@ export function phoneCategoryLabel(cat: Category, locale: string): PhoneCategory
     : (isAr ? 'إكسسوارات' : 'Accessoires');
 
   if (!brand) {
-    return { brand: name, kind: kindLabel, title: name, color: '#2B2B2B', isPhoneBrand: false };
+    return { brand: name, kind: kindLabel, title: name, color: '#2B2B2B', logo: null, isPhoneBrand: false };
   }
 
   const brandLabel = isAr ? brand.ar : brand.fr;
@@ -97,6 +102,7 @@ export function phoneCategoryLabel(cat: Category, locale: string): PhoneCategory
     kind:  kindLabel,
     title: isAr ? `${kindLabel} ${brandLabel}` : cat.name.fr,
     color: brand.color,
+    logo:  brand.logo ?? null,
     isPhoneBrand: true,
   };
 }

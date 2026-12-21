@@ -4,6 +4,11 @@
  *
  * RSC. Real data only: empty sub-categories are hidden, the biggest come
  * first, and every tile shows its real product count.
+ *
+ * Tile picture: the brand's one-colour logo (dark grey, light grey in dark
+ * mode — components/ui/BrandLogo), recognised at a glance. A category with
+ * no logo (Coques Tablette, Tecno…) keeps a real product photo, then a
+ * phone icon. A line under the grid says the logos only show compatibility.
  */
 
 import Link from 'next/link';
@@ -11,6 +16,7 @@ import Image from 'next/image';
 import { ArrowRight, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
+import BrandLogo from '@/components/ui/BrandLogo';
 import {
   phoneCategoryLabel,
   withProducts,
@@ -27,7 +33,7 @@ interface SubcategoriesStripProps {
   subFr?:        string;
   subAr?:        string;
   subcategories: Category[];
-  /** Real product photos per sub-category slug (tile thumbnail) */
+  /** Real product photos per sub-category slug (tile without a brand logo) */
   productsBySlug?: Record<string, Product[]>;
   /** "Voir tout" target — the parent category page */
   href?:         string;
@@ -72,7 +78,9 @@ export default function SubcategoriesStrip({
         {items.map(cat => {
           const label = phoneCategoryLabel(cat, locale);
           const count = cat.productCount ?? 0;
-          const photo = productsBySlug?.[cat.slug]?.find(p => !!p.images[0]?.url)?.images[0];
+          const photo = label.logo
+            ? undefined
+            : productsBySlug?.[cat.slug]?.find(p => !!p.images[0]?.url)?.images[0];
 
           return (
             <li key={cat.id}>
@@ -85,9 +93,24 @@ export default function SubcategoriesStrip({
                   'hover:-translate-y-0.5 hover:border-[var(--color-primary)] hover:shadow-[var(--shadow-card)]',
                 )}
               >
-                {/* Real product photo of the category; phone icon as fallback.
-                    One brand colour for every tile (no per-brand rainbow). */}
-                {photo ? (
+                {/* Brand logo in one colour (no per-brand rainbow); real
+                    product photo when the brand has no logo; phone icon last. */}
+                {label.logo ? (
+                  <span
+                    className={cn(
+                      'flex h-16 w-16 flex-none items-center justify-center rounded-[14px]',
+                      'bg-[var(--color-surface-alt)] dark:bg-[var(--color-surface-muted)]',
+                      'text-[var(--color-text-secondary)] transition-colors duration-200',
+                      'group-hover:text-[var(--color-text-primary)]',
+                    )}
+                    aria-hidden="true"
+                  >
+                    <BrandLogo
+                      id={label.logo}
+                      className="transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </span>
+                ) : photo ? (
                   <span className="relative h-16 w-16 flex-none overflow-hidden rounded-[14px] bg-[var(--color-surface-product)]" aria-hidden="true">
                     <Image
                       src={photo.url}
@@ -129,6 +152,14 @@ export default function SubcategoriesStrip({
           );
         })}
       </ul>
+
+      {items.some(cat => phoneCategoryLabel(cat, locale).logo) && (
+        <p className="mt-4 text-[12px] leading-relaxed text-[var(--color-text-muted)]">
+          {isRTL
+            ? 'الشعارات للدلالة على توافق الإكسسوارات فقط. ريمو.ما متجر مستقل وغير تابع لهذه العلامات.'
+            : 'Logos affichés pour indiquer la compatibilité. Remo.ma est une boutique indépendante, non affiliée à ces marques.'}
+        </p>
+      )}
     </SectionShell>
   );
 }
