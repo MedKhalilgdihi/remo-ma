@@ -10,10 +10,16 @@ export async function generateMetadata() {
   const locale = await getLocale();
   const isAr   = locale === 'ar';
   return {
-    title:       isAr ? 'العروض الحصرية — ريمو.ما' : 'Offres & Promotions — Remo.ma',
+    title:       { absolute: isAr ? 'العروض الحصرية — ريمو.ما' : 'Offres & Promotions — Remo.ma' },
     description: isAr
       ? 'أفضل العروض والتخفيضات على المنتجات المختارة'
       : 'Découvrez nos meilleures offres et promotions du moment',
+    // Was missing: ?sort=… variants were separate pages for Google, and the
+    // two languages were not linked to each other
+    alternates: {
+      canonical: `https://remo.ma/${isAr ? 'ar' : 'fr'}/deals`,
+      languages: { fr: '/fr/deals', ar: '/ar/deals', 'x-default': '/fr/deals' },
+    },
   };
 }
 

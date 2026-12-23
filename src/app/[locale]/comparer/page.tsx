@@ -16,7 +16,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const isAr = locale === 'ar';
   return {
-    title: isAr ? 'مقارنة المنتجات — Remo.ma' : 'Comparatifs produits — Remo.ma',
+    title: { absolute: isAr ? 'مقارنة المنتجات — Remo.ma' : 'Comparatifs produits — Remo.ma' },
     description: isAr
       ? 'مقارنات تفصيلية بقلم خبراء مغاربة: هواتف، حواسيب، سماعات — اختر بثقة'
       : 'Comparatifs détaillés par nos experts marocains : smartphones, laptops, écouteurs — choisissez en confiance',

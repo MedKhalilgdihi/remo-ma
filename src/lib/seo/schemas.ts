@@ -27,6 +27,17 @@ import type { Product } from '@/types';
 export const SITE_URL      = 'https://remo.ma';
 export const SITE_NAME_FR  = 'Remo.ma';
 export const SITE_NAME_AR  = 'ريمو.ما';
+/**
+ * The store's name as people say it, without the ".ma": voice assistants
+ * (Siri, Google Assistant, Gemini) and AI answers match a spoken "Remo" /
+ * "ريمو" to the entity through these. Real names only — no keywords.
+ */
+export const SITE_SPOKEN_NAMES = ['Remo', 'ريمو'] as const;
+
+/** Every other name of the store, for Organization and WebSite alternateName. */
+export function siteAlternateNames(isAr: boolean): string[] {
+  return [isAr ? SITE_NAME_FR : SITE_NAME_AR, ...SITE_SPOKEN_NAMES];
+}
 export const SITE_LOGO     = 'https://remo.ma/logo.png';
 export const SITE_EMAIL    = 'contact@remo.ma';
 export const SITE_COUNTRY  = 'MA';
@@ -79,7 +90,7 @@ export function buildOrganizationSchema(locale: string) {
     '@type': ['Organization', 'OnlineStore'],
     '@id': `${SITE_URL}/#organization`,
     name: isAr ? SITE_NAME_AR : SITE_NAME_FR,
-    alternateName: isAr ? SITE_NAME_FR : SITE_NAME_AR,
+    alternateName: siteAlternateNames(isAr),
     url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
@@ -145,6 +156,8 @@ export function buildWebSiteSchema(locale: string) {
     '@id': `${SITE_URL}/#website`,
     url: SITE_URL,
     name: isAr ? SITE_NAME_AR : SITE_NAME_FR,
+    // Google reads WebSite.alternateName for the site name shown in results.
+    alternateName: siteAlternateNames(isAr),
     description: isAr
       ? 'متجر إلكتروني في المغرب لأغطية وإكسسوارات الهواتف، مع الدفع عند الاستلام'
       : 'Boutique en ligne au Maroc de coques et accessoires pour téléphones, avec paiement à la livraison',

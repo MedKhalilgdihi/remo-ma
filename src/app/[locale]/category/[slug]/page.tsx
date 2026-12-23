@@ -12,10 +12,14 @@ import {
   getSubcategoriesByParent,
 } from '@/lib/woocommerce.server';
 import ModelFilter from '@/components/category/ModelFilter';
-import { categoryDisplayName } from '@/lib/catalog/phone-brands';
+import { categoryDisplayName, phoneCategoryLabel, productsAr } from '@/lib/catalog/phone-brands';
+import { buildCategoryFaqs, buildCategoryFaqSchema, modelsOfBrand } from '@/lib/catalog/category-faq';
+import { getDeviceIndex } from '@/lib/catalog/device-index.server';
+import { MIN_PRODUCTS_TO_INDEX, devicePath } from '@/lib/catalog/device-index';
 import {
   MODEL_PARAM,
   activeModel,
+  devicePagesOf,
   modelOptions,
   productIdsForModel,
 } from '@/lib/catalog/model-filter';
@@ -75,6 +79,9 @@ interface PageProps {
 
 const PER_PAGE = 24;
 
+/** Most links in "… par modèle"; /compatibilite lists every model. */
+const MAX_MODEL_LINKS = 36;
+
 // The per-category colour themes (dark red for Protection, purple for
 // Tablettes…) were removed in Dec 2026: every category now uses the same
 // light layout and the single brand colour (emerald), like the homepage.
@@ -116,12 +123,16 @@ function dh(value: number): string {
 function categorySummary(name: string, count: number | undefined, range: PriceRange | null, isAr: boolean): string {
   const t = DELIVERY_DAYS_TYPICAL;
   if (isAr) {
-    const what  = count ? `${name}: ${count} منتج` : name;
-    const price = range ? ` من ${dh(range.min)} إلى ${dh(range.max)} درهماً` : '';
+    const what  = count ? `${name}: ${productsAr(count)}` : name;
+    const price = !range ? ''
+      : range.min === range.max ? ` بسعر ${dh(range.min)} درهماً`
+      : ` من ${dh(range.min)} إلى ${dh(range.max)} درهماً`;
     return `${what}${price}. توصيل لكل المدن المغربية خلال ${t.min} إلى ${t.max} أيام، الدفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`;
   }
   const what  = count ? `${name} au Maroc : ${count} produit${count > 1 ? 's' : ''}` : `${name} au Maroc`;
-  const price = range ? ` de ${dh(range.min)} à ${dh(range.max)} DH` : '';
+  const price = !range ? ''
+    : range.min === range.max ? ` à ${dh(range.min)} DH`
+    : ` de ${dh(range.min)} à ${dh(range.max)} DH`;
   return `${what}${price}. Livraison en ${t.min} à ${t.max} jours partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
 }
 
@@ -151,10 +162,14 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     // The root layout template appends " | Remo.ma"
     title: isAr ? `${name} في المغرب${pageAr}` : `${name} au Maroc${pageFr}`,
     description: categorySummary(name, category.productCount, range, isAr),
-    // An empty category ("Aucun produit") is a thin page: keep it out of
-    // Google until it holds products again (WC counts include sub-categories,
-    // and the sitemap already leaves empty categories out).
-    ...(category.productCount === 0 ? { robots: { index: false, follow: true } } : {}),
+    // An empty category ("Aucun produit") is a thin page, and one with a
+    // single product repeats the product page (the same mouse fills Gaming,
+    // Souris Gamer, Souris and PC & Bureau): keep both out of Google until
+    // the category grows. Same rule as the device pages, and the sitemap
+    // leaves them out too (WC counts include sub-categories).
+    ...(category.productCount !== undefined && category.productCount < MIN_PRODUCTS_TO_INDEX
+      ? { robots: { index: false, follow: true } }
+      : {}),
     alternates: {
       canonical: `https://remo.ma/${locale}/category/${slug}${suffix}`,
       languages: {
@@ -361,12 +376,13 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
     order:   wcSort.order as 'asc' | 'desc',
   };
 
-  const [subcategories, pageProducts, priceRange, allCategories, productNames] = await Promise.all([
+  const [subcategories, pageProducts, priceRange, allCategories, productNames, deviceIndex] = await Promise.all([
     getSubcategoriesByParent(category.id),
     getProductsByCategory(category.id, wcQuery),
     getPriceRange(category.id),
     getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
     getCategoryProductNames(category.id).catch(() => [] as { id: string; name: string }[]),
+    getDeviceIndex(),
   ]);
 
   // ── Phone-model filter (?modele=redmi-note-13) ────────────────────────────
@@ -386,6 +402,19 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
           }).catch(() => pageProducts)
         : [])
     : pageProducts;
+
+  // Links to the page of each model ("… par modèle"), on the category's
+  // first page only: ?page= and ?modele= pages list products, not models.
+  // Phone-brand categories name only their own brand's models: a misfiled
+  // product (an iPad or HMD case in "Coques iPhone") is not an iPhone model.
+  const phoneLabel  = phoneCategoryLabel(category, locale);
+  const brandModels = phoneLabel.isPhoneBrand
+    ? modelsOfBrand(models, phoneCategoryLabel(category, 'fr').brand)
+    : models;
+  const modelPages = !model && currentPage === 1
+    ? devicePagesOf(brandModels, deviceIndex, MAX_MODEL_LINKS)
+    : [];
+  const oneBrand = new Set(modelPages.map(d => d.brand)).size === 1;
 
   // Parent (breadcrumb) and the other categories under it ("Voir aussi dans …")
   const parent   = category.parentId ? allCategories.find(c => c.id === category.parentId) : undefined;
@@ -459,6 +488,21 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
     })),
   );
 
+  // Questions people ask a voice assistant or an AI engine ("Où acheter une
+  // coque iPhone au Maroc ?"), answered from the catalogue: phone-brand
+  // categories only, on the plain first page (filtered or paged variants
+  // would repeat the same block).
+  const faqs  = phoneLabel.isPhoneBrand && currentPage === 1 && !model && !filtered
+    ? buildCategoryFaqs({
+        locale,
+        name:   categoryName,
+        brand:  phoneLabel.brand,
+        count:  category.productCount ?? 0,
+        range:  priceRange,
+        models: brandModels,
+      })
+    : [];
+
   const collectionPageJsonLd = buildCollectionPageSchema({
     name: categoryName,
     description: categoryDesc,
@@ -472,6 +516,9 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       <JsonLd id="schema-breadcrumb"      schema={breadcrumbJsonLd} />
       <JsonLd id="schema-itemlist"        schema={itemListJsonLd} />
       <JsonLd id="schema-collectionpage"  schema={collectionPageJsonLd} />
+      {faqs.length > 0 && (
+        <JsonLd id="schema-faq" schema={buildCategoryFaqSchema(categoryUrl, faqs)} />
+      )}
 
       {/* 1. HERO — light, same for every category; breadcrumb inside */}
       <CategoryHero
@@ -582,7 +629,69 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
         </nav>
       )}
 
-      {/* 6. SAME PARENT — "Voir aussi dans Protection": every brand category
+      {/* 6. MODEL PAGES — plain links Google can follow (the filter above is a
+          <select>), from the strongest pages to the ones people search for */}
+      {modelPages.length > 1 && (
+        <section
+          dir={isAr ? 'rtl' : 'ltr'}
+          aria-labelledby="models-links"
+          className="border-t border-[var(--color-surface-border)]"
+        >
+          <div className="container-remo py-8 sm:py-10">
+            <h2 id="models-links" className="text-[17px] font-bold text-[var(--color-text-primary)]">
+              {isAr ? `${categoryName} حسب الموديل` : `${categoryName} par modèle`}
+            </h2>
+            <ul className="mt-3 grid grid-cols-2 gap-x-5 sm:grid-cols-3 lg:grid-cols-4">
+              {modelPages.map(device => (
+                <li key={device.key}>
+                  <Link
+                    href={devicePath(locale, device.key)}
+                    prefetch={false}
+                    className="flex min-h-10 items-center justify-between gap-2 border-b border-[var(--color-surface-border)] py-1.5 text-[13.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-primary)]"
+                  >
+                    {/* "Galaxy A16" under a "Coques Samsung" title, the full name where brands mix */}
+                    <span dir="ltr">{oneBrand ? device.label.replace(`${device.brand} `, '') : device.label}</span>
+                    <span className="text-[12px] tabular-nums text-[var(--color-text-muted)]">{device.inStock}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href={`/${locale}/compatibilite`}
+              className="mt-3 inline-flex h-10 items-center text-[13.5px] font-semibold text-[var(--color-primary)] hover:underline"
+            >
+              {isAr ? 'كل الموديلات' : 'Tous les modèles'}
+            </Link>
+          </div>
+        </section>
+      )}
+
+      {/* 7. QUESTIONS — same text as the FAQPage markup */}
+      {faqs.length > 0 && (
+        <section
+          dir={isAr ? 'rtl' : 'ltr'}
+          data-speakable="faq"
+          aria-labelledby="category-faq"
+          className="border-t border-[var(--color-surface-border)]"
+        >
+          <div className="container-remo py-8 sm:py-10">
+            <h2 id="category-faq" className="mb-4 text-[17px] font-bold text-[var(--color-text-primary)]">
+              {isAr ? 'أسئلة شائعة' : 'Questions fréquentes'}
+            </h2>
+            {/* reading width: long answers stay one comfortable line length */}
+            <div className="max-w-[860px] divide-y divide-[var(--color-surface-border)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]">
+              {faqs.map(({ q, a }) => (
+                <div key={q} className="bg-[var(--color-bg)] p-4">
+                  <h3 className="mb-1.5 text-[14px] font-bold text-[var(--color-text-primary)]">{q}</h3>
+                  <p className="text-[13px] leading-[1.7] text-[var(--color-text-muted)]">{a}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 8. SAME PARENT — "Voir aussi dans Protection": every brand category
           links to the others (internal linking between category hubs) */}
       {siblings.length > 0 && parent && parentName && (
         <section

@@ -72,7 +72,8 @@ export interface Product {
   status: ProductStatus;
   variantGroups?: ProductVariantGroup[];
   tags?: string[];
-  rating?: number;             // 0–5
+  /** Average (1–5) and number of VERIFIED reviews: delivered orders only (lib/reviews) */
+  rating?: number;
   reviewCount?: number;
   isFeatured?: boolean;
   isNew?: boolean;

@@ -1,8 +1,8 @@
 /**
  * Analytics — Google Tag Manager, Google Analytics 4 and Meta Pixel (Facebook)
  *
- * Server Component: renders ONE small inline script (next/script,
- * afterInteractive). Rendered by [locale]/layout.tsx.
+ * Server Component: renders two small inline scripts (the dataLayer queue in
+ * the HTML, then the loader with next/script, afterInteractive). Rendered by [locale]/layout.tsx.
  *
  * Google Tag Manager (owner's container, 12/12/2026) is the default. Google
  * Analytics is configured INSIDE the container (Google tag with the G- ID),
@@ -13,8 +13,9 @@
  * scripts: started right after hydration they ran on the phone's main thread
  * while the page was becoming usable (Lighthouse mobile: Total Blocking Time
  * 1 030 ms). Now:
- *   1. dataLayer + gtag() and the fbq() stub are defined at once, so every
- *      event (page view, add_to_cart, web vitals…) is queued from the start;
+ *   1. dataLayer + gtag() are defined in the HTML itself and the fbq() stub
+ *      right after hydration, so every event (view_item, add_to_cart,
+ *      web vitals…) is queued from the start;
  *   2. the tag scripts are downloaded at the visitor's first interaction
  *      (tap, scroll, key, mouse) or LOAD_DELAY_MS after the page has loaded,
  *      whichever comes first — then they replay the queue, nothing is lost
@@ -28,6 +29,8 @@
  *                                (otherwise every visit would count twice)
  *   NEXT_PUBLIC_META_PIXEL_ID  — e.g. 1234567890123
  *
+ * Store events (add_to_cart, purchase…): src/lib/analytics.ts.
+ *
  * The CSP in src/middleware.ts must allow the Google Tag Manager and
  * Google Analytics hosts (script-src, connect-src).
  */
@@ -38,6 +41,17 @@ const GTM_ID       = process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-WD8PV5XJ';
 const GA_ID        = GTM_ID ? undefined : process.env.NEXT_PUBLIC_GA_ID;
 const META_PIXEL   = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 
+/**
+ * Parsed with the HTML, before React starts: gtag('js') must be the first
+ * entry of dataLayer. A product page opened directly pushes view_item during
+ * hydration, which is earlier than any next/script.
+ */
+const DATA_LAYER_SCRIPT =
+  "window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('js',new Date());" +
+  (GA_ID
+    ? `window.gtag('config',${JSON.stringify(GA_ID)},{page_path:window.location.pathname,anonymize_ip:true,cookie_flags:'SameSite=None;Secure'});`
+    : '');
+
 /** Fallback delay after the window "load" event when nobody interacts. */
 const LOAD_DELAY_MS = 5000;
 
@@ -47,20 +61,13 @@ function loaderScript(): string {
   if (GA_ID)  scripts.push(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`);
   if (META_PIXEL) scripts.push('https://connect.facebook.net/en_US/fbevents.js');
 
-  const gaConfig = GA_ID
-    ? `w.gtag('config',${JSON.stringify(GA_ID)},{page_path:w.location.pathname,anonymize_ip:true,cookie_flags:'SameSite=None;Secure'});`
-    : '';
-
   const pixelQueue = META_PIXEL
     ? `if(!w.fbq){var n=w.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!w._fbq)w._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];}` +
       `w.fbq('init',${JSON.stringify(META_PIXEL)});w.fbq('track','PageView');`
     : '';
 
   return `(function(w,d){
-w.dataLayer=w.dataLayer||[];
-w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};
-w.gtag('js',new Date());
-${gaConfig}${pixelQueue}
+${pixelQueue}
 var urls=${JSON.stringify(scripts)},done=false,ev=['pointerdown','keydown','touchstart','scroll','mousemove'],opt={passive:true};
 function load(){
 if(done)return;done=true;
@@ -78,6 +85,7 @@ export default function Analytics() {
 
   return (
     <>
+      <script dangerouslySetInnerHTML={{ __html: DATA_LAYER_SCRIPT }} />
       <Script id="analytics-loader" strategy="afterInteractive">
         {loaderScript()}
       </Script>

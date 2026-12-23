@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ── GEO: IndexNow ping (Bing → Copilot, Yandex, Seznam, Naver) ──────────
-    // Runs after the response is sent; silent no-op without INDEXNOW_KEY.
+    // Runs after the response is sent (built-in key unless INDEXNOW_KEY is set).
     const changedUrls = [
       ...(slug    ? localizedUrls(`/product/${slug}`)     : []),
       ...(catSlug ? localizedUrls(`/category/${catSlug}`) : []),

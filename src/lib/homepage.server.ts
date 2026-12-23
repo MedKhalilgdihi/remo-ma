@@ -18,6 +18,7 @@ import {
   getSubcategoriesByParent,
 } from '@/lib/woocommerce.server';
 import { getDeviceIndex } from '@/lib/catalog/device-index.server';
+import { indexableDevices, type DeviceEntry } from '@/lib/catalog/device-index';
 import type { HomepageSection, ProductSource } from '@/config/homepage.config';
 import type { Product, Category } from '@/types';
 
@@ -137,10 +138,15 @@ export interface HomepageData {
    * (0 when WooCommerce is unreachable): one number for one fact.
    */
   catalogProducts: number;
+  /** Models with the most in-stock products, for links to their page */
+  topDevices?: Pick<DeviceEntry, 'key' | 'label'>[];
 }
 
 /** How many sub-categories get product photos (tiles show up to 8). */
 const SHOWCASE_SUBCATEGORIES = 8;
+
+/** Links to device pages under the model search ("Quelle coque pour votre téléphone ?"). */
+const TOP_DEVICES = 12;
 
 // ── Main fetch function ───────────────────────────────────────────────────────
 
@@ -277,5 +283,8 @@ export async function fetchHomepageData(
   return {
     categories, productsMap, subcategoriesMap, subcategoryProducts, maxDiscountPct,
     catalogProducts: deviceIndex.totals.products,
+    topDevices: indexableDevices(deviceIndex)
+      .slice(0, TOP_DEVICES)
+      .map(({ key, label }) => ({ key, label })),
   };
 }

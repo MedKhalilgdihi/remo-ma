@@ -18,7 +18,10 @@ import type { Category, Product } from '@/types';
 import ImageJsonLd from '@/components/seo/ImageJsonLd';
 import { getAllGuides, getGuidesByCategory } from '@/lib/eeat/guides';
 import { GuideCard }    from '@/components/eeat';
-import ReviewHighlight  from '@/components/smo/ReviewHighlight';
+import ProductReviews   from '@/components/reviews/ProductReviews';
+import { buildReviewSchema, summarizeReviews } from '@/lib/reviews/reviews';
+import { reviewsAreOpen } from '@/lib/reviews/wordpress.server';
+import type { ProductReview } from '@/lib/reviews/types';
 void getAllGuides;
 import {
   buildProductSocialMeta,
@@ -212,13 +215,16 @@ export default async function ProductPage({
   const titleModels = extractModels(product.name.fr);
   const titleModel  = titleModels[0];
 
-  const [similarResult, reviews, categories, deviceIndex] = await Promise.all([
+  const [similarResult, reviews, categories, deviceIndex, reviewsOpen] = await Promise.all([
     getSimilarProducts(product, titleModel),
-    getProductReviews(product.id, 3),
+    // reviewCount = verified reviews (product meta): no request for the products without any
+    product.reviewCount ? getProductReviews(product.id) : Promise.resolve([] as ProductReview[]),
     getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
     getDeviceIndex(),
+    reviewsAreOpen(),
   ]);
   const similar = similarResult.products;
+  const reviewSummary = summarizeReviews(reviews);
   // Title "Autres produits pour iPhone 16e" only when that is what we show
   const similarModel = titleModel && similarResult.sameModel >= 2 ? titleModel : undefined;
 
@@ -282,8 +288,6 @@ export default async function ProductPage({
     originalPrice: product.originalPrice,
     availability: product.status === 'out_of_stock' ? 'OutOfStock' : 'InStock',
     url: productUrl,
-    rating: product.rating,
-    reviewCount: product.reviewCount,
     category: product.category
       ? (isAr ? product.category.name.ar : product.category.name.fr)
       : undefined,
@@ -309,7 +313,8 @@ export default async function ProductPage({
 
   return (
     <>
-      <JsonLd id="schema-product"    schema={productJsonLd} />
+      {/* Rating and reviews: exactly the ones shown in the reviews section */}
+      <JsonLd id="schema-product"    schema={{ ...productJsonLd, ...buildReviewSchema(reviews, reviewSummary) }} />
       <JsonLd id="schema-itempage"   schema={itemPageJsonLd} />
       <JsonLd id="schema-breadcrumb" schema={breadcrumbJsonLd} />
       <JsonLd id="schema-faq"        schema={answerSurface.jsonLd} />
@@ -356,16 +361,6 @@ export default async function ProductPage({
                 compatibleModels={namedDevices.map(d => ({ label: d.label, href: devicePageUrl(d) }))}
               />
 
-              {/* Top review — real WooCommerce review only */}
-              {reviews.length > 0 && (
-                <ReviewHighlight
-                  review={reviews[0]}
-                  locale={locale}
-                  variant="compact"
-                  className="mt-6"
-                />
-              )}
-
               {/* Related buying guides */}
               {relatedGuides.length > 0 && (
                 <div className="mt-6 space-y-2">
@@ -405,6 +400,11 @@ export default async function ProductPage({
               />
             )}
           </section>
+
+          {/* ── Reviews — delivered orders only ── */}
+          {(reviewSummary || reviewsOpen) && (
+            <ProductReviews reviews={reviews} summary={reviewSummary} productName={name} locale={locale} />
+          )}
         </div>
       </div>
 

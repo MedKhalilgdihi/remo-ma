@@ -41,7 +41,7 @@ export async function generateMetadata({
   const { locale, slug } = await params;
   const isAr    = locale === 'ar';
   const campaign = getCampaign(slug);
-  if (!campaign) return { title: 'Collection — Remo.ma' };
+  if (!campaign) return { title: { absolute: 'Collection — Remo.ma' } };
 
   const title = isAr ? campaign.metaTitleAr : campaign.metaTitleFr;
   const desc  = isAr ? campaign.metaDescAr  : campaign.metaDescFr;

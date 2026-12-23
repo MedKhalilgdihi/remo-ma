@@ -11,6 +11,7 @@
  */
 
 import { extractModels } from './models';
+import { isIndexableDevice, type DeviceEntry, type DeviceIndex } from './device-index';
 
 /** Query parameter of the filter. */
 export const MODEL_PARAM = 'modele';
@@ -61,4 +62,20 @@ export function activeModel(options: readonly ModelOption[], raw: string | undef
   if (!raw) return undefined;
   const key = raw.trim().toLowerCase();
   return options.find(o => o.key === key);
+}
+
+/**
+ * Device pages (/compatibilite/{model}) a category links to: its models that
+ * have an indexed page. The filter above is a <select>, which Google cannot
+ * follow, so the pages that answer "coque galaxy a16 maroc" got links from
+ * product pages only. When there are more than `max`, the models with the
+ * most in-stock products are kept; the order stays the filter's.
+ */
+export function devicePagesOf(options: readonly ModelOption[], index: DeviceIndex, max: number): DeviceEntry[] {
+  const devices = options
+    .map(o => index.byKey.get(o.key))
+    .filter((d): d is DeviceEntry => isIndexableDevice(d));
+  if (devices.length <= max) return devices;
+  const kept = new Set([...devices].sort((a, b) => b.inStock - a.inStock).slice(0, max));
+  return devices.filter(d => kept.has(d));
 }

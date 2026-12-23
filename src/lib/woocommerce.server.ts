@@ -25,6 +25,8 @@ import { categoryNameAr, categoryDescription } from '@/lib/catalog/category-copy
 import type { CatalogRow } from '@/lib/catalog/device-index';
 import { log, logTimer } from '@/lib/logger';
 import { IS_BUILD_PHASE } from '@/lib/build-flags';
+import { toProductReviews, verifiedRating, type WCReviewRow } from '@/lib/reviews/reviews';
+import type { ProductReview } from '@/lib/reviews/types';
 
 // ── Config ──────────────────────────────────────────────────────────────────
 //
@@ -100,7 +102,7 @@ export const PRODUCT_FIELDS = [
   'id', 'name', 'slug', 'status', 'featured',
   'description', 'short_description', 'sku',
   'price', 'regular_price', 'stock_quantity', 'stock_status',
-  'average_rating', 'rating_count', 'total_sales', 'weight',
+  'total_sales', 'weight',
   'date_created', 'date_modified',
   'categories', 'tags', 'images', 'attributes', 'meta_data',
 ].join(',');
@@ -239,7 +241,7 @@ async function wcFetch<T>(
 // This helper swaps the site host with the API host so images are served
 // directly from Hostinger (e.g. api.remo.ma/wp-content/uploads/...).
 
-function rewriteMediaUrl(url: string): string {
+export function mediaUrl(url: string): string {
   if (!url) return url;
   try {
     // ── Host rewrite ───────────────────────────────────────────────────────
@@ -383,7 +385,7 @@ export function transformProduct(p: WCProduct): Product {
     currency: 'MAD',
     images: p.images.map((img, idx) => ({
       id: String(img.id),
-      url: rewriteMediaUrl(img.src),
+      url: mediaUrl(img.src),
       alt: usefulAlt(img.alt, p.name),
       position: idx,
     })),
@@ -398,8 +400,9 @@ export function transformProduct(p: WCProduct): Product {
     status: p.status === 'publish'
       ? p.stock_status === 'instock' ? 'active' : 'out_of_stock'
       : 'inactive',
-    rating: parseFloat(p.average_rating) || undefined,
-    reviewCount: p.rating_count || undefined,
+    // Delivered orders only (meta written by the "Remo Avis vérifiés" plugin).
+    // WooCommerce's average_rating also counts reviews without any order.
+    ...verifiedRating(p.meta_data),
     isFeatured: p.featured,
     isNew: isRecentlyAdded(p.date_created),
     isBestSeller: p.total_sales > 50,
@@ -420,7 +423,7 @@ export function transformCategory(c: WCCategory): Category {
     // Arabic name and the reviewed FR/AR copy come from lib/catalog/category-copy.ts
     name: { fr: nameFr, ar: categoryNameAr(c.slug, nameFr) },
     description: categoryDescription(c.slug, c.description ? decodeEntities(c.description) : ''),
-    imageUrl: rewriteMediaUrl(c.image?.src ?? ''),
+    imageUrl: mediaUrl(c.image?.src ?? ''),
     parentId: c.parent > 0 ? String(c.parent) : undefined,
     productCount: c.count,
     sortOrder: c.menu_order,
@@ -694,62 +697,32 @@ export async function getTopLevelCategories(
 
 // ── Product Reviews ───────────────────────────────────────────────────────────
 
-export interface WCProductReview {
-  id:           number;
-  date_created: string;
-  review:       string;
-  rating:       number;
-  reviewer:     string;
-  reviewer_email: string;
-  verified:     boolean;
-}
-
-export interface ProductReview {
-  id:          string;
-  authorName:  string;
-  authorCity?: string;
-  rating:      number;
-  body:        string;
-  date:        string;
-  verified:    boolean;
-}
+const REVIEW_FIELDS = 'id,date_created,review,rating,reviewer,remo';
 
 /**
- * Fetch product reviews from WooCommerce.
- * Returns up to `limit` reviews ordered by date (newest first).
- * Filters to only 4★ and 5★ reviews for display quality.
+ * Published reviews of a product, newest first — only those proven by a
+ * delivered order (`remo.delivered`, added by the "Remo Avis vérifiés"
+ * WordPress plugin). Without the plugin the list is empty.
  */
 export async function getProductReviews(
   productId: string | number,
-  limit = 5,
   options: FetchOptions = {},
 ): Promise<ProductReview[]> {
   try {
-    const results = await wcFetch<WCProductReview[]>(
+    const rows = await wcFetch<WCReviewRow[]>(
       '/products/reviews',
       {
         product:  String(productId),
-        per_page: Math.min(limit * 2, 20),
+        per_page: 100,
         status:   'approved',
         order:    'desc',
         // WC /products/reviews only accepts: date | date_gmt | id
-        // 'date_created' is the response field name — NOT a valid orderby value.
         orderby:  'date',
+        _fields:  REVIEW_FIELDS,
       },
-      { revalidate: 3600, ...options },
+      options,
     );
-
-    return results
-      .filter(r => r.rating >= 4 && r.review.trim().length > 10)
-      .slice(0, limit)
-      .map(r => ({
-        id:         String(r.id),
-        authorName: r.reviewer || 'Client vérifié',
-        rating:     r.rating,
-        body:       r.review.replace(/<[^>]+>/g, '').trim(),
-        date:       r.date_created.split('T')[0],
-        verified:   r.verified,
-      }));
+    return toProductReviews(rows, mediaUrl);
   } catch {
     return [];
   }

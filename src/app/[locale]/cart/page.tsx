@@ -16,7 +16,7 @@
  *  • "Commander maintenant" CTA is the primary action
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore }        from '@/store/cartStore';
+import { trackViewCart } from '@/lib/analytics';
 import CartRecommendations     from '@/components/cart/CartRecommendations';
 import {
   FREE_SHIPPING_THRESHOLD,
@@ -318,6 +319,14 @@ export default function CartPage() {
   const [mounted, setMounted] = useState(false);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMounted(true); }, []);
+
+  // Funnel: cart seen, once per visit of the page (not at each quantity change)
+  const viewTracked = useRef(false);
+  useEffect(() => {
+    if (!mounted || viewTracked.current || items.length === 0) return;
+    viewTracked.current = true;
+    trackViewCart(items);
+  }, [mounted, items]);
 
   const computedSubtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
   const subtotal    = mounted ? computedSubtotal : 0;

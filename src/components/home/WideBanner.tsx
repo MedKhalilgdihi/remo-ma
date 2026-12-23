@@ -3,7 +3,8 @@
  *
  *  'finder'   → "Quelle coque pour votre téléphone ?": a model search (plain
  *               GET form to /search, works without JavaScript) + chips for
- *               the real phone sub-categories.
+ *               the real phone sub-categories + links to the pages of the
+ *               models with the most cases in stock.
  *  'services' → three service cards that link to real pages: delivery by
  *               city (fees from lib/geo/facts.ts), order tracking, guides.
  *
@@ -18,24 +19,29 @@ import { SectionShell } from '@/components/ui/commerce';
 import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
 import { SHIPPING_FEE_MIN, SHIPPING_FEE_MAX, FREE_SHIPPING_THRESHOLD } from '@/lib/geo/facts';
 import { WEBMCP_FORM_TOOL } from '@/lib/agents/mcp-info';
+import { devicePath, type DeviceEntry } from '@/lib/catalog/device-index';
 import type { Category } from '@/types';
+
+type DeviceLink = Pick<DeviceEntry, 'key' | 'label'>;
 
 interface WideBannerProps {
   locale:          string;
   variant:         'finder' | 'services';
   /** Real sub-categories for the finder chips */
   phoneCategories?: Category[];
+  /** Models with an indexed /compatibilite page (finder links) */
+  devices?:         DeviceLink[];
 }
 
-export default function WideBanner({ locale, variant, phoneCategories = [] }: WideBannerProps) {
+export default function WideBanner({ locale, variant, phoneCategories = [], devices = [] }: WideBannerProps) {
   return variant === 'finder'
-    ? <FinderBanner locale={locale} phoneCategories={phoneCategories} />
+    ? <FinderBanner locale={locale} phoneCategories={phoneCategories} devices={devices} />
     : <ServicesBanner locale={locale} />;
 }
 
 // ─── Finder ─────────────────────────────────────────────────────────────────
 
-function FinderBanner({ locale, phoneCategories }: { locale: string; phoneCategories: Category[] }) {
+function FinderBanner({ locale, phoneCategories, devices }: { locale: string; phoneCategories: Category[]; devices: DeviceLink[] }) {
   const isAr  = locale === 'ar';
   const chips = withProducts(phoneCategories).slice(0, 6);
 
@@ -109,6 +115,28 @@ function FinderBanner({ locale, phoneCategories }: { locale: string; phoneCatego
                 </li>
               ))}
             </ul>
+          )}
+
+          {devices.length > 0 && (
+            <div className="mt-6 text-[13px] leading-[2]">
+              <p className="font-semibold text-[var(--color-text-primary)]">
+                {isAr ? 'الموديلات الأكثر توفراً' : 'Modèles avec le plus de choix'}
+              </p>
+              <ul className="flex flex-wrap justify-center gap-x-4">
+                {devices.map(device => (
+                  <li key={device.key}>
+                    <Link
+                      href={devicePath(locale, device.key)}
+                      prefetch={false}
+                      dir="ltr"
+                      className="inline-block py-1 font-medium text-[var(--color-text-secondary)] underline-offset-4 transition-colors hover:text-[var(--color-primary)] hover:underline"
+                    >
+                      {device.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       </div>

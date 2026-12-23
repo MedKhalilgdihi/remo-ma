@@ -16,6 +16,7 @@ import { locales } from './config';
 
 export const LOCALE_ROUTE_SEGMENTS = [
   'a-propos',
+  'avis',
   'brand',
   'cart',
   'category',

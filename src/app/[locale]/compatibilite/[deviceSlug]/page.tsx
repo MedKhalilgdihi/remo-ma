@@ -29,6 +29,7 @@ import {
   type DeviceEntry,
   type DeviceIndex,
 } from '@/lib/catalog/device-index';
+import { brandCategories } from '@/lib/catalog/brand-categories';
 import { productAttributes, featureLabel, materialLabel } from '@/lib/catalog/attributes';
 import { networkVersions } from '@/lib/catalog/models';
 import { phoneCategoryLabel, productsAr } from '@/lib/catalog/phone-brands';
@@ -73,22 +74,11 @@ async function getDeviceProducts(device: DeviceEntry): Promise<Product[]> {
     .sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
 }
 
-/** Slug fragments of the brand's WooCommerce categories ("coques-samsung"…). */
-const BRAND_CATEGORY_KEYS: Record<string, readonly string[]> = {
-  Apple:  ['iphone', 'apple', 'ipad'],
-  Xiaomi: ['xiaomi', 'redmi', 'poco'],
-  Google: ['google', 'pixel'],
-};
-
 /** Real categories of the brand that hold products, biggest first. */
 async function getBrandCategories(device: DeviceEntry): Promise<Category[]> {
   const categories = await getCategories({ per_page: 100 }, { revalidate: 3600 })
     .catch(() => [] as Category[]);
-  const keys = BRAND_CATEGORY_KEYS[device.brand] ?? [device.brand.toLowerCase()];
-  return categories
-    .filter(c => (c.productCount ?? 0) > 0 && keys.some(k => c.slug.toLowerCase().includes(k)))
-    .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
-    .slice(0, 3);
+  return brandCategories(device.brand, categories).slice(0, 3);
 }
 
 /** Other models of the same brand with an indexed page, nearest first. */

@@ -50,7 +50,7 @@ export async function generateMetadata({
   const isAr = locale === 'ar';
 
   return {
-    title: isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma',
+    title: { absolute: isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma' },
     description: isAr
       ? `ريمو.ما متجر مغربي على الإنترنت لأغطية وإكسسوارات الهواتف والأجهزة اللوحية. توصيل إلى جميع أنحاء المغرب، دفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
       : `Remo.ma, boutique en ligne marocaine de coques et accessoires pour téléphones et tablettes. Livraison partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`,

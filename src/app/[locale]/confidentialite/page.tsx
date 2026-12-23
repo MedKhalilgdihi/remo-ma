@@ -11,8 +11,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { STORE_IDENTITY } from '@/lib/geo/facts';
 
-const UPDATED_FR = '13 décembre 2026';
-const UPDATED_AR = '13 دجنبر 2026';
+const UPDATED_FR = '22 décembre 2026';
+const UPDATED_AR = '22 دجنبر 2026';
 
 export async function generateMetadata({
   params,
@@ -52,6 +52,7 @@ function sectionsFr(email: string): PolicySection[] {
       title: '2. Les données que nous collectons',
       items: [
         'Quand vous commandez : nom, numéro de téléphone, adresse et ville de livraison, e-mail si vous le donnez, articles commandés et montant.',
+        'Quand vous donnez un avis : votre note, votre texte, vos photos et le nom que vous choisissez d’afficher. Ils sont publiés sur la page du produit. Votre numéro de commande et votre téléphone servent seulement à vérifier l’achat et ne sont jamais affichés.',
         'Quand vous naviguez : données techniques (adresse IP, type d’appareil et de navigateur, pages consultées) et cookies (voir la section 5).',
         'Le paiement se fait en espèces à la livraison : nous ne demandons aucune donnée bancaire.',
       ],
@@ -78,7 +79,7 @@ function sectionsFr(email: string): PolicySection[] {
       title: '5. Cookies et mesure d’audience',
       items: [
         'Cookies nécessaires : votre panier et votre langue sont enregistrés dans votre navigateur pour que le site fonctionne.',
-        'Mesure d’audience : nous utilisons Google Analytics, chargé par Google Tag Manager, pour comprendre comment le site est utilisé (pages vues, type d’appareil). Google dépose pour cela des cookies de mesure. Vous pouvez refuser cette mesure avec le module de désactivation de Google Analytics (tools.google.com/dlpage/gaoptout).',
+        'Mesure d’audience : nous utilisons Google Analytics, chargé par Google Tag Manager, pour comprendre comment le site est utilisé (pages vues, type d’appareil, produits vus ou ajoutés au panier, étapes de la commande et son montant). Votre nom, votre téléphone et votre adresse ne sont jamais transmis à Google Analytics. Google dépose pour cela des cookies de mesure. Vous pouvez refuser cette mesure avec le module de désactivation de Google Analytics (tools.google.com/dlpage/gaoptout).',
         'Publicité : le site n’affiche pas de publicité.',
         'Vous pouvez aussi bloquer ou supprimer les cookies dans les réglages de votre navigateur.',
       ],
@@ -123,6 +124,7 @@ function sectionsAr(email: string): PolicySection[] {
       title: '2. البيانات التي نجمعها',
       items: [
         'عند الطلب: الاسم، رقم الهاتف، عنوان ومدينة التوصيل، البريد الإلكتروني إن أدخلته، المنتجات المطلوبة والمبلغ.',
+        'عند إعطاء رأيك: تقييمك ونصك وصورك والاسم الذي تختار إظهاره. تُنشر في صفحة المنتج. رقم الطلب ورقم الهاتف يُستعملان فقط للتحقق من الشراء، ولا يظهران أبداً.',
         'عند التصفح: بيانات تقنية (عنوان IP، نوع الجهاز والمتصفح، الصفحات التي زرتها) وملفات تعريف الارتباط (انظر الفقرة 5).',
         'الدفع يتم نقداً عند الاستلام، لذلك لا نطلب أي بيانات بنكية.',
       ],
@@ -149,7 +151,7 @@ function sectionsAr(email: string): PolicySection[] {
       title: '5. ملفات تعريف الارتباط وقياس الزيارات',
       items: [
         'ملفات ضرورية: سلتك ولغتك تُحفظان في متصفحك ليعمل الموقع.',
-        'قياس الزيارات: نستعمل Google Analytics، الذي يُحمَّل عبر Google Tag Manager، لفهم طريقة استعمال الموقع (الصفحات المعروضة ونوع الجهاز). ولهذا تضع Google ملفات تعريف ارتباط للقياس. يمكنك رفض هذا القياس بأداة إيقاف Google Analytics (tools.google.com/dlpage/gaoptout).',
+        'قياس الزيارات: نستعمل Google Analytics، الذي يُحمَّل عبر Google Tag Manager، لفهم طريقة استعمال الموقع (الصفحات المعروضة، ونوع الجهاز، والمنتجات المعروضة أو المضافة إلى السلة، ومراحل الطلب ومبلغه). لا يُرسل اسمك ولا رقم هاتفك ولا عنوانك إلى Google Analytics أبدا. ولهذا تضع Google ملفات تعريف ارتباط للقياس. يمكنك رفض هذا القياس بأداة إيقاف Google Analytics (tools.google.com/dlpage/gaoptout).',
         'الإعلانات: لا يعرض الموقع أي إعلانات.',
         'يمكنك أيضاً منع ملفات تعريف الارتباط أو حذفها من إعدادات متصفحك.',
       ],

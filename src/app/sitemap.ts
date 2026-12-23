@@ -4,6 +4,7 @@ import { CITY_SLUGS } from '@/lib/lso/cities';
 import { getAllGuides } from '@/lib/eeat/guides';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
 import { devicesWithProducts as devicePagesWithProducts } from '@/lib/catalog/device-pages';
+import { MIN_PRODUCTS_TO_INDEX } from '@/lib/catalog/device-index';
 
 // Only URLs that answer 200, are indexable and hold real content belong here
 // (indexing audit, Dec 2026). Left out on purpose:
@@ -126,10 +127,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const categories = await getCategories({ per_page: 100 }, { revalidate: 3600 });
 
-    // Empty categories are thin pages ("Aucun produit trouvé"): listing them
-    // wastes crawl budget and signals low quality. A category counts as
-    // non-empty if it, or any of its sub-categories, holds products — so
-    // parent hubs whose products sit in sub-categories are kept.
+    // Empty categories ("Aucun produit trouvé") and categories of a single
+    // product are thin pages, noindex like the small device pages: listing
+    // them wastes crawl budget and signals low quality. A category is listed
+    // if it, or any of its sub-categories, holds MIN_PRODUCTS_TO_INDEX
+    // products — so parent hubs whose products sit in sub-categories are kept.
     const childrenOf = new Map<string, string[]>();
     for (const cat of categories) {
       if (!cat.parentId) continue;
@@ -140,7 +142,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       if (seen.has(id)) return false;
       seen.add(id);
       const own = countById.get(id);
-      if (own === undefined || own > 0) return true; // unknown count: keep
+      if (own === undefined || own >= MIN_PRODUCTS_TO_INDEX) return true; // unknown count: keep
       return (childrenOf.get(id) ?? []).some(child => hasProducts(child, seen));
     };
 

@@ -10,6 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { reviewsAreOpen } from '@/lib/reviews/wordpress.server';
 
 // Same credentials as the rest of the app (WC_API_URL / WC_CONSUMER_*), so a
 // single set of Vercel variables is enough. WOOCOMMERCE_* remain optional
@@ -99,6 +100,8 @@ export async function GET(req: NextRequest) {
       id:             order.id,
       number:         order.number,
       status:         order.status,
+      // Delivered: the page offers to review the products (/avis)
+      can_review:     order.status === 'completed' && await reviewsAreOpen(),
       date_created:   order.date_created,
       total:          order.total,
       shipping_total: order.shipping_total,

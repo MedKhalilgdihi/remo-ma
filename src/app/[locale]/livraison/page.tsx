@@ -43,9 +43,12 @@ export async function generateMetadata({
   const { min, max } = DELIVERY_DAYS_TYPICAL;
 
   return {
-    title: isAr
-      ? 'التوصيل في المغرب — ريمو.ما | المدة والرسوم والدفع عند الاستلام'
-      : 'Livraison au Maroc — Remo.ma | Délais, frais et paiement à la livraison',
+    // absolute: the brand is already in the title, the root template would add it twice
+    title: {
+      absolute: isAr
+        ? 'التوصيل في المغرب — ريمو.ما | المدة والرسوم والدفع عند الاستلام'
+        : 'Livraison au Maroc — Remo.ma | Délais, frais et paiement à la livraison',
+    },
     description: isAr
       ? `ريمو.ما يوصل إلى جميع أنحاء المغرب خلال ${min} إلى ${max} أيام في المتوسط. الرسوم من ${SHIPPING_FEE_MIN} إلى ${SHIPPING_FEE_MAX} درهماً حسب المدينة ومجانية من ${FREE_SHIPPING_THRESHOLD} درهم، والدفع عند الاستلام، والإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
       : `Remo.ma livre partout au Maroc en ${min} à ${max} jours en moyenne. Frais de ${SHIPPING_FEE_MIN} à ${SHIPPING_FEE_MAX} MAD selon la ville, offerts dès ${FREE_SHIPPING_THRESHOLD} MAD, paiement à la livraison et retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`,

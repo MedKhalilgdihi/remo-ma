@@ -37,7 +37,7 @@ export async function generateMetadata({
   const { locale } = await params;
   const lang = locale === 'ar' ? 'ar' : 'fr';
   return {
-    title: TITLE[lang],
+    title: { absolute: TITLE[lang] },
     description: DESCRIPTION[lang],
     alternates: {
       canonical: `${SITE_URL}/${lang}/contact`,

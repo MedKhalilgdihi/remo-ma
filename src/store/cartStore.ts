@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Cart, CartItem, Product } from '@/types';
 import { DEFAULT_SHIPPING_FEE, qualifiesForFreeShipping } from '@/lib/geo/facts';
+import { trackAddToCart, trackRemoveFromCart } from '@/lib/analytics';
 
 interface CartState extends Cart {
   addItem: (product: Product, quantity?: number, variants?: Record<string, string>) => void;
@@ -93,26 +94,38 @@ export const useCartStore = create<CartState>()(
         }
 
         set({ items: newItems, ...computeTotals(newItems) });
+
+        // Measured here, not in the buttons: every way to add a product counts.
+        const added = newItems.find((i) => i.id === itemId);
+        if (added) trackAddToCart(added, quantity);
       },
 
       removeItem: (itemId) => {
-        const newItems = get().items.filter((i) => i.id !== itemId);
+        const { items } = get();
+        const removed  = items.find((i) => i.id === itemId);
+        const newItems = items.filter((i) => i.id !== itemId);
         set({ items: newItems, ...computeTotals(newItems) });
+        if (removed) trackRemoveFromCart(removed, removed.quantity);
       },
 
       updateQuantity: (itemId, quantity) => {
-        const { items } = get();
         if (quantity <= 0) {
-          const newItems = items.filter((i) => i.id !== itemId);
-          set({ items: newItems, ...computeTotals(newItems) });
+          get().removeItem(itemId);
           return;
         }
+        const { items } = get();
+        const before = items.find((i) => i.id === itemId);
         const newItems = items.map((item) =>
           item.id === itemId
             ? { ...item, quantity, totalPrice: item.unitPrice * quantity }
             : item
         );
         set({ items: newItems, ...computeTotals(newItems) });
+
+        if (!before) return;
+        const change = quantity - before.quantity;
+        if (change > 0) trackAddToCart(before, change);
+        if (change < 0) trackRemoveFromCart(before, -change);
       },
 
       clearCart: () => set({ ...initialCart, couponCode: undefined }),

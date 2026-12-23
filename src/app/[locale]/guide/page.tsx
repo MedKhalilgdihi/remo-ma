@@ -21,9 +21,11 @@ export async function generateMetadata({
   const isAr = locale === 'ar';
 
   return {
-    title: isAr
-      ? 'أدلة الشراء — خبراء Remo.ma'
-      : "Guides d'achat — Experts Remo.ma",
+    title: {
+      absolute: isAr
+        ? 'أدلة الشراء — خبراء Remo.ma'
+        : "Guides d'achat — Experts Remo.ma",
+    },
     description: isAr
       ? 'أدلة شراء مفصّلة بقلم خبراء مغاربة: أفضل هاتف، لابتوب، سماعات في المغرب 2025'
       : "Guides d'achat détaillés par nos experts marocains : meilleur smartphone, laptop, écouteurs au Maroc 2025",

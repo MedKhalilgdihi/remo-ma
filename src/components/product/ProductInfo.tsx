@@ -15,13 +15,14 @@
  *  • stock messages use the real WooCommerce stock quantity
  */
 
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Check, ShoppingBag, ChevronRight, Minus, Plus, Truck, MapPin } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
 import { useToastStore } from '@/store/toastStore';
+import { trackViewItem } from '@/lib/analytics';
 import { stockConfig } from '@/lib/product/config';
 import {
   DELIVERY_DAYS_TYPICAL,
@@ -32,6 +33,7 @@ import {
   daysFr,
   withinDaysAr,
 } from '@/lib/geo/facts';
+import Stars              from '@/components/reviews/Stars';
 import StickyBuyBar       from '@/components/product/StickyBuyBar';
 import WhatsAppWidget     from '@/components/trust/WhatsAppWidget';
 import ShareButton        from '@/components/smo/ShareButton';
@@ -259,6 +261,14 @@ export default function ProductInfo({
     return { level: 'ok' as const, label: isRTL ? 'متوفر' : 'En stock' };
   })();
 
+  // Funnel step 1: product seen (once per product, whatever re-renders)
+  const viewedId = useRef<string | null>(null);
+  useEffect(() => {
+    if (viewedId.current === product.id) return;
+    viewedId.current = product.id;
+    trackViewItem(product);
+  }, [product]);
+
   // Sentinel ref for StickyBuyBar
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -345,26 +355,17 @@ export default function ProductInfo({
           </div>
         )}
 
-        {/* ── Rating — real WooCommerce reviews only ── */}
-        {product.rating && product.rating >= 3.5 && product.reviewCount && product.reviewCount >= 3 && (
-          <div className="mt-2.5 flex items-center gap-2">
-            <div className="flex gap-[2px]" aria-hidden="true">
-              {[1, 2, 3, 4, 5].map(s => (
-                <span
-                  key={s}
-                  className={cn('text-[14px]', s <= Math.round(product.rating!) ? 'text-amber-400' : 'text-[var(--color-surface-border)]')}
-                >
-                  ★
-                </span>
-              ))}
-            </div>
+        {/* ── Rating — verified reviews (delivered orders), any score ── */}
+        {product.rating && product.reviewCount && (
+          <a href="#avis" className="mt-2.5 inline-flex min-h-6 items-center gap-2">
+            <Stars rating={product.rating} />
             <span className="text-[13px] font-semibold tabular-nums text-[var(--color-text-primary)]">
               {product.rating.toFixed(1)}
             </span>
-            <span className="text-[12.5px] text-[var(--color-text-muted)]">
-              ({product.reviewCount} {isRTL ? 'تقييم' : 'avis'})
+            <span className="text-[12.5px] text-[var(--color-text-muted)] underline underline-offset-2">
+              {isRTL ? `(${product.reviewCount}) تقييم موثق` : `(${product.reviewCount}) avis vérifié${product.reviewCount > 1 ? 's' : ''}`}
             </span>
-          </div>
+          </a>
         )}
 
         {/* ── Price ── */}

@@ -84,6 +84,15 @@ const nextConfig: NextConfig = {
   // Order matters: the first matching rule wins.
   async redirects() {
     return [
+      // www.remo.ma answered 200 with a copy of every page: one address only.
+      // Not /api (webhooks don't follow redirects) nor the files of open pages.
+      {
+        source: '/:path((?!api/|_next/).*)',
+        has: [{ type: 'host', value: 'www.remo.ma' }],
+        destination: 'https://remo.ma/:path',
+        permanent: true,
+      },
+
       // Products
       { source: '/produit/:slug',                          destination: '/fr/product/:slug',      permanent: true },
       { source: '/blog/produit/:slug',                     destination: '/fr/product/:slug',      permanent: true },
@@ -100,6 +109,12 @@ const nextConfig: NextConfig = {
       { source: '/:locale(fr|ar)/categorie-produit/:slug',          destination: '/:locale/category/:slug', permanent: true },
       { source: '/:locale(fr|ar)/categorie-produit/:parent/:slug',  destination: '/:locale/category/:slug', permanent: true },
       { source: '/category/:slug',                              destination: '/fr/category/:slug', permanent: true },
+
+      // List of phone and laptop brands of the first version of the site → the
+      // list of models the shop has cases for. /brand/{brand}… pages redirect
+      // from their page.tsx (they need the catalogue: lib/catalog/legacy-brand.ts)
+      { source: '/brand',                  destination: '/fr/compatibilite',      permanent: true },
+      { source: '/:locale(fr|ar)/brand',   destination: '/:locale/compatibilite', permanent: true },
 
       // WooCommerce / WordPress pages
       { source: '/panier',              destination: '/fr/cart',     permanent: true },

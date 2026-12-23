@@ -48,7 +48,7 @@ Copy `.env.local.example` as your reference. Never commit `.env.local` to git.
 | Variable | Description | Example |
 |---|---|---|
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Real WhatsApp support number, international digits. Published in JSON-LD only when set (placeholders are rejected) | `2126XXXXXXXX` |
-| `INDEXNOW_KEY` | IndexNow key (Bing/Copilot, Yandex…). Served at `/indexnow-key.txt`; webhooks ping IndexNow automatically | `openssl rand -hex 16` |
+| `INDEXNOW_KEY` | Optional: overrides the built-in IndexNow key (Bing/Copilot, Yandex…). Served at `/indexnow-key.txt`; webhooks ping IndexNow automatically | `openssl rand -hex 16` |
 
 ### Public Site Metadata (REQUIRED)
 

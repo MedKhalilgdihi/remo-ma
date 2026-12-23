@@ -27,9 +27,11 @@ import {
   Phone,
   RotateCcw,
   ShoppingBag,
+  Star,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatPrice } from '@/lib/utils';
+import { saveReviewStart } from '@/lib/reviews/handoff';
 
 /* ─── Types ─────────────────────────────────────────────────────────────── */
 
@@ -45,6 +47,8 @@ interface OrderData {
   id: number;
   number: string;
   status: string;
+  /** Delivered, and reviews are open */
+  can_review?: boolean;
   date_created: string;
   total: string;
   shipping_total: string;
@@ -470,6 +474,21 @@ export default function TrackOrderPage() {
                 </div>
               </div>
             </div>
+
+            {/* Delivered → ask for the review; the order and phone just typed
+                go through sessionStorage, not the URL */}
+            {order.can_review && (
+              <Link
+                href={`/${locale}/avis`}
+                onClick={() => {
+                  if (!contact.includes('@')) saveReviewStart({ order: String(order.id), phone: contact.trim() });
+                }}
+                className="flex items-center justify-center gap-2 h-12 rounded-[var(--radius-md)] bg-[var(--color-cta)] text-white text-[14px] font-semibold hover:bg-[var(--color-cta-hover)] transition-colors duration-150"
+              >
+                <Star size={16} aria-hidden="true" />
+                {isRTL ? 'أعط رأيك في المنتجات' : 'Donner mon avis sur les produits'}
+              </Link>
+            )}
 
             {/* CTA */}
             <Link

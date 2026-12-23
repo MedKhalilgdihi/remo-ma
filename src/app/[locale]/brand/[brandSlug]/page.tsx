@@ -7,7 +7,7 @@
  */
 
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import {
   getBrand,
@@ -23,6 +23,7 @@ import { fetchBrandBestSellers, buildTaxonomySearchUrl } from '@/lib/taxonomy/wo
 import JsonLd from '@/components/seo/JsonLd';
 import type { ResolvedEntity } from '@/lib/taxonomy';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
+import { getLegacyBrandTarget } from '@/lib/catalog/legacy-brand.server';
 
 // Rendered on each request — see product/[slug]/page.tsx: the locale comes
 // from request headers (next-intl), so on-demand static generation fails.
@@ -52,16 +53,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, brandSlug } = await params;
   const brand = getBrand(brandSlug);
-  if (!brand) return { title: 'Marque introuvable | Remo.ma' };
+  if (!brand) return { title: { absolute: 'Marque introuvable | Remo.ma' } };
 
   const entity: ResolvedEntity = { type: 'brand', id: brand.id, brand };
   const meta = buildTaxonomyMetadata(entity);
   const metadata = toNextMetadata(meta, entity, locale as 'fr' | 'ar');
 
-  // A brand with no product in the shop (Dell, HP…) is a thin page: keep it
-  // out of Google (same cached request as the page itself)
-  const products = await fetchBrandBestSellers(brand.name, 8).catch(() => []);
-  if (products.length === 0) metadata.robots = { index: false, follow: true };
+  // Only brands without a category in the shop (Dell, HP…) still render here
+  // (the others redirect, see below): thin pages, kept out of Google.
+  metadata.robots = { index: false, follow: true };
   return metadata;
 }
 
@@ -71,6 +71,10 @@ export default async function BrandPage({ params }: Props) {
   const { locale, brandSlug } = await params;
   const brand = getBrand(brandSlug);
   if (!brand) notFound();
+
+  // Old page of a brand the shop covers → its category (lib/catalog/legacy-brand.ts)
+  const target = await getLegacyBrandTarget({ brand: brand.name }, locale);
+  if (target) permanentRedirect(target);
 
   const isAr   = locale === 'ar';
   const entity: ResolvedEntity = { type: 'brand', id: brand.id, brand };

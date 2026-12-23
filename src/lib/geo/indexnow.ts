@@ -7,13 +7,13 @@
  * Feb 2026), so fresh prices/stock there matter for AI answers.
  * (No first-party source says IndexNow affects ChatGPT — don't assume it.)
  *
- * Setup (once):
- *   1. Generate a key: 32 random hex chars (e.g. `openssl rand -hex 16`).
- *   2. Vercel → Settings → Environment Variables: INDEXNOW_KEY=<key>.
- *   3. Redeploy. The key is served at https://remo.ma/indexnow-key.txt
- *      (src/app/indexnow-key.txt/route.ts) and every WooCommerce webhook
- *      hitting /api/revalidate pings IndexNow for the changed URLs.
- * Without INDEXNOW_KEY everything here is a silent no-op.
+ * Key: an IndexNow key is public by design — it is served in clear at
+ * https://remo.ma/indexnow-key.txt (src/app/indexnow-key.txt/route.ts) and
+ * only lets someone notify engines about URLs of this host. So a built-in
+ * key ships with the code (Dec 2026: INDEXNOW_KEY was never set on Hostinger
+ * and every ping was silently skipped). INDEXNOW_KEY, when set, overrides it.
+ * Every WooCommerce webhook hitting /api/revalidate pings IndexNow for the
+ * changed URLs.
  */
 
 import 'server-only';
@@ -21,9 +21,12 @@ import 'server-only';
 const HOST     = 'remo.ma';
 const ENDPOINT = 'https://api.indexnow.org/indexnow';
 
-/** IndexNow keys: 8–128 chars of [a-zA-Z0-9-]. */
+/** Public verification key served at /indexnow-key.txt (see header). */
+export const BUILT_IN_INDEXNOW_KEY = '663669bce9d830c9fdd6c4d8b0d588dc';
+
+/** IndexNow keys: 8–128 chars of [a-zA-Z0-9-]. INDEXNOW_KEY overrides the built-in key. */
 export function getIndexNowKey(): string | null {
-  const key = (process.env.INDEXNOW_KEY ?? '').trim();
+  const key = (process.env.INDEXNOW_KEY ?? '').trim() || BUILT_IN_INDEXNOW_KEY;
   return /^[a-zA-Z0-9-]{8,128}$/.test(key) ? key : null;
 }
 

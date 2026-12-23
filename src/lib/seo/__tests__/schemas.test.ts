@@ -201,4 +201,9 @@ describe('WebSite schema', () => {
     const action = schema['potentialAction'] as Record<string, unknown>;
     expect(action['@type']).toBe('SearchAction');
   });
+  it('gives the spoken names of the store (voice search), in both locales', () => {
+    expect(buildWebSiteSchema('fr')['alternateName']).toEqual(['ريمو.ما', 'Remo', 'ريمو']);
+    expect(buildWebSiteSchema('ar')['alternateName']).toEqual(['Remo.ma', 'Remo', 'ريمو']);
+    expect(buildOrganizationSchema('ar')['alternateName']).toEqual(['Remo.ma', 'Remo', 'ريمو']);
+  });
 });

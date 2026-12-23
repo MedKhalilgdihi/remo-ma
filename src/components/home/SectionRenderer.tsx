@@ -121,6 +121,7 @@ export default function SectionRenderer({
         locale={locale}
         variant={section.variant}
         phoneCategories={section.categorySlug ? (data.subcategoriesMap?.[section.categorySlug] ?? []) : []}
+        devices={data.topDevices ?? []}
       />
     );
   }

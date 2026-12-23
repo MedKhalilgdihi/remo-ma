@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore }    from '@/store/cartStore';
 import { useToastStore }   from '@/store/toastStore';
+import { trackViewItem }   from '@/lib/analytics';
 import type { Product }    from '@/types';
 import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 
@@ -38,6 +39,13 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
   // Reset image index when product changes
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setImgIdx(0); setAdded(false); }, [product]);
+
+  // Funnel step 1: product seen (once per opening)
+  const viewed = useRef<Product | null>(null);
+  useEffect(() => {
+    if (product && viewed.current !== product) trackViewItem(product);
+    viewed.current = product;
+  }, [product]);
 
   // Lock body scroll while open
   useEffect(() => {

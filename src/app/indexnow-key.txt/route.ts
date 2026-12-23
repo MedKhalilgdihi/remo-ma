@@ -1,8 +1,8 @@
 /**
  * GET /indexnow-key.txt — IndexNow key verification file.
  * Search engines fetch this to confirm Remo.ma owns the key used in
- * submissions (keyLocation in lib/geo/indexnow.ts). 404 until INDEXNOW_KEY
- * is configured in Vercel.
+ * submissions (keyLocation in lib/geo/indexnow.ts). Serves INDEXNOW_KEY when
+ * set, otherwise the built-in public key.
  */
 
 import { getIndexNowKey } from '@/lib/geo/indexnow';

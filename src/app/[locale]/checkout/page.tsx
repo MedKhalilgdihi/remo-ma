@@ -29,6 +29,9 @@ import {
   orderShippingFee, qualifiesForFreeShipping, amountToFreeShipping,
 } from '@/lib/geo/facts';
 import { CHECKOUT_REGIONS, regionForCity } from '@/lib/geo/checkout-cities';
+import {
+  trackBeginCheckout, trackShippingInfo, trackPaymentInfo, trackPurchase, trackCheckoutError,
+} from '@/lib/analytics';
 
 /** <select> value of "my city is not in the list" (then a text field opens). */
 const OTHER_CITY = '__other__';
@@ -385,6 +388,20 @@ export default function CheckoutPage() {
     if (mounted && items.length === 0 && !orderPlaced) router.replace(`/${locale}/cart`);
   }, [mounted, items.length, locale, router, orderPlaced]);
 
+  // Funnel steps, each counted once per checkout (lib/analytics.ts)
+  const tracked = useRef({ begin: false, shipping: false, payment: false });
+  useEffect(() => {
+    if (!mounted || items.length === 0) return;
+    if (!tracked.current.begin) {
+      tracked.current.begin = true;
+      trackBeginCheckout(items);
+    }
+    if (city && !tracked.current.shipping) {
+      tracked.current.shipping = true;
+      trackShippingInfo(items, shippingCost);
+    }
+  }, [mounted, items, city, shippingCost]);
+
   const handleChange = useCallback((field: keyof FormValues, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (touched[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -403,11 +420,16 @@ export default function CheckoutPage() {
     const ve = validateForm(form, msgLocale);
     setErrors(ve);
     if (Object.keys(ve).length > 0) {
+      trackCheckoutError('validation', Object.keys(ve));
       setTimeout(() => firstErrorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
       return;
     }
     setSubmitting(true);
     setSubmitError(null);
+    if (!tracked.current.payment) {
+      tracked.current.payment = true;
+      trackPaymentInfo(items);
+    }
     try {
       const payload: CheckoutPayload = {
         formData: {
@@ -423,10 +445,12 @@ export default function CheckoutPage() {
       const res  = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error ?? (isRTL ? 'حدث خطأ غير متوقع' : 'Erreur inattendue'));
+      trackPurchase({ number: String(data.orderNumber), total: Number(data.total), shipping: shippingCost }, items);
       setOrderPlaced(true); // block the cart-empty redirect BEFORE clearing cart
       clearCart();
       router.push(`/${locale}/order-confirmation?id=${data.orderId}&number=${data.orderNumber}&total=${data.total}`);
     } catch (err) {
+      trackCheckoutError('order');
       setSubmitError(err instanceof Error ? err.message : (isRTL ? 'حدث خطأ غير متوقع' : 'Erreur inattendue'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {

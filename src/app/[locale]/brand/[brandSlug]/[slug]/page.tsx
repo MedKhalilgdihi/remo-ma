@@ -11,7 +11,7 @@
  */
 
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import {
   getBrand,
@@ -33,6 +33,7 @@ import {
 } from '@/lib/taxonomy/woocommerce';
 import JsonLd from '@/components/seo/JsonLd';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
+import { getLegacyBrandTarget } from '@/lib/catalog/legacy-brand.server';
 
 // Rendered on each request — see product/[slug]/page.tsx: the locale comes
 // from request headers (next-intl), so on-demand static generation fails.
@@ -100,7 +101,7 @@ function resolveSlug(
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, brandSlug, slug } = await params;
   const brand = getBrand(brandSlug);
-  if (!brand) return { title: 'Introuvable | Remo.ma' };
+  if (!brand) return { title: { absolute: 'Introuvable | Remo.ma' } };
 
   const resolved = resolveSlug(brandSlug, slug);
   if (!resolved) return { title: `${brand.name} | Remo.ma` };
@@ -121,11 +122,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const meta = buildTaxonomyMetadata(entity);
   const metadata = toNextMetadata(meta, entity, locale as 'fr' | 'ar');
 
-  // No product for this series / phone in the shop → thin page, kept out
-  // of Google (same cached request as the page itself)
-  const { products } = await fetchProductsForEntity(entity, { perPage: 12 })
-    .catch(() => ({ products: [] as unknown[] }));
-  if (products.length === 0) metadata.robots = { index: false, follow: true };
+  // Only entities the shop has no page for (laptops, watches…) still render
+  // here (the others redirect, see below): thin pages, kept out of Google.
+  metadata.robots = { index: false, follow: true };
   return metadata;
 }
 
@@ -138,6 +137,18 @@ export default async function BrandSlugPage({ params }: Props) {
 
   const resolved = resolveSlug(brandSlug, slug);
   if (!resolved) notFound();
+
+  // Old page of a phone or series the shop covers → the page that sells its
+  // cases (lib/catalog/legacy-brand.ts)
+  const target = await getLegacyBrandTarget(
+    {
+      brand:      brand.name,
+      seriesType: resolved.series.type,
+      device:     resolved.type === 'device' ? resolved.device.name : undefined,
+    },
+    locale,
+  );
+  if (target) permanentRedirect(target);
 
   const isAr = locale === 'ar';
   const loc  = isAr ? 'ar' : 'fr';
