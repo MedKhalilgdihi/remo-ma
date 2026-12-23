@@ -22,10 +22,10 @@ export const SEARCH_CONFIG = {
 } as const;
 
 /**
- * Trending searches — product names written as shoppers type them. Searched
- * as-is in both languages: product titles are in French, so an Arabic word
- * ("آيفون") would find nothing. Every term matches products in the
- * catalogue export of 2026-12-12. Replace a term only by one that does.
+ * Trending searches — product names written as shoppers type them, the same
+ * in both languages: model names stay in Latin letters on the Arabic pages
+ * too. Every term matches products in the catalogue export of 2026-12-12.
+ * Replace a term only by one that does.
  */
 export const TRENDING_SEARCHES: readonly string[] = [
   'iPhone 16',

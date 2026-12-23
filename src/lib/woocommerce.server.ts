@@ -23,6 +23,7 @@ import type {
 import type { Product, Category } from '@/types';
 import { categoryNameAr, categoryDescription } from '@/lib/catalog/category-copy';
 import type { CatalogRow } from '@/lib/catalog/device-index';
+import { hasArabic, parseQuery, searchRows, type SearchRow } from '@/lib/search/arabic-search';
 import { log, logTimer } from '@/lib/logger';
 import { IS_BUILD_PHASE } from '@/lib/build-flags';
 import { toProductReviews, verifiedRating, type WCReviewRow } from '@/lib/reviews/reviews';
@@ -338,7 +339,7 @@ function usefulAlt(alt: string | undefined, productName: string): string {
  * (CSV columns "Meta: remo_name_ar", "Meta: remo_short_ar", "Meta: remo_desc_ar").
  * REST v3 returns these non-underscore keys in meta_data. Empty → French text.
  */
-function arabicMeta(p: WCProduct, key: 'remo_name_ar' | 'remo_short_ar' | 'remo_desc_ar'): string {
+function arabicMeta(p: Pick<WCProduct, 'meta_data'>, key: 'remo_name_ar' | 'remo_short_ar' | 'remo_desc_ar'): string {
   const value = p.meta_data?.find((m) => m.key === key)?.value;
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -534,9 +535,82 @@ export async function getRelatedProducts(
 
 export async function searchProducts(
   query: string,
-  filters: WCProductsQuery = {}
+  filters: WCProductsQuery = {},
+  /** typing: suggestions for an unfinished query (Arabic search only) */
+  { typing = false }: { typing?: boolean } = {},
 ): Promise<Product[]> {
+  if (hasArabic(query)) return searchProductsInArabic(query, filters.per_page ?? 24, typing);
   return getProducts({ search: query, status: 'publish', per_page: 24, ...filters });
+}
+
+/**
+ * WooCommerce never looks at the Arabic names (product meta), so an Arabic
+ * query is matched here on every product name (lib/search/arabic-search.ts),
+ * then the matching products are loaded, in that order.
+ */
+async function searchProductsInArabic(query: string, limit: number, typing: boolean): Promise<Product[]> {
+  let rows: SearchRow[];
+  try {
+    rows = await getSearchRows();
+  } catch (err) {
+    // Without the names, WooCommerce can still find the phone: "ايفون 16" → "iphone 16"
+    const { device } = parseQuery(query);
+    if (!device) throw err;
+    return getProducts({ search: device, status: 'publish', per_page: limit });
+  }
+
+  const ids = searchRows(query, rows, { typing }).slice(0, limit).map(row => Number(row.id));
+  if (!ids.length) return [];
+  const products = await getProducts({ include: ids, status: 'publish', per_page: ids.length });
+  const position = new Map(ids.map((id, i) => [String(id), i]));
+  return products.sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0));
+}
+
+let searchRowsInFlight: Promise<SearchRow[]> | undefined;
+
+/**
+ * Both names, stock and sales of every published product, for the Arabic
+ * search. Cached one hour under its own tag: the product webhook does not
+ * clear it, so a search never waits for the whole list again (an old copy is
+ * served while the new one loads). Prices and stock shown to the shopper come
+ * from the products loaded afterwards.
+ */
+function getSearchRows(): Promise<SearchRow[]> {
+  // One load for all the requests sent while the shopper types
+  searchRowsInFlight ??= loadSearchRows().finally(() => { searchRowsInFlight = undefined; });
+  return searchRowsInFlight;
+}
+
+async function loadSearchRows(): Promise<SearchRow[]> {
+  type Row = Pick<WCProduct, 'id' | 'name' | 'meta_data'>
+    & { stock_status?: string; total_sales?: number | string };
+  const PER_PAGE = 100;
+  const PARALLEL = 3;   // nine pages one after the other take 15 s on a cold cache
+  const rows: SearchRow[] = [];
+
+  for (let first = 1; first <= 30; first += PARALLEL) {
+    const batches = await Promise.all(
+      Array.from({ length: PARALLEL }, (_, i) => wcFetch<Row[]>(
+        '/products',
+        {
+          per_page: PER_PAGE, page: first + i, status: 'publish', orderby: 'id', order: 'asc',
+          _fields: 'id,name,stock_status,total_sales,meta_data', include_meta: 'remo_name_ar',
+        },
+        { revalidate: 3600, tags: ['search-rows'] },
+      )),
+    );
+    for (const p of batches.flat()) {
+      rows.push({
+        id:      String(p.id),
+        name:    decodeEntities(p.name),
+        nameAr:  decodeEntities(arabicMeta(p, 'remo_name_ar')) || undefined,
+        inStock: p.stock_status !== 'outofstock',
+        sales:   Number(p.total_sales) || 0,
+      });
+    }
+    if (batches.some(batch => batch.length < PER_PAGE)) break;
+  }
+  return rows;
 }
 
 export interface ProductLink {

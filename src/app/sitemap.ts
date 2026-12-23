@@ -5,6 +5,7 @@ import { getAllGuides } from '@/lib/eeat/guides';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
 import { devicesWithProducts as devicePagesWithProducts } from '@/lib/catalog/device-pages';
 import { MIN_PRODUCTS_TO_INDEX } from '@/lib/catalog/device-index';
+import { IS_BUILD_PHASE } from '@/lib/build-flags';
 
 // Only URLs that answer 200, are indexable and hold real content belong here
 // (indexing audit, Dec 2026). Left out on purpose:
@@ -20,10 +21,23 @@ import { MIN_PRODUCTS_TO_INDEX } from '@/lib/catalog/device-index';
 const BASE    = 'https://remo.ma';
 const LOCALES = ['fr', 'ar'] as const;
 
-// Regenerate hourly. Without this the sitemap is frozen at build time — and
-// if WooCommerce was unreachable during the build, it would list no products
-// or categories until the next deploy.
-export const revalidate = 3600;
+// Regenerated at most every 10 minutes, so a file written by a build that could
+// not reach WooCommerce (5 s timeout, no retry) is replaced soon after the
+// deploy. The WooCommerce answers stay cached for an hour: no extra API load.
+export const revalidate = 600;
+
+/**
+ * WooCommerce did not answer. During the build: list what we have, a deploy
+ * must not fail for this. On the live site: throw, so Next.js keeps serving
+ * the last complete file and tries again, instead of publishing a sitemap
+ * without its products for Google to read (23 Dec 2026: 74 URLs out of 2,100).
+ */
+function duringBuildOnly<T>(fallback: T): (err: unknown) => T {
+  return err => {
+    if (IS_BUILD_PHASE) return fallback;
+    throw err;
+  };
+}
 
 type Entry = MetadataRoute.Sitemap[number];
 
@@ -99,7 +113,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const comparisons = getAllComparisons();
 
   // Products feed both the product URLs and the device pages below
-  const products = await fetchAllProducts().catch(() => [] as Awaited<ReturnType<typeof fetchAllProducts>>);
+  const products = await fetchAllProducts()
+    .catch(duringBuildOnly<Awaited<ReturnType<typeof fetchAllProducts>>>([]));
 
   // ── Static pages ──────────────────────────────────────────────────────────
   // lastModified only where it is true: product-driven pages change with the
@@ -124,42 +139,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // and per-user lists are not indexable content.
 
   // ── Categories ────────────────────────────────────────────────────────────
-  try {
-    const categories = await getCategories({ per_page: 100 }, { revalidate: 3600 });
+  const categories = await getCategories({ per_page: 100 }, { revalidate: 3600 })
+    .catch(duringBuildOnly<Awaited<ReturnType<typeof getCategories>>>([]));
 
-    // Empty categories ("Aucun produit trouvé") and categories of a single
-    // product are thin pages, noindex like the small device pages: listing
-    // them wastes crawl budget and signals low quality. A category is listed
-    // if it, or any of its sub-categories, holds MIN_PRODUCTS_TO_INDEX
-    // products — so parent hubs whose products sit in sub-categories are kept.
-    const childrenOf = new Map<string, string[]>();
-    for (const cat of categories) {
-      if (!cat.parentId) continue;
-      childrenOf.set(cat.parentId, [...(childrenOf.get(cat.parentId) ?? []), cat.id]);
-    }
-    const countById = new Map(categories.map(c => [c.id, c.productCount]));
-    const hasProducts = (id: string, seen = new Set<string>()): boolean => {
-      if (seen.has(id)) return false;
-      seen.add(id);
-      const own = countById.get(id);
-      if (own === undefined || own >= MIN_PRODUCTS_TO_INDEX) return true; // unknown count: keep
-      return (childrenOf.get(id) ?? []).some(child => hasProducts(child, seen));
-    };
+  // Empty categories ("Aucun produit trouvé") and categories of a single
+  // product are thin pages, noindex like the small device pages: listing
+  // them wastes crawl budget and signals low quality. A category is listed
+  // if it, or any of its sub-categories, holds MIN_PRODUCTS_TO_INDEX
+  // products — so parent hubs whose products sit in sub-categories are kept.
+  const childrenOf = new Map<string, string[]>();
+  for (const cat of categories) {
+    if (!cat.parentId) continue;
+    childrenOf.set(cat.parentId, [...(childrenOf.get(cat.parentId) ?? []), cat.id]);
+  }
+  const countById = new Map(categories.map(c => [c.id, c.productCount]));
+  const hasProducts = (id: string, seen = new Set<string>()): boolean => {
+    if (seen.has(id)) return false;
+    seen.add(id);
+    const own = countById.get(id);
+    if (own === undefined || own >= MIN_PRODUCTS_TO_INDEX) return true; // unknown count: keep
+    return (childrenOf.get(id) ?? []).some(child => hasProducts(child, seen));
+  };
 
-    for (const cat of categories) {
-      if (cat.slug === 'uncategorized') continue;
-      if (!hasProducts(cat.id)) continue;
-      entries.push(...localized(`/category/${cat.slug}`, {
-        changeFrequency: 'weekly',
-        priority:        cat.parentId ? 0.7 : 0.8,
-      }));
-    }
-  } catch {
-    // WooCommerce unreachable at build time - skip gracefully
+  for (const cat of categories) {
+    if (cat.slug === 'uncategorized') continue;
+    if (!hasProducts(cat.id)) continue;
+    entries.push(...localized(`/category/${cat.slug}`, {
+      changeFrequency: 'weekly',
+      priority:        cat.parentId ? 0.7 : 0.8,
+    }));
   }
 
   // ── Products (all, paginated) — real modification date + images ──────────
-  // (empty when WooCommerce was unreachable: the file stays valid)
   for (const product of products) {
     if (!product.slug) continue;
     const modified = product.updatedAt ? new Date(product.updatedAt) : undefined;

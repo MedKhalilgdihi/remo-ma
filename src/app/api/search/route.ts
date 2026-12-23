@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { searchProducts, getCategories } from '@/lib/woocommerce.server';
 import { categoryDisplayName, shortCategoryName, withProducts } from '@/lib/catalog/phone-brands';
 import { SEARCH_CONFIG } from '@/lib/search/config';
+import { hasArabic, namesMatch } from '@/lib/search/arabic-search';
 import type { SearchResults } from '@/lib/search/useSearchState';
 import { resolveCompatibilitySearch } from '@/lib/compatibility';
 
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
   const qLow = q.toLowerCase();
 
   const [rawProducts, allCategories] = await Promise.all([
-    searchProducts(q, { per_page: limit }).catch(() => []),
+    searchProducts(q, { per_page: limit }, { typing: true }).catch(() => []),
     // Same request as the layout (cached one hour). Brand categories are
     // sub-categories of "Protection", so top-level ones alone missed them.
     getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => []),
@@ -31,12 +32,17 @@ export async function GET(req: NextRequest) {
 
   // Categories that hold products, matched on every name shown on the site:
   // "redmi" finds "Pochette Xiaomi" through "Coques et pochettes Xiaomi, Redmi et Poco"
+  // and "كفر ايفون" finds "أغطية آيفون"
   const matchedCats = withProducts(allCategories)
-    .filter(c => [
-      c.name.fr, c.name.ar,
-      shortCategoryName(c, 'fr'), shortCategoryName(c, 'ar'),
-      categoryDisplayName(c.slug, 'fr') ?? '', categoryDisplayName(c.slug, 'ar') ?? '',
-    ].some(name => name.toLowerCase().includes(qLow)))
+    .filter(c => {
+      const names = [
+        c.name.fr, c.name.ar,
+        shortCategoryName(c, 'fr'), shortCategoryName(c, 'ar'),
+        categoryDisplayName(c.slug, 'fr') ?? '', categoryDisplayName(c.slug, 'ar') ?? '',
+      ];
+      return names.some(name => name.toLowerCase().includes(qLow))
+        || (hasArabic(q) && namesMatch(q, names));
+    })
     .slice(0, SEARCH_CONFIG.maxCategories);
 
   const products = rawProducts.slice(0, limit).map(p => ({
