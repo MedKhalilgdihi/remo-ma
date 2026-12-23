@@ -141,8 +141,8 @@ export function buildOrganizationSchema(locale: string) {
     // someone else's page in Google's Knowledge Graph and in AI answers.
     ...(socialProfiles().length ? { sameAs: socialProfiles() } : {}),
     knowsAbout: isAr
-      ? ['الهواتف الذكية', 'أغطية الهاتف', 'حافظات الهاتف', 'إكسسوارات الشحن']
-      : ['Smartphones', 'Coques & Protection', 'Pochettes de téléphone', 'Accessoires de charge'],
+      ? ['الهواتف الذكية', 'أغطية الهاتف', 'حافظات الهاتف', 'زجاج حماية الشاشة', 'أغطية الأجهزة اللوحية']
+      : ['Smartphones', 'Coques & Protection', 'Pochettes de téléphone', 'Verres trempés', 'Coques pour tablettes'],
   };
 }
 
@@ -535,12 +535,13 @@ export function buildWebPageSchema(locale: string) {
     '@id': `${url}#webpage`,
     url,
     name: isAr
-      ? 'ريمو.ما — تسوق أونلاين في المغرب'
-      : 'Remo.ma — E-commerce Maroc | Meilleurs prix, livraison rapide',
-    // Must match the Organization entity (tech & mobile accessories only)
+      ? 'Remo.ma — أغطية وحافظات وإكسسوارات الهواتف في المغرب'
+      : 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
+    // What the shop really sells: it named phones, chargers and earphones
+    // until Dec 2026, which the catalogue does not hold
     description: isAr
-      ? 'أغطية، شواحن، سماعات وهواتف ذكية (سامسونج، آبل، شاومي) بأفضل الأسعار في المغرب. الدفع عند الاستلام.'
-      : 'Coques, chargeurs, écouteurs et smartphones (Samsung, Apple, Xiaomi) aux meilleurs prix au Maroc. Paiement à la livraison.',
+      ? 'أغطية وحافظات وزجاج حماية لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وأغطية للأجهزة اللوحية. الدفع عند الاستلام في المغرب.'
+      : 'Coques, pochettes et verres trempés pour iPhone, Samsung, Xiaomi, Honor et Oppo, et coques pour tablettes. Paiement à la livraison au Maroc.',
     inLanguage: isAr ? 'ar' : 'fr',
     isPartOf: { '@id': `${SITE_URL}/#website` },
     about: { '@id': `${SITE_URL}/#organization` },

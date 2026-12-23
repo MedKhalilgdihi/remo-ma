@@ -35,7 +35,7 @@ const FALLBACK_NAV: Category[] = [
   { id: 'f2', slug: 'coques-iphone',       name: { fr: 'Coques iPhone',          ar: 'أغطية آيفون'      }, imageUrl: '' },
   { id: 'f3', slug: 'coques-samsung',      name: { fr: 'Coques Samsung',         ar: 'أغطية سامسونج'    }, imageUrl: '' },
   { id: 'f4', slug: 'pochette-xiaomi',     name: { fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي'     }, imageUrl: '' },
-  { id: 'f5', slug: 'charge-connectivite', name: { fr: 'Charge & Connectivité',  ar: 'الشحن والاتصال'   }, imageUrl: '' },
+  { id: 'f5', slug: 'coques-tablette',     name: { fr: 'Coques Tablette',        ar: 'أغطية الأجهزة اللوحية' }, imageUrl: '' },
 ];
 
 /** Top navigation shows only categories that hold products (WC counts include sub-categories). */

@@ -26,8 +26,8 @@ export async function generateMetadata({
         : 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
     },
     description: isAr
-      ? `أغطية وحافظات لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وإكسسوارات الشحن — توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام في المتوسط، الدفع عند الاستلام.`
-      : `Coques et pochettes pour iPhone, Samsung, Xiaomi, Honor, Oppo, et accessoires de charge — livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours en moyenne, paiement à la livraison.`,
+      ? `أغطية وحافظات لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وزجاج حماية للشاشة — توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام في المتوسط، الدفع عند الاستلام.`
+      : `Coques, pochettes et verres trempés pour iPhone, Samsung, Xiaomi, Honor, Oppo — livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours en moyenne, paiement à la livraison.`,
     alternates: {
       canonical: `https://remo.ma/${locale}`,
       languages: { fr: '/fr', ar: '/ar', 'x-default': '/fr' },

@@ -38,7 +38,7 @@ interface FooterLink {
 // Category slugs verified against WooCommerce (Dec 2026).
 const SHOP_LINKS: FooterLink[] = [
   { href: '/category/protection',          fr: 'Toutes les protections', ar: 'كل منتجات الحماية' },
-  { href: '/category/charge-connectivite', fr: 'Charge & Connectivité',  ar: 'الشحن والاتصال' },
+  { href: '/category/coques-tablette',     fr: 'Coques Tablette',        ar: 'أغطية الأجهزة اللوحية' },
   { href: '/deals',                        fr: 'Promotions',             ar: 'العروض' },
   { href: '/plan-du-site',                 fr: 'Plan du site',           ar: 'خريطة الموقع' },
 ];

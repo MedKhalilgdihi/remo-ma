@@ -113,7 +113,7 @@ const POPULAR_CATEGORIES = [
   { slug: 'coques-samsung',      fr: 'Coques Samsung',         ar: 'أغطية سامسونج' },
   { slug: 'pochette-samsung',    fr: 'Pochettes Samsung',      ar: 'حافظات سامسونج' },
   { slug: 'pochette-xiaomi',     fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي' },
-  { slug: 'charge-connectivite', fr: 'Charge & Connectivité',  ar: 'الشحن والاتصال' },
+  { slug: 'coques-tablette',     fr: 'Coques Tablette',        ar: 'أغطية الأجهزة اللوحية' },
 ];
 
 // ── Page ──────────────────────────────────────────────────────────────────────

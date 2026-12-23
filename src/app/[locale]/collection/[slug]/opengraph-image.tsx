@@ -10,6 +10,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getCampaign } from '@/lib/smo/campaigns';
 
 // Node.js runtime and a one-day cache (Dec 2026): on the edge runtime each of
@@ -30,6 +31,7 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 export default async function Image({ params }: Props) {
   const { locale, slug } = await params;
   const isAr    = locale === 'ar';
+  if (isAr) return storeShareCard(locale); // next/og cannot draw Arabic
   const campaign = getCampaign(slug);
 
   const PRIMARY   = campaign?.color          ?? '#047857'; // brand emerald

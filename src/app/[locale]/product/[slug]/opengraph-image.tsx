@@ -13,6 +13,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getProduct } from '@/lib/woocommerce.server';
 
 // Node.js runtime and a one-day cache (Dec 2026): on the edge runtime each of
@@ -34,6 +35,7 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 export default async function Image({ params }: Props) {
   const { locale, slug } = await params;
   const isAr = locale === 'ar';
+  if (isAr) return storeShareCard(locale); // next/og cannot draw Arabic
 
   const product = await getProduct(slug).catch(() => null);
 

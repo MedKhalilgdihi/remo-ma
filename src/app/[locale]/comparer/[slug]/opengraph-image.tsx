@@ -7,6 +7,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getComparison } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
 
@@ -28,6 +29,7 @@ type Props = { params: Promise<{ locale: string; slug: string }> };
 export default async function Image({ params }: Props) {
   const { locale, slug } = await params;
   const isAr = locale === 'ar';
+  if (isAr) return storeShareCard(locale); // next/og cannot draw Arabic
 
   const comp   = getComparison(slug);
   const expert = comp ? getExpert(comp.authorId) : undefined;

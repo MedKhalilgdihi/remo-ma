@@ -118,11 +118,11 @@ export default async function AboutPage({
       descAr:  'للهواتف والأجهزة اللوحية من علامات كثيرة: سامسونج، شاومي، آيفون، هونر، أوبو، موتورولا…',
     },
     {
-      href:    `/${locale}/category/charge-connectivite`,
-      titleFr: 'Charge et connectivité',
-      titleAr: 'الشحن والاتصال',
-      descFr:  'Quelques chargeurs et câbles.',
-      descAr:  'بعض الشواحن والكابلات.',
+      href:    `/${locale}/category/coques-tablette`,
+      titleFr: 'Coques pour tablettes',
+      titleAr: 'أغطية الأجهزة اللوحية',
+      descFr:  'Pour iPad, Galaxy Tab, Xiaomi Pad, Honor Pad, MatePad et Lenovo Tab.',
+      descAr:  'لأجهزة iPad وGalaxy Tab وXiaomi Pad وHonor Pad وMatePad وLenovo Tab.',
     },
     {
       href:    `/${locale}/category/gaming`,

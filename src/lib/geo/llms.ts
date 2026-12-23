@@ -120,7 +120,7 @@ function header(opts: { agents?: 'below' | 'link' } = {}): string {
     `# ${STORE_IDENTITY.name}`,
     '',
     // Matches the real catalogue: almost only phone cases and pouches (no phones, no earphones)
-    `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo, Realme, OnePlus, Google Pixel…), avec quelques accessoires de charge, gaming et bureau. Livraison dans tout le Maroc, paiement à la livraison. Site bilingue français (/fr) et arabe (/ar).`,
+    `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo, Realme, OnePlus, Google Pixel…), avec des verres trempés et quelques accessoires gaming et bureau. Livraison dans tout le Maroc, paiement à la livraison. Site bilingue français (/fr) et arabe (/ar).`,
     '',
     `Faits vérifiés (synchronisés avec le checkout le ${FACTS_SYNCED_AT}) :`,
     `- Livraison : ${deliverySentence('fr')}`,
@@ -428,7 +428,7 @@ export async function buildHomeMarkdown(locale: MdLocale): Promise<string> {
   const L = isAr
     ? {
         title:    `# ${STORE_IDENTITY.nameAr} — أغطية وحافظات وإكسسوارات الهواتف في المغرب`,
-        summary:  `> ${STORE_IDENTITY.nameAr} متجر إلكتروني مغربي متخصص في أغطية وحافظات الهواتف الذكية (آيفون، سامسونج، شاومي، أونر، أوبو…) مع بعض إكسسوارات الشحن. التوصيل لكل المغرب والدفع عند الاستلام. الأسعار بالدرهم المغربي (MAD).`,
+        summary:  `> ${STORE_IDENTITY.nameAr} متجر إلكتروني مغربي متخصص في أغطية وحافظات الهواتف الذكية (آيفون، سامسونج، شاومي، أونر، أوبو…) مع زجاج حماية للشاشة. التوصيل لكل المغرب والدفع عند الاستلام. الأسعار بالدرهم المغربي (MAD).`,
         cats:     '## الفئات',
         prods:    '## منتجات رائجة',
         cities:   '## التوصيل حسب المدينة',
@@ -442,7 +442,7 @@ export async function buildHomeMarkdown(locale: MdLocale): Promise<string> {
       }
     : {
         title:    `# ${STORE_IDENTITY.name} — Coques, pochettes et accessoires smartphone au Maroc`,
-        summary:  `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo…), avec quelques accessoires de charge. Livraison dans tout le Maroc, paiement à la livraison. Prix en dirhams marocains (MAD).`,
+        summary:  `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo…), avec des verres trempés. Livraison dans tout le Maroc, paiement à la livraison. Prix en dirhams marocains (MAD).`,
         cats:     '## Catégories',
         prods:    '## Produits populaires',
         cities:   '## Livraison par ville',
