@@ -5,7 +5,6 @@ import Link            from 'next/link';
 import { cn }          from '@/lib/utils';
 import {
   getCategories,
-  getCategoryBySlug,
   getCategoryProductNames,
   getProducts,
   getProductsByCategory,
@@ -14,6 +13,7 @@ import {
 import ModelFilter from '@/components/category/ModelFilter';
 import { categoryDisplayName, phoneCategoryLabel, productsAr } from '@/lib/catalog/phone-brands';
 import { buildCategoryFaqs, buildCategoryFaqSchema, modelsOfBrand } from '@/lib/catalog/category-faq';
+import { loadCategory } from '@/lib/catalog/page-data.server';
 import { getDeviceIndex } from '@/lib/catalog/device-index.server';
 import { MIN_PRODUCTS_TO_INDEX, devicePath } from '@/lib/catalog/device-index';
 import {
@@ -142,7 +142,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const { locale, slug } = await params;
   const sp       = await searchParams;
   const isAr     = locale === 'ar';
-  const category = await getCategoryBySlug(slug);
+  const category = await loadCategory(slug);
 
   if (!category) return { title: isAr ? 'الفئة غير موجودة' : 'Catégorie introuvable' };
 
@@ -349,7 +349,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const currentPage = Math.max(1, parseInt(rawParams.page || '1', 10));
 
   // ── Step 1: resolve category (needed for id) ─────────────────────────────
-  const category = await getCategoryBySlug(slug);
+  const category = await loadCategory(slug);
   if (!category) notFound();
 
   // "Pochette Xiaomi" → "Coques et pochettes Xiaomi, Redmi et Poco" (H1/title

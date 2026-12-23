@@ -22,7 +22,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ChevronRight, RotateCcw, Banknote, Truck } from 'lucide-react';
 import { getCategories, getProducts } from '@/lib/woocommerce.server';
-import { getDeviceIndex } from '@/lib/catalog/device-index.server';
+import { requireDeviceIndex } from '@/lib/catalog/device-index.server';
 import {
   brandName,
   isIndexableDevice,
@@ -108,7 +108,7 @@ export async function generateMetadata({
   params: Promise<{ locale: string; deviceSlug: string }>;
 }): Promise<Metadata> {
   const { locale, deviceSlug } = await params;
-  const index  = await getDeviceIndex();
+  const index  = await requireDeviceIndex();
   const device = index.byKey.get(deviceSlug);
   if (!device) return { title: 'Appareil introuvable', robots: { index: false } };
 
@@ -119,17 +119,20 @@ export async function generateMetadata({
   const t       = DELIVERY_DAYS_TYPICAL;
   const price   = device.minPrice > 0 ? device.minPrice : 0;
 
-  const titleFr = `Coque ${name} au Maroc${price ? ` dès ${mad(price)} MAD` : ''} | Remo.ma`;
+  // Shoppers type both words, "coque" and "pochette" (Search Console, Dec
+  // 2026). The site name goes only where the whole title still fits in Google.
+  const baseFr  = `Coque et pochette ${name} au Maroc${price ? ` dès ${mad(price)} MAD` : ''}`;
+  const titleFr = baseFr.length <= 50 ? `${baseFr} | Remo.ma` : baseFr;
   const titleAr = `غطاء ${name} في المغرب${price ? ` ابتداءً من ${mad(price)} درهم` : ''} | ريمو.ما`;
   const descFr  = count > 0
-    ? `${count === 1 ? '1 coque' : `${count} coques et étuis`} pour le ${name}${price ? ` dès ${mad(price)} MAD` : ''}. Livraison en ${t.min} à ${t.max} jours au Maroc, paiement à la livraison, retour gratuit sous ${RETURN_WINDOW_DAYS} jours.`
-    : `Coques et étuis pour le ${name} sur Remo.ma.`;
+    ? `${count === 1 ? '1 coque' : `${count} coques, pochettes et étuis`} pour le ${name}${price ? ` dès ${mad(price)} MAD` : ''}. Livraison en ${t.min} à ${t.max} jours au Maroc, paiement à la livraison, retour gratuit sous ${RETURN_WINDOW_DAYS} jours.`
+    : `Coques et pochettes pour le ${name} sur Remo.ma.`;
   const descAr  = count > 0
     ? `${productsAr(count)} لهاتف ${name}${price ? ` ابتداءً من ${mad(price)} درهم` : ''}. توصيل خلال ${t.min} إلى ${t.max} أيام في المغرب، الدفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
     : `أغطية وحافظات لهاتف ${name} في ريمو.ما.`;
 
   return {
-    // absolute: the titles already end with the site name
+    // absolute: the titles already carry the site name where it fits
     title:       { absolute: isAr ? titleAr : titleFr },
     description: isAr ? descAr : descFr,
     // One product (or none in stock): the product page answers better
@@ -161,7 +164,7 @@ export default async function CompatibilityDevicePage({
   params: Promise<{ locale: string; deviceSlug: string }>;
 }) {
   const { locale, deviceSlug } = await params;
-  const index  = await getDeviceIndex();
+  const index  = await requireDeviceIndex();
   const device = index.byKey.get(deviceSlug);
   if (!device) notFound();
 
@@ -234,7 +237,7 @@ export default async function CompatibilityDevicePage({
               {isAr ? `أغطية ${brand}` : `Coques ${brand}`}
             </p>
             <h1 className="mb-2 text-[22px] font-extrabold leading-[1.2] text-[var(--color-text-primary)] sm:text-[30px]">
-              {isAr ? `أغطية وحافظات ${name}` : `Coques et étuis pour ${name}`}
+              {isAr ? `أغطية وحافظات ${name}` : `Coques et pochettes pour ${name}`}
             </h1>
             <p className="max-w-[620px] text-[14px] leading-[1.7] text-[var(--color-text-muted)]">
               {count > 0

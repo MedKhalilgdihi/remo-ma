@@ -60,7 +60,12 @@ export async function GET(request: Request, { params }: { params: Promise<Params
     body = await buildHomeMarkdown(loc);
     canonical = `https://remo.ma/${loc}`;
   } else if (type === 'product') {
-    const product = await getProduct(slug);
+    let product;
+    try {
+      product = await getProduct(slug);
+    } catch {
+      return new Response('Temporarily unavailable, retry later.\n', { status: 503, headers: { 'Retry-After': '120' } });
+    }
     if (product) body = productToMarkdown(product, loc);
   } else if (type === 'guide') {
     const guide = getGuide(slug);

@@ -15,7 +15,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import { getDeviceIndex } from '@/lib/catalog/device-index.server';
+import { requireDeviceIndex } from '@/lib/catalog/device-index.server';
 import { brandName, isIndexableDevice, indexableDevices, type DeviceIndex } from '@/lib/catalog/device-index';
 import { productsAr } from '@/lib/catalog/phone-brands';
 import JsonLd from '@/components/seo/JsonLd';
@@ -37,7 +37,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isAr  = locale === 'ar';
-  const index = await getDeviceIndex();
+  const index = await requireDeviceIndex();
   const n     = index.devices.length;
 
   // The root layout adds "| Remo.ma" to every title
@@ -111,7 +111,7 @@ export default async function CompatibiliteHubPage({
 }) {
   const { locale } = await params;
   const isAr  = locale === 'ar';
-  const index = await getDeviceIndex();
+  const index = await requireDeviceIndex();
   const brands = index.brands.filter(b => b.devices.some(d => d.inStock > 0));
   const models = brands.reduce((n, b) => n + b.devices.filter(d => d.inStock > 0).length, 0);
 

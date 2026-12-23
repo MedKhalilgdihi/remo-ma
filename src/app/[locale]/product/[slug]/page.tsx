@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import {
-  getProduct,
   getRelatedProducts,
   getProductReviews,
   getProductsByCategory,
@@ -40,6 +39,7 @@ import {
 import { isAccessoryProduct } from '@/lib/geo/devices';
 import { getProductCatalogLinks } from '@/lib/linking';
 import { extractModels, namesModel, type DeviceModel } from '@/lib/catalog/models';
+import { loadProduct } from '@/lib/catalog/page-data.server';
 import { getDeviceIndex } from '@/lib/catalog/device-index.server';
 import { isIndexableDevice } from '@/lib/catalog/device-index';
 import {
@@ -87,7 +87,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slug } = await params;
   const isAr    = locale === 'ar';
-  const product = await getProduct(slug);
+  const product = await loadProduct(slug);
 
   if (!product) {
     return { title: isAr ? 'المنتج غير موجود' : 'Produit introuvable' };
@@ -207,7 +207,7 @@ export default async function ProductPage({
   const isAr = locale === 'ar';
 
   // Fix: deduplicated — single fetch for product, then parallel related
-  const product = await getProduct(slug);
+  const product = await loadProduct(slug);
   if (!product) notFound();
 
   // Phone models named in the title ("iPhone 15 Plus et 14 Plus") —
@@ -225,7 +225,7 @@ export default async function ProductPage({
   ]);
   const similar = similarResult.products;
   const reviewSummary = summarizeReviews(reviews);
-  // Title "Autres produits pour iPhone 16e" only when that is what we show
+  // Title "Autres coques et pochettes pour iPhone 16e" only when that is what we show
   const similarModel = titleModel && similarResult.sameModel >= 2 ? titleModel : undefined;
 
   // AI Retrieval Layer — server-side, zero client cost
@@ -414,7 +414,7 @@ export default async function ProductPage({
           locale={locale}
           title={
             similarModel
-              ? (isAr ? `منتجات أخرى لـ ${similarModel.label}` : `Autres produits pour ${similarModel.label}`)
+              ? (isAr ? `منتجات أخرى لـ ${similarModel.label}` : `Autres coques et pochettes pour ${similarModel.label}`)
               : (isAr ? 'قد يعجبك أيضاً' : 'Vous aimerez aussi')
           }
           products={similar}

@@ -128,6 +128,24 @@ type FetchOptions = {
   tags?: string[];
 };
 
+/** WooCommerce answered with an error status (a timeout has no status). */
+class WooCommerceError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = 'WooCommerceError';
+  }
+}
+
+/**
+ * For lookups of one product or category: null only when WooCommerce says it
+ * does not exist. An outage must stay an error — read as "not found", it told
+ * Google that real products were gone (404 and noindex, Search Console, Dec 2026).
+ */
+function nullIfNotFound(err: unknown): null {
+  if (err instanceof WooCommerceError && err.status === 404) return null;
+  throw err;
+}
+
 // ── Core fetcher with timeout + retry ─────────────────────────────────────────
 
 async function wcFetch<T>(
@@ -189,7 +207,7 @@ async function wcFetch<T>(
 
       if (!res.ok) {
         const body = await res.text().catch(() => '');
-        const err  = new Error(`WC ${res.status} on ${endpoint}: ${body.slice(0, 200)}`);
+        const err  = new WooCommerceError(`WC ${res.status} on ${endpoint}: ${body.slice(0, 200)}`, res.status);
 
         // Retry only on transient server errors (5xx, 429).
         // 4xx errors are client errors (bad params, auth) — retrying never helps.
@@ -213,6 +231,10 @@ async function wcFetch<T>(
 
     } catch (err) {
       clearTimeout(timeoutId);
+
+      // WooCommerce answered, and the retries above are used up: asking again
+      // would only delay the page
+      if (err instanceof WooCommerceError) throw err;
 
       if (err instanceof Error && err.name === 'AbortError') {
         lastError = new Error(`WC request timed out after ${FETCH_TIMEOUT_MS}ms: ${endpoint}`);
@@ -466,8 +488,8 @@ export async function getProduct(
     }
     const p = await wcFetch<WCProduct>(`/products/${slugOrId}`, { _fields: PRODUCT_FIELDS }, options);
     return transformProduct(p);
-  } catch {
-    return null;
+  } catch (err) {
+    return nullIfNotFound(err);
   }
 }
 
@@ -731,8 +753,8 @@ export async function getCategoryBySlug(
       { revalidate: 3600, ...options }
     );
     return results[0] ? transformCategory(results[0]) : null;
-  } catch {
-    return null;
+  } catch (err) {
+    return nullIfNotFound(err);
   }
 }
 

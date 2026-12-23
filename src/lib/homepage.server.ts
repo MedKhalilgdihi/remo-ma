@@ -190,7 +190,7 @@ export async function fetchHomepageData(
 
   const resolvedCategoryIds = new Map<string, string | number>();
   if (categorySlugs.length > 0) {
-      const cats = await Promise.all(categorySlugs.map(slug => getCategoryBySlug(slug)));
+      const cats = await Promise.all(categorySlugs.map(slug => getCategoryBySlug(slug).catch(() => null)));
     cats.forEach((cat, i) => {
       if (cat) resolvedCategoryIds.set(categorySlugs[i], cat.id);
     });

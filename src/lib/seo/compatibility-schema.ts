@@ -269,7 +269,7 @@ export function buildCompatibilityPageSchema(data: CompatibilityPageData) {
     graph.push({
       '@type':         'ItemList',
       '@id':           `${pageUrl}#itemlist`,
-      name:            isAr ? `أغطية وحافظات ${name}` : `Coques et étuis pour ${name}`,
+      name:            isAr ? `أغطية وحافظات ${name}` : `Coques et pochettes pour ${name}`,
       numberOfItems:   productNodes.length,
       itemListElement: productNodes.map((node, i) => ({
         '@type':  'ListItem',
