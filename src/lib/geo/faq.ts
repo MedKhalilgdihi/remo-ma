@@ -13,6 +13,7 @@
  */
 
 import { secondItemFact } from '@/lib/offers/second-item';
+import { storeDefinition } from '@/lib/brand/store-scope';
 import {
   STORE_IDENTITY,
   deliverySentence,
@@ -38,6 +39,10 @@ export function getStoreFAQ(locale: string): StoreFAQEntry[] {
       : `راسلنا على ${STORE_IDENTITY.email}`;
     return [
       {
+        question: 'ماذا يبيع ريمو.ما؟',
+        answer:   storeDefinition('ar'),
+      },
+      {
         question: 'هل يمكنني الدفع عند الاستلام؟',
         answer:   'نعم، الدفع نقداً عند الاستلام متاح في جميع أنحاء المغرب. تدفع عند وصول الطرد، ولا حاجة لبطاقة بنكية.',
       },
@@ -49,7 +54,7 @@ export function getStoreFAQ(locale: string): StoreFAQEntry[] {
         question: 'كم تبلغ رسوم التوصيل؟',
         answer:   `${shippingFeeSentence('ar')} التفاصيل: ${shippingZoneLines('ar').join('؛ ')}.`,
       },
-      ...(offer ? [{ question: 'هل يوجد تخفيض عند شراء أكثر من غطاء؟', answer: `نعم، ${offer}` }] : []),
+      ...(offer ? [{ question: 'هل يوجد تخفيض عند شراء أكثر من منتج؟', answer: `نعم، ${offer}` }] : []),
       {
         question: 'هل يمكنني إرجاع المنتج؟',
         answer:   returnPolicySentence('ar'),
@@ -70,6 +75,10 @@ export function getStoreFAQ(locale: string): StoreFAQEntry[] {
     : `Écrivez-nous à ${STORE_IDENTITY.email}`;
   return [
     {
+      question: 'Que vend Remo.ma ?',
+      answer:   storeDefinition('fr'),
+    },
+    {
       question: 'Puis-je payer à la livraison ?',
       answer:   'Oui, le paiement à la livraison en espèces est disponible partout au Maroc. Vous payez à la réception de votre colis, aucune carte n\'est requise.',
     },
@@ -81,7 +90,7 @@ export function getStoreFAQ(locale: string): StoreFAQEntry[] {
       question: 'Combien coûte la livraison ?',
       answer:   `${shippingFeeSentence('fr')} Détail : ${shippingZoneLines('fr').join(' ; ')}.`,
     },
-    ...(offer ? [{ question: 'Y a-t-il une remise si j\'achète plusieurs coques ?', answer: `Oui : ${offer}` }] : []),
+    ...(offer ? [{ question: 'Y a-t-il une remise si j\'achète plusieurs articles ?', answer: `Oui : ${offer}` }] : []),
     {
       question: 'Puis-je retourner un produit ?',
       answer:   returnPolicySentence('fr'),

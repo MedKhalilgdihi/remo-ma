@@ -130,7 +130,11 @@ describe('Organization schema', () => {
   it('describes tech/mobile catalog (not fashion/sport)', () => {
     const schema = buildOrganizationSchema('fr');
     const knowsAbout = schema['knowsAbout'] as string[];
-    expect(knowsAbout).toContain('Smartphones');
+    // Every field the shop sells in, and nothing it does not (no phones)
+    for (const word of ['coques', 'chargeurs', 'écouteurs', 'supports', 'gaming', 'PC', 'voiture']) {
+      expect(knowsAbout.join(' ').toLowerCase()).toContain(word.toLowerCase());
+    }
+    expect(knowsAbout).not.toContain('Smartphones');
     expect(knowsAbout).not.toContain('Mode');
     expect(knowsAbout).not.toContain('Sport');
   });

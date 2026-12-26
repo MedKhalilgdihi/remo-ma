@@ -35,6 +35,7 @@ import PriceBlock            from './PriceBlock';
 import WideBanner            from './WideBanner';
 import OfferBox              from '@/components/offers/OfferBox';
 import { withProducts, catalogSize } from '@/lib/catalog/phone-brands';
+import { bannerCategories } from '@/lib/homepage/banner-categories';
 
 /** Products shown by a grid section (more are fetched to survive de-duplication). */
 const GRID_DISPLAY_LIMIT = 8;
@@ -98,7 +99,8 @@ export default function SectionRenderer({
         locale={locale}
         products={section.source ? (data.productsMap[section.source] ?? []) : []}
         phoneCategories={withProducts(heroParent ? (data.subcategoriesMap?.[heroParent] ?? []) : [])}
-        productsBySlug={data.subcategoryProducts ?? {}}
+        departments={data.categories}
+        productsBySlug={data.showcaseProducts ?? {}}
         catalogSize={catalogSize(data.catalogProducts ?? 0)}
         maxDiscountPct={data.maxDiscountPct ?? 0}
       />
@@ -109,9 +111,8 @@ export default function SectionRenderer({
     return (
       <BrandBanners
         locale={locale}
-        subcategories={data.subcategoriesMap?.[section.categorySlug] ?? []}
-        productsBySlug={data.subcategoryProducts ?? {}}
-        offset={section.offset}
+        categories={bannerCategories(section, data)}
+        productsBySlug={data.showcaseProducts ?? {}}
       />
     );
   }
@@ -155,7 +156,14 @@ export default function SectionRenderer({
 
   if (section.type === 'categories') {
     if (!data.categories.length) return null;
-    return <CommerceUniverses locale={locale} categories={data.categories} />;
+    return (
+      <CommerceUniverses
+        locale={locale}
+        id={section.id}
+        categories={data.categories.slice(0, section.limit)}
+        productsBySlug={data.showcaseProducts ?? {}}
+      />
+    );
   }
 
   if (section.type === 'banners') {
@@ -183,6 +191,7 @@ export default function SectionRenderer({
           sub={isAr ? (section.subAr ?? section.subFr) : (section.subFr ?? section.subAr)}
           products={products}
           href={href}
+          linkLabel={isAr ? section.linkAr : section.linkFr}
           limit={GRID_DISPLAY_LIMIT}
           alwaysShowDiscount={section.alwaysShowDiscount}
         />
@@ -400,7 +409,7 @@ export default function SectionRenderer({
         subFr={section.subFr}
         subAr={section.subAr}
         subcategories={subcategories}
-        productsBySlug={data.subcategoryProducts ?? {}}
+        productsBySlug={data.showcaseProducts ?? {}}
         href={`/${locale}/category/${section.categorySlug}`}
         id={section.id}
       />

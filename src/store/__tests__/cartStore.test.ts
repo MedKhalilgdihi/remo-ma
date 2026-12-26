@@ -99,7 +99,7 @@ describe('cartStore', () => {
 
   it('takes the 2nd item offer off the total, not off the free delivery threshold', () => {
     const { addItem } = useCartStore.getState();
-    addItem(mockProduct({ price: 250, inSecondItemOffer: true }), 2);
+    addItem(mockProduct({ price: 250 }), 2);
     const state = useCartStore.getState();
     const discount = 500 * SECOND_ITEM_OFFER.percent / 100;
     expect(state.subtotal).toBe(FREE_SHIPPING_THRESHOLD);
@@ -120,25 +120,23 @@ describe('cartStore', () => {
     expect(restored.items).toHaveLength(1);
     expect(restored.itemCount).toBe(2);
     expect(restored.subtotal).toBe(200);
-    expect(restored.discount).toBe(0);
+    expect(restored.discount).toBe(200 * SECOND_ITEM_OFFER.percent / 100);
     expect(restored.couponCode).toBeUndefined();
   });
 
-  it('gives the 2nd item offer to a cart saved before the offer existed', () => {
-    const saved = (id: string, slug: string) => ({
-      id, productId: id, quantity: 1, selectedVariants: {}, unitPrice: 45, totalPrice: 45,
-      product: mockProduct({ id, price: 45, category: { id: '9', slug, name: { fr: slug, ar: slug }, imageUrl: '' } }),
+  it('gives the 2nd item offer to a cart saved before the offer existed, whatever the department', () => {
+    const saved = (id: string, unitPrice: number) => ({
+      id, productId: id, product: mockProduct({ id, price: unitPrice }), quantity: 1, selectedVariants: {}, unitPrice, totalPrice: unitPrice,
     });
-    const restore = (...items: unknown[]) => mergePersistedCart({ items }, useCartStore.getState());
-    const each = 45 * SECOND_ITEM_OFFER.percent / 100;
-    expect(restore(saved('1', 'coques-iphone'), saved('2', 'verre-trempe'), saved('3', 'pochette-honor')).discount).toBe(each * 3);
-    expect(restore(saved('1', 'coques-iphone'), saved('2', 'chargeurs-rapides')).discount).toBe(0);
+    const restored = mergePersistedCart({ items: [saved('1', 45), saved('2', 199), saved('3', 29)] }, useCartStore.getState());
+    expect(restored.discount).toBe(51.7); // 20 % of 244 + 10 % of 29
+    expect(restored.total).toBeCloseTo(restored.subtotal - restored.discount + restored.shippingCost, 2);
   });
 
-  it('refreshes the price and the offer of a product added again', () => {
+  it('refreshes the price of a product added again', () => {
     const { addItem } = useCartStore.getState();
     addItem(mockProduct({ price: 50 }));
-    addItem(mockProduct({ price: 45, inSecondItemOffer: true }));
+    addItem(mockProduct({ price: 45 }));
     const state = useCartStore.getState();
     expect(state.items).toHaveLength(1);
     expect(state.subtotal).toBe(90);

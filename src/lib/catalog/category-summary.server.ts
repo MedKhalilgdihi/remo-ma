@@ -5,7 +5,7 @@
 
 import { getProductsByCategory } from '@/lib/woocommerce.server';
 import { DELIVERY_DAYS_TYPICAL, RETURN_WINDOW_DAYS, daysFr, withinDaysAr } from '@/lib/geo/facts';
-import { isOfferCategory, secondItemMeta } from '@/lib/offers/second-item';
+import { secondItemMeta } from '@/lib/offers/second-item';
 import { productsAr } from './phone-brands';
 
 /** Products per page of a category, in HTML and in Markdown. */
@@ -41,9 +41,9 @@ function dh(value: number): string {
  * price range, delivery / payment / returns from lib/geo/facts.ts. Used as
  * meta description and shown on the page — answer-first for AI engines.
  */
-export function categorySummary(slug: string, name: string, count: number | undefined, range: PriceRange | null, isAr: boolean): string {
+export function categorySummary(name: string, count: number | undefined, range: PriceRange | null, isAr: boolean): string {
   const t = DELIVERY_DAYS_TYPICAL;
-  const offer = isOfferCategory([slug]) ? secondItemMeta(isAr) : '';
+  const offer = secondItemMeta(isAr);
   if (isAr) {
     const what  = count ? `${name}: ${productsAr(count)}` : name;
     const price = !range ? ''

@@ -32,8 +32,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const isAr = locale === 'ar';
   const title = isAr ? 'خريطة الموقع' : 'Plan du site';
   const description = isAr
-    ? 'كل أقسام ومنتجات Remo.ma في صفحة واحدة: أغطية وحافظات حسب ماركة الهاتف.'
-    : 'Toutes les catégories et tous les produits de Remo.ma sur une page : coques et pochettes par marque de téléphone.';
+    ? 'كل أقسام ومنتجات Remo.ma في صفحة واحدة: أغطية حسب ماركة الهاتف، شواحن، كابلات، سماعات، حوامل، ألعاب وحاسوب.'
+    : 'Toutes les catégories et tous les produits de Remo.ma sur une page : coques par marque, chargeurs, câbles, audio, supports, gaming et PC.';
 
   return {
     title,

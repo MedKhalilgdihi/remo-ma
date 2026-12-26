@@ -3,6 +3,7 @@
  * Route: /[locale]/opengraph-image — 1200 × 630.
  */
 
+import { storeTitle } from '@/lib/brand/store-scope';
 import { storeShareCard } from '@/lib/iseo/share-card.server';
 
 export const revalidate = 86400;
@@ -11,7 +12,7 @@ export const revalidate = 86400;
 export function generateStaticParams() {
   return [];
 }
-export const alt         = 'Remo.ma — Coques et pochettes pour téléphone au Maroc';
+export const alt         = storeTitle('fr');
 export const contentType = 'image/jpeg';
 export const size        = { width: 1200, height: 630 };
 

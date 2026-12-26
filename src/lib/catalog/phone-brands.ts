@@ -195,6 +195,11 @@ export function modelsFr(n: number): string {
   return n === 1 ? '1 modèle' : `${n} modèles`;
 }
 
+/** "1 produit" / "85 produits": departments that are not sold by phone model */
+export function productsFr(n: number): string {
+  return n === 1 ? '1 produit' : `${n} produits`;
+}
+
 /** Arabic count + noun agreement: منتج واحد / منتجان / 5 منتجات / 218 منتجاً */
 export function productsAr(n: number): string {
   if (n === 1) return 'منتج واحد';

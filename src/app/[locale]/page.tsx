@@ -6,6 +6,7 @@ import { orchestrateHomepage } from '@/lib/homepage/orchestrator';
 import HomepageSchemas from '@/components/seo/HomepageSchemas';
 import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 import { secondItemMeta } from '@/lib/offers/second-item';
+import { storeRangeShort, storeTitle } from '@/lib/brand/store-scope';
 
 // Stored, and made again at most every 2 minutes (visitors never wait for it)
 export const revalidate = 120;
@@ -22,13 +23,11 @@ export async function generateMetadata({
   return {
     // absolute: the layout template would otherwise append "| Remo.ma" again
     title: {
-      absolute: isAr
-        ? 'Remo.ma — أغطية وحافظات وإكسسوارات الهواتف في المغرب'
-        : 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
+      absolute: storeTitle(locale),
     },
     description: isAr
-      ? `أغطية وحافظات لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وزجاج حماية للشاشة. ${secondItemMeta(true)}توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام في المتوسط، الدفع عند الاستلام.`
-      : `Coques, pochettes et verres trempés pour iPhone, Samsung, Xiaomi, Honor, Oppo. ${secondItemMeta(false)}Livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours en moyenne, paiement à la livraison.`,
+      ? `${storeRangeShort('ar')} ${secondItemMeta(true)}توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام، والدفع عند الاستلام.`
+      : `${storeRangeShort('fr')} ${secondItemMeta(false)}Livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours, paiement à la livraison.`,
     alternates: {
       canonical: `https://remo.ma/${locale}`,
       languages: { fr: '/fr', ar: '/ar', 'x-default': '/fr' },
@@ -54,7 +53,7 @@ export default async function HomePage({
     categories:          [] as import('@/types').Category[],
     productsMap:         {} as Record<string, import('@/types').Product[]>,
     subcategoriesMap:    {} as Record<string, import('@/types').Category[]>,
-    subcategoryProducts: {} as Record<string, import('@/types').Product[]>,
+    showcaseProducts:    {} as Record<string, import('@/types').Product[]>,
     maxDiscountPct:      0,
     catalogProducts:     0,
   }));
@@ -96,7 +95,7 @@ export default async function HomePage({
   // -- Render -----------------------------------------------------------------
   return (
     <>
-      <HomepageSchemas locale={locale} products={shownProducts} />
+      <HomepageSchemas locale={locale} products={shownProducts} departments={data.categories} />
 
       {plan.sections.map(({ section }) => (
         <SectionRenderer

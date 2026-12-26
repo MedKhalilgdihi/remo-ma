@@ -391,8 +391,8 @@ export default function ProductInfo({
           </p>
         )}
 
-        {/* ── 2nd item offer — cases and screen protectors only ── */}
-        {product.inSecondItemOffer && !isSoldOut && (
+        {/* ── 2nd item offer ── */}
+        {!isSoldOut && (
           <SecondItemPitch price={displayPrice} isRTL={isRTL} className="mt-4" />
         )}
 

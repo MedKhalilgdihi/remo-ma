@@ -17,7 +17,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { orderShippingFee } from '@/lib/geo/facts';
 import { regionForCity } from '@/lib/geo/checkout-cities';
 import { SECOND_ITEM_OFFER, secondItemFeeName, secondItemOffer } from '@/lib/offers/second-item';
-import { getOfferPrices } from '@/lib/woocommerce.server';
+import { getLivePrices } from '@/lib/woocommerce.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -94,13 +94,12 @@ async function offerFeeLines(items: CheckoutCartItem[]) {
   const units = items.reduce((sum, i) => sum + i.quantity, 0);
   if (SECOND_ITEM_OFFER.percent <= 0 || units < 2) return [];
 
-  const prices = await getOfferPrices([...new Set(items.map(i => parseInt(i.productId, 10)))]);
-  const { discount } = secondItemOffer(items.map(i => {
-    const product = prices.get(parseInt(i.productId, 10));
-    return { unitPrice: product?.price ?? 0, quantity: i.quantity, eligible: !!product?.eligible };
-  }));
+  const prices = await getLivePrices([...new Set(items.map(i => parseInt(i.productId, 10)))]);
+  const { discount, percents } = secondItemOffer(items.map(i => ({
+    unitPrice: prices.get(parseInt(i.productId, 10)) ?? 0, quantity: i.quantity,
+  })));
   return discount > 0
-    ? [{ name: secondItemFeeName(), total: (-discount).toFixed(2), tax_status: 'none' }]
+    ? [{ name: secondItemFeeName(percents), total: (-discount).toFixed(2), tax_status: 'none' }]
     : [];
 }
 

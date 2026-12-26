@@ -21,11 +21,11 @@ import type {
 } from '@/types/woocommerce';
 
 import type { Product, Category } from '@/types';
-import { categoryNameAr, categoryDescription } from '@/lib/catalog/category-copy';
+import { categoryNameAr, categoryNameFr, categoryDescription } from '@/lib/catalog/category-copy';
 import type { CatalogRow } from '@/lib/catalog/device-index';
 import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import { hasArabic, parseQuery, searchRows, type SearchRow } from '@/lib/search/arabic-search';
-import { isOfferCategory } from '@/lib/offers/second-item';
+import { namesFirst } from '@/lib/search/names-first';
 import { log, logTimer } from '@/lib/logger';
 import { IS_BUILD_PHASE } from '@/lib/build-flags';
 import { storeBriefly } from '@/lib/performance/store-briefly';
@@ -397,7 +397,7 @@ export function transformProduct(p: WCProduct): Product {
         id: String(primaryCat.id),
         slug: primaryCat.slug,
         name: {
-          fr: decodeEntities(primaryCat.name),
+          fr: categoryNameFr(primaryCat.slug, decodeEntities(primaryCat.name)),
           ar: categoryNameAr(primaryCat.slug, decodeEntities(primaryCat.name)),
         },
         imageUrl: '',
@@ -450,7 +450,6 @@ export function transformProduct(p: WCProduct): Product {
     salesCount: Number(p.total_sales) || 0,
     weight: parseFloat(p.weight) || undefined,
     tags: p.tags.map((t) => t.slug),
-    inSecondItemOffer: isOfferCategory(p.categories.map((c) => c.slug)) || undefined,
     createdAt: p.date_created,
     updatedAt: p.date_modified,
   };
@@ -461,9 +460,10 @@ export function transformCategory(c: WCCategory): Category {
   return {
     id: String(c.id),
     slug: c.slug,
-    // WooCommerce has French names and unreviewed descriptions only: the
-    // Arabic name and the reviewed FR/AR copy come from lib/catalog/category-copy.ts
-    name: { fr: nameFr, ar: categoryNameAr(c.slug, nameFr) },
+    // WooCommerce has French names and unreviewed descriptions only: the Arabic
+    // name, a clearer French one and the reviewed FR/AR copy come from
+    // lib/catalog/category-copy.ts
+    name: { fr: categoryNameFr(c.slug, nameFr), ar: categoryNameAr(c.slug, nameFr) },
     description: categoryDescription(c.slug, c.description ? decodeEntities(c.description) : ''),
     imageUrl: mediaUrl(c.image?.src ?? ''),
     parentId: c.parent > 0 ? String(c.parent) : undefined,
@@ -513,20 +513,17 @@ export async function getProduct(
 }
 
 /**
- * Current price of the products of an order and whether they are in the
- * "2nd item" offer. Never cached: the discount must match the prices
- * WooCommerce puts on the order at the same moment.
+ * Current price of the products of an order, for the "2nd item" offer. Never
+ * cached: the discount must match the prices WooCommerce puts on the order at
+ * the same moment.
  */
-export async function getOfferPrices(ids: readonly number[]): Promise<Map<number, { price: number; eligible: boolean }>> {
-  const rows = await wcFetch<Pick<WCProduct, 'id' | 'price' | 'categories'>[]>(
+export async function getLivePrices(ids: readonly number[]): Promise<Map<number, number>> {
+  const rows = await wcFetch<Pick<WCProduct, 'id' | 'price'>[]>(
     '/products',
-    { include: [...ids], per_page: 100, _fields: 'id,price,categories' },
+    { include: [...ids], per_page: 100, _fields: 'id,price' },
     { revalidate: 0 },
   );
-  return new Map(rows.map((p) => [p.id, {
-    price:    parseFloat(p.price) || 0,
-    eligible: isOfferCategory(p.categories.map((c) => c.slug)),
-  }]));
+  return new Map(rows.map((p) => [p.id, parseFloat(p.price) || 0]));
 }
 
 export async function getFeaturedProducts(
@@ -598,7 +595,10 @@ export async function searchProducts(
   { typing = false }: { typing?: boolean } = {},
 ): Promise<Product[]> {
   if (hasArabic(query)) return searchProductsInArabic(query, filters.per_page ?? 24, typing);
-  return getProducts({ search: query, status: 'publish', per_page: 24, ...filters });
+  // As fast for 24 products as for 6, and enough to put the right names first
+  const limit    = filters.per_page ?? 24;
+  const products = await getProducts({ search: query, status: 'publish', ...filters, per_page: Math.max(limit, 24) });
+  return namesFirst(query, products).slice(0, limit);
 }
 
 /**

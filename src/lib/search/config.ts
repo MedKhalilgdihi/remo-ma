@@ -22,19 +22,15 @@ export const SEARCH_CONFIG = {
 } as const;
 
 /**
- * Trending searches — product names written as shoppers type them, the same
- * in both languages: model names stay in Latin letters on the Arabic pages
- * too. Every term matches products in the catalogue export of 2026-12-12.
- * Replace a term only by one that does.
+ * Trending searches — phone models (Latin letters in both languages, as
+ * shoppers type them) and one product of each other department. Every term
+ * found products in the live shop on 2026-12-26. Replace a term only by one
+ * that does.
  */
-export const TRENDING_SEARCHES: readonly string[] = [
-  'iPhone 16',
-  'Galaxy S25',
-  'Redmi Note 13',
-  'Honor 200',
-  'Poco',
-  'iPad',
-];
+export const TRENDING_SEARCHES: Readonly<Record<'fr' | 'ar', readonly string[]>> = {
+  fr: ['iPhone 16', 'Galaxy S25', 'Redmi Note 13', 'Chargeur USB-C', 'Écouteurs', 'Support voiture', 'Câble HDMI', 'Manette'],
+  ar: ['iPhone 16', 'Galaxy S25', 'Redmi Note 13', 'شاحن', 'سماعات', 'حامل سيارة', 'كابل HDMI', 'يد تحكم'],
+};
 
 export interface QuickCategory {
   slug: string;
@@ -45,14 +41,14 @@ export interface QuickCategory {
 /**
  * Category chips used only when WooCommerce is unreachable. The live list
  * comes from searchQuickCategories (lib/search/quick-categories.ts).
- * Slugs exist in WooCommerce and hold products (catalogue export of
- * 2026-12-12).
+ * Slugs exist in WooCommerce and hold products (live shop, 2026-12-26).
  */
 export const FALLBACK_QUICK_CATEGORIES: readonly QuickCategory[] = [
   { slug: 'coques-samsung',    fr: 'Coques Samsung',  ar: 'أغطية سامسونج' },
   { slug: 'pochette-xiaomi',   fr: 'Coques Xiaomi',   ar: 'أغطية شاومي'   },
   { slug: 'coques-iphone',     fr: 'Coques iPhone',   ar: 'أغطية آيفون'   },
-  { slug: 'pochette-honor',    fr: 'Coques Honor',    ar: 'أغطية أونر'    },
-  { slug: 'pochette-motorola', fr: 'Coques Motorola', ar: 'أغطية موتورولا' },
-  { slug: 'pochette-oppo',     fr: 'Coques Oppo',     ar: 'أغطية أوبو'    },
+  { slug: 'chargeurs-rapides', fr: 'Chargeurs',       ar: 'شواحن'         },
+  { slug: 'cables',            fr: 'Câbles',          ar: 'كابلات'        },
+  { slug: 'ecouteurs-tws',     fr: 'Écouteurs',       ar: 'سماعات'        },
+  { slug: 'supports-telephone', fr: 'Supports téléphone', ar: 'حوامل الهاتف' },
 ];

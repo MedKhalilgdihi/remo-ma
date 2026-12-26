@@ -19,6 +19,7 @@ import {
 } from '@/lib/woocommerce.server';
 import { getDeviceIndex } from '@/lib/catalog/device-index.server';
 import { indexableDevices, type DeviceEntry } from '@/lib/catalog/device-index';
+import { withProducts } from '@/lib/catalog/phone-brands';
 import type { HomepageSection, ProductSource } from '@/config/homepage.config';
 import type { Product, Category } from '@/types';
 
@@ -126,11 +127,12 @@ export interface HomepageData {
   productsMap:     Record<string, Product[]>;
   subcategoriesMap: Record<string, Category[]>;
   /**
-   * Real products of the biggest sub-categories, keyed by sub-category slug —
-   * photos for the hero slides, the "Choisissez votre téléphone" tiles and
-   * the brand banners. Banner imagery only: not de-duplicated.
+   * Best sellers with a photo, keyed by category slug: the departments, then
+   * the biggest sub-categories of protection. Photos for the hero slides, the
+   * "Tous les rayons" and "Choisissez votre téléphone" tiles and the banners.
+   * Imagery only: not de-duplicated.
    */
-  subcategoryProducts: Record<string, Product[]>;
+  showcaseProducts: Record<string, Product[]>;
   /** Biggest real discount among on-sale products (0 when none) */
   maxDiscountPct: number;
   /**
@@ -144,6 +146,10 @@ export interface HomepageData {
 
 /** How many sub-categories get product photos (tiles show up to 8). */
 const SHOWCASE_SUBCATEGORIES = 8;
+
+/** Tiles of « Tous les rayons ». */
+const MAX_DEPARTMENTS = 12;
+const NOT_DEPARTMENTS = new Set(['marques', 'uncategorized', 'non-classe']);
 
 /** Links to device pages under the model search ("Quelle coque pour votre téléphone ?"). */
 const TOP_DEVICES = 12;
@@ -184,7 +190,7 @@ async function fetchFromWooCommerce(
     if (section.type === 'hero' && section.source?.startsWith('category:')) {
       subcategoryParentSet.add(section.source.slice('category:'.length));
     }
-    if (section.type === 'brand-banners') {
+    if (section.type === 'brand-banners' && section.categorySlug) {
       subcategoryParentSet.add(section.categorySlug);
     }
     if (section.type === 'wide-banner' && section.categorySlug) {
@@ -192,9 +198,6 @@ async function fetchFromWooCommerce(
     }
   }
   const subcategoryParentSlugs = [...subcategoryParentSet];
-
-  // Slugs to exclude from the homepage universe cards
-  const EXCLUDED_SLUGS = ['tech-gadgets', 'marques'];
 
   // ── Pre-resolve all 'category:' slugs in parallel ───────────────────────────
   // Each 'category:' source previously did 2 sequential fetches (slug lookup
@@ -239,7 +242,10 @@ async function fetchFromWooCommerce(
     ),
   ]);
 
-  const categories = rawCategories.filter(c => !EXCLUDED_SLUGS.includes(c.slug)).slice(0, 6);
+  // Departments that hold products, biggest first ("Marques" and "Uncategorized" are not departments)
+  const categories = withProducts(rawCategories)
+    .filter(c => !NOT_DEPARTMENTS.has(c.slug))
+    .slice(0, MAX_DEPARTMENTS);
 
   const productsMap: Record<string, Product[]> = {};
   const subcategoriesMap: Record<string, Category[]> = {};
@@ -252,13 +258,12 @@ async function fetchFromWooCommerce(
     }
   }
 
-  // ── Showcase photos: best sellers of the biggest sub-categories ──────────
-  // Second (small) round of requests, cached 1 h: 4 products × 8 sub-categories.
-  const showcaseCats = Object.values(subcategoriesMap)
-    .flat()
-    .filter(c => (c.productCount ?? 0) > 0)
-    .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
-    .slice(0, SHOWCASE_SUBCATEGORIES);
+  // ── Showcase photos: best sellers of the departments and biggest sub-categories ──
+  // Second (small) round of requests, cached 1 h: 4 products each.
+  const showcaseCats = [
+    ...categories,
+    ...withProducts(Object.values(subcategoriesMap).flat()).slice(0, SHOWCASE_SUBCATEGORIES),
+  ];
 
   const [showcase, deviceIndex] = await Promise.all([
     Promise.all(
@@ -271,7 +276,7 @@ async function fetchFromWooCommerce(
     // Same hourly-cached listing as sitemap.xml and llms.txt (never throws)
     getDeviceIndex(),
   ]);
-  const subcategoryProducts: Record<string, Product[]> = Object.fromEntries(showcase);
+  const showcaseProducts: Record<string, Product[]> = Object.fromEntries(showcase);
 
   // Biggest real discount (before de-duplication) — for the promo banner
   const maxDiscountPct = (productsMap['on-sale'] ?? []).reduce((max, p) => {
@@ -298,7 +303,7 @@ async function fetchFromWooCommerce(
   }
 
   return {
-    categories, productsMap, subcategoriesMap, subcategoryProducts, maxDiscountPct,
+    categories, productsMap, subcategoriesMap, showcaseProducts, maxDiscountPct,
     catalogProducts: deviceIndex.totals.products,
     topDevices: indexableDevices(deviceIndex)
       .slice(0, TOP_DEVICES)

@@ -30,6 +30,7 @@ import type {
   Act,
 } from './types';
 
+import { bannerCategories }              from './banner-categories';
 import { getSectionWeight }              from './sectionWeights';
 import { extractCampaignSignals, computeCampaignBoosts } from './campaignEngine';
 import { enforceRhythm }                 from './rhythmEngine';
@@ -61,13 +62,9 @@ function checkDataStatus(
   }
 
   if (section.type === 'brand-banners') {
-    // Needs two sub-categories (after the offset) that have product photos
-    const subs = (data.subcategoriesMap?.[section.categorySlug] ?? [])
-      .filter(c => (c.productCount ?? 0) > 0)
-      .sort((a, b) => (b.productCount ?? 0) - (a.productCount ?? 0))
-      .slice(section.offset ?? 0)
-      .filter(c => (data.subcategoryProducts?.[c.slug] ?? []).length > 0);
-    return { isRenderable: subs.length >= 2, productCount: subs.length };
+    // Needs two categories that have product photos
+    const banners = bannerCategories(section, data);
+    return { isRenderable: banners.length === 2, productCount: banners.length };
   }
 
   if (section.type === 'reviews') {

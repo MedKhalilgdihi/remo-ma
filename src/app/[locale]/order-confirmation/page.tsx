@@ -63,8 +63,8 @@ function OrderConfirmationContent() {
   // Share with friends (generic WhatsApp share sheet — no store number needed)
   const shareUrl = useMemo(() => {
     const msg = isRTL
-      ? `طلبت للتو من Remo.ma — أغطية وإكسسوارات الهواتف مع الدفع عند الاستلام: https://remo.ma/ar`
-      : `Je viens de commander sur Remo.ma — coques et accessoires, paiement à la livraison : https://remo.ma/fr`;
+      ? `طلبت للتو من Remo.ma — إكسسوارات الهاتف والحاسوب مع الدفع عند الاستلام: https://remo.ma/ar`
+      : `Je viens de commander sur Remo.ma — accessoires téléphone, audio et PC, paiement à la livraison : https://remo.ma/fr`;
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }, [isRTL]);
 

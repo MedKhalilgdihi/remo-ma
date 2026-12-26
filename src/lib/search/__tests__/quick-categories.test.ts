@@ -30,6 +30,20 @@ describe('searchQuickCategories', () => {
     ]);
   });
 
+  it('shows one category of each department before the other phone brands', () => {
+    const wide = [
+      ...CATEGORIES,
+      cat('11', 'charge-connectivite', 'Chargeurs et câbles', 'الشواحن والكابلات', 85),
+      cat('12', 'chargeurs-rapides',   'Chargeurs',           'الشواحن',            45, '11'),
+      cat('13', 'cables',              'Câbles',              'الكابلات',           40, '11'),
+      cat('14', 'audio',               'Audio',               'الصوت',              25),
+      cat('15', 'ecouteurs-tws',       'Écouteurs',           'السماعات',           15, '14'),
+    ];
+    expect(searchQuickCategories(wide, 5).map(c => c.slug)).toEqual([
+      'coques-samsung', 'chargeurs-rapides', 'ecouteurs-tws', 'pochette-xiaomi', 'coques-iphone',
+    ]);
+  });
+
   it('never lists an empty category', () => {
     const slugs = searchQuickCategories(CATEGORIES).map(c => c.slug);
     expect(slugs).not.toContain('pochette-iphone');

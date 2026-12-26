@@ -59,14 +59,14 @@ function sectionsFr(email: string): TermsSection[] {
     {
       title: '1. Objet',
       paragraphs: [
-        'Les présentes conditions générales de vente s’appliquent à toutes les commandes passées sur remo.ma, boutique en ligne de coques, pochettes et accessoires pour smartphone, livrés partout au Maroc.',
+        'Les présentes conditions générales de vente s’appliquent à toutes les commandes passées sur remo.ma, boutique en ligne d’accessoires high-tech (coques, chargeurs, câbles, audio, supports, gaming, PC et voiture), livrés partout au Maroc.',
         'Passer une commande sur le site vaut acceptation de ces conditions.',
       ],
     },
     {
       title: '2. Produits et prix',
       items: [
-        'Chaque produit est présenté sur sa fiche avec ses photos, sa description et les modèles de téléphone compatibles.',
+        'Chaque produit est présenté sur sa fiche avec ses photos, sa description et, quand elle compte, sa compatibilité (modèle de téléphone, prise, appareil).',
         'Les prix sont indiqués en dirhams marocains (MAD). Le prix appliqué est celui affiché au moment de la commande.',
         'Les frais de livraison s’ajoutent au prix des produits, sauf quand la livraison est gratuite (section 4). Leur montant est affiché avant la validation de la commande.',
         ...[secondItemTerms('fr')].filter((line) => line !== null),
@@ -129,14 +129,14 @@ function sectionsAr(email: string): TermsSection[] {
     {
       title: '1. الموضوع',
       paragraphs: [
-        'تنطبق شروط البيع العامة هذه على كل الطلبات المنجزة على موقع remo.ma، وهو متجر على الإنترنت لأغطية وحافظات وإكسسوارات الهواتف الذكية، مع التوصيل إلى جميع أنحاء المغرب.',
+        'تنطبق شروط البيع العامة هذه على كل الطلبات المنجزة على موقع remo.ma، وهو متجر على الإنترنت للإكسسوارات التقنية (أغطية، شواحن، كابلات، سماعات، حوامل، ألعاب، حاسوب وسيارة)، مع التوصيل إلى جميع أنحاء المغرب.',
         'إنجاز طلب على الموقع يعني قبول هذه الشروط.',
       ],
     },
     {
       title: '2. المنتجات والأسعار',
       items: [
-        'كل منتج معروض في صفحته مع صوره ووصفه وموديلات الهواتف المتوافقة معه.',
+        'كل منتج معروض في صفحته مع صوره ووصفه، ومع ما يتوافق معه عند الحاجة (موديل الهاتف، المنفذ، الجهاز).',
         'الأسعار معروضة بالدرهم المغربي. السعر المعتمد هو السعر المعروض لحظة الطلب.',
         'تُضاف رسوم التوصيل إلى ثمن المنتجات، إلا عندما يكون التوصيل مجانياً (الفقرة 4)، ويظهر مبلغها قبل تأكيد الطلب.',
         ...[secondItemTerms('ar')].filter((line) => line !== null),

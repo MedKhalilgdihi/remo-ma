@@ -32,8 +32,15 @@ import {
   buildEnhancedOrganizationSchema,
 } from '@/lib/seo/eeat-schemas';
 import { shareMetadata } from '@/lib/seo/share-metadata';
+import { storeFieldsPhrase, storeKind } from '@/lib/brand/store-scope';
+import { getCategories } from '@/lib/woocommerce.server';
+import { withProducts } from '@/lib/catalog/phone-brands';
+import { categoryDescription, categoryNameAr, categoryNameFr } from '@/lib/catalog/category-copy';
 
 export const revalidate = 86400;
+
+/** Departments listed when WooCommerce does not answer (they exist and hold products). */
+const FALLBACK_DEPARTMENTS = ['protection', 'charge-connectivite', 'audio', 'tech-gadgets', 'telephone-tablette', 'gaming', 'pc-bureau'];
 
 export async function generateStaticParams() {
   return [{ locale: 'fr' }, { locale: 'ar' }];
@@ -51,8 +58,8 @@ export async function generateMetadata({
 
   const title = isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma';
   const description = isAr
-    ? `ريمو.ما متجر مغربي على الإنترنت لأغطية وإكسسوارات الهواتف والأجهزة اللوحية. توصيل إلى جميع أنحاء المغرب، دفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
-    : `Remo.ma, boutique en ligne marocaine de coques et accessoires pour téléphones et tablettes. Livraison partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
+    ? `ريمو.ما ${storeKind('ar')}: أغطية، شواحن، سماعات، ألعاب وحاسوب. توصيل إلى جميع أنحاء المغرب، دفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+    : `Remo.ma, ${storeKind('fr')} : coques, chargeurs, audio, gaming et PC. Livraison partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
 
   return {
     title: { absolute: title },
@@ -107,37 +114,15 @@ export default async function AboutPage({
     },
   ];
 
-  // What the shop sells today (WooCommerce categories that hold products).
-  const CATALOG = [
-    {
-      href:    `/${locale}/category/protection`,
-      titleFr: 'Coques et protections',
-      titleAr: 'الأغطية والحماية',
-      descFr:  'Pour les téléphones et tablettes de nombreuses marques : Samsung, Xiaomi, iPhone, Honor, Oppo, Motorola…',
-      descAr:  'للهواتف والأجهزة اللوحية من علامات كثيرة: سامسونج، شاومي، آيفون، هونر، أوبو، موتورولا…',
-    },
-    {
-      href:    `/${locale}/category/coques-tablette`,
-      titleFr: 'Coques pour tablettes',
-      titleAr: 'أغطية الأجهزة اللوحية',
-      descFr:  'Pour iPad, Galaxy Tab, Xiaomi Pad, Honor Pad, MatePad et Lenovo Tab.',
-      descAr:  'لأجهزة iPad وGalaxy Tab وXiaomi Pad وHonor Pad وMatePad وLenovo Tab.',
-    },
-    {
-      href:    `/${locale}/category/gaming`,
-      titleFr: 'Gaming',
-      titleAr: 'الألعاب',
-      descFr:  'Une petite sélection de produits pour le jeu.',
-      descAr:  'تشكيلة صغيرة من منتجات الألعاب.',
-    },
-    {
-      href:    `/${locale}/category/pc-bureau`,
-      titleFr: 'PC et bureau',
-      titleAr: 'الحاسوب والمكتب',
-      descFr:  'Quelques accessoires pour l\'ordinateur et le bureau.',
-      descAr:  'بعض الإكسسوارات للحاسوب والمكتب.',
-    },
-  ];
+  // What the shop sells today: the departments that hold products
+  const live = withProducts(await getCategories({ parent: 0, per_page: 100 }, { revalidate: 3600 }).catch(() => []));
+  const departments = live.length > 0
+    ? live.map(c => ({ slug: c.slug, title: isAr ? c.name.ar : c.name.fr, text: isAr ? c.description?.ar : c.description?.fr }))
+    : FALLBACK_DEPARTMENTS.map(slug => ({
+        slug,
+        title: isAr ? categoryNameAr(slug, slug) : categoryNameFr(slug, slug),
+        text:  categoryDescription(slug, '')?.[isAr ? 'ar' : 'fr'],
+      }));
 
   // The owner's services, in the owner's words ("Qui sommes-nous").
   const SERVICES = [
@@ -181,13 +166,13 @@ export default async function AboutPage({
               </span>
               <h1 className="text-[32px] sm:text-[44px] font-black mb-4 leading-tight">
                 {isAr
-                  ? 'ريمو المغرب، متجرك لإكسسوارات الهاتف'
-                  : 'Remo Maroc, votre boutique d\'accessoires'}
+                  ? 'ريمو المغرب، متجرك للإكسسوارات التقنية'
+                  : 'Remo Maroc, votre boutique d’accessoires high-tech'}
               </h1>
               <p className="about-intro text-[16px] opacity-90 leading-relaxed mb-6">
                 {isAr
-                  ? `نحن ريمو المغرب. على موقعنا، السهل الاستخدام والمتاح للجميع، تجد إكسسوارات إلكترونية بأسعار تنافسية، وأغلبها أغطية وحماية للهواتف والأجهزة اللوحية. نوصل طلباتك إلى جميع أنحاء المغرب، ولمزيد من الأمان تدفع عند الاستلام. وفي حال وجود أي خلل، لديك ${daysAr(RETURN_WINDOW_DAYS)} من تاريخ الاستلام لإرجاع المنتج.`
-                  : `Nous sommes Remo Maroc. Sur notre site, accessible à tous et facile à utiliser, vous trouvez des accessoires électroniques à des prix compétitifs, surtout des coques et protections pour téléphones et tablettes. Vos commandes sont livrées partout au Maroc et, pour plus de sécurité, vous payez au moment de la livraison. En cas d'anomalie, vous disposez de ${daysFr(RETURN_WINDOW_DAYS)} calendaires à compter de la réception pour retourner votre produit.`}
+                  ? `نحن ريمو المغرب. على موقعنا، السهل الاستخدام والمتاح للجميع، تجد إكسسوارات إلكترونية بأسعار تنافسية: ${storeFieldsPhrase('ar')}. نوصل طلباتك إلى جميع أنحاء المغرب، ولمزيد من الأمان تدفع عند الاستلام. وفي حال وجود أي خلل، لديك ${daysAr(RETURN_WINDOW_DAYS)} من تاريخ الاستلام لإرجاع المنتج.`
+                  : `Nous sommes Remo Maroc. Sur notre site, accessible à tous et facile à utiliser, vous trouvez des accessoires électroniques à des prix compétitifs : ${storeFieldsPhrase('fr')}. Vos commandes sont livrées partout au Maroc et, pour plus de sécurité, vous payez au moment de la livraison. En cas d'anomalie, vous disposez de ${daysFr(RETURN_WINDOW_DAYS)} calendaires à compter de la réception pour retourner votre produit.`}
               </p>
 
               {/* Stats */}
@@ -242,18 +227,18 @@ export default async function AboutPage({
               {isAr ? 'ماذا نبيع' : 'Ce que nous vendons'}
             </h2>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {CATALOG.map(c => (
+              {departments.map(c => (
                 <Link
-                  key={c.href}
-                  href={c.href}
+                  key={c.slug}
+                  href={`/${locale}/category/${c.slug}`}
                   className="group p-5 rounded-[var(--radius-xl)] bg-[var(--color-surface-card)] border border-[var(--color-surface-border)] hover:border-[var(--color-primary)] transition-colors"
                 >
                   <h3 className="text-[15px] font-bold text-[var(--color-text-primary)] group-hover:text-[var(--color-primary)] mb-2">
-                    {isAr ? c.titleAr : c.titleFr}
+                    {c.title}
                   </h3>
-                  <p className="text-[13px] text-[var(--color-text-secondary)] leading-relaxed">
-                    {isAr ? c.descAr : c.descFr}
-                  </p>
+                  {c.text && (
+                    <p className="text-[13px] text-[var(--color-text-secondary)] leading-relaxed">{c.text}</p>
+                  )}
                 </Link>
               ))}
             </div>

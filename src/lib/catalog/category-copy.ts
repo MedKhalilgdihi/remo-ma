@@ -8,7 +8,7 @@
  * descriptions were marketing lines with specs nobody checked
  * ("MIL-STD-810G", "Certifiés Apple", "GaN 65W-140W", models not sold…).
  * The copy below only says what the catalogue shows (Dec 2026): the phone
- * ranges named in the product titles and the case types found in them.
+ * ranges and the kinds of products named in the product titles.
  * Delivery, payment and returns are added on the page from lib/geo/facts.ts.
  *
  * Rules for editing:
@@ -21,18 +21,26 @@
 import { arabicCategoryName } from './phone-brands';
 
 interface CategoryCopy {
+  /** French name, when the WooCommerce one does not say what the category holds */
+  nameFr?: string;
   /** Arabic name, when it cannot be composed from the slug (brand categories can) */
   nameAr?: string;
   fr: string;
   ar: string;
+  /** What a shopper looks for here, to word "Où acheter … au Maroc ?" (category-faq.ts) */
+  askFr?: string;
+  askAr?: string;
 }
 
 const CATEGORY_COPY: Readonly<Record<string, CategoryCopy>> = {
   // ── Cases ──────────────────────────────────────────────────────────────────
   protection: {
-    nameAr: 'الحماية',
+    nameFr: 'Coques et protections',
+    nameAr: 'الأغطية والحماية',
     fr: 'Coques, étuis et housses pour smartphones et tablettes. Choisissez celle qui porte le nom exact de votre modèle.',
     ar: 'أغطية وحافظات للهواتف والأجهزة اللوحية. اختر الغطاء الذي يحمل اسم موديل جهازك بالضبط.',
+    askFr: 'une coque de téléphone',
+    askAr: 'غطاء هاتف',
   },
   'coques-iphone': {
     fr: 'Coques pour iPhone 17, 16, 15, 14, 13, 12 et modèles plus anciens. En silicone, transparentes, rigides ou avec verre trempé.',
@@ -110,53 +118,169 @@ const CATEGORY_COPY: Readonly<Record<string, CategoryCopy>> = {
     nameAr: 'أغطية الأجهزة اللوحية',
     fr: 'Coques et étuis pour iPad, Galaxy Tab, Xiaomi Pad, Honor Pad, MatePad, Lenovo Tab et Surface. Antichoc, avec support ou à rabat.',
     ar: 'أغطية وحافظات لأجهزة iPad وGalaxy Tab وXiaomi Pad وHonor Pad وMatePad وLenovo Tab وSurface. مضادة للصدمات، مع حامل أو بغطاء قلاب.',
+    askFr: 'une coque de tablette',
+    askAr: 'غطاء جهاز لوحي',
   },
 
-  // ── Other departments (one or two products each, Dec 2026) ────────────────
+  'verre-trempe': {
+    nameAr: 'زجاج حماية الشاشة',
+    fr: 'Verres trempés et film de protection d’écran pour Samsung Galaxy et Xiaomi Redmi. Le modèle exact est dans le titre.',
+    ar: 'زجاج وأفلام حماية الشاشة لهواتف Samsung Galaxy وXiaomi Redmi. الموديل المتوافق مذكور في اسم كل منتج.',
+    askFr: 'un verre trempé',
+    askAr: 'زجاج حماية للشاشة',
+  },
+
+  // ── Other departments (counts of December 2026) ───────────────────────────
+  // 85 products: 45 chargers and adapters, 40 cables
   'charge-connectivite': {
-    nameAr: 'الشحن والاتصال',
-    fr: 'Câbles de charge et adaptateurs secteur. Les connecteurs et la puissance sont indiqués sur chaque fiche.',
-    ar: 'كابلات شحن ومحولات كهرباء. أنواع المنافذ والقدرة مذكورة في صفحة كل منتج.',
+    nameFr: 'Chargeurs et câbles',
+    nameAr: 'الشواحن والكابلات',
+    fr: 'Chargeurs, câbles USB-C, Lightning et HDMI, adaptateurs pour téléphone, PC et console. Prises et puissance sur la fiche.',
+    ar: 'شواحن وكابلات USB-C وLightning وHDMI ومحولات للهاتف والحاسوب وأجهزة الألعاب. المنافذ والقدرة مذكورة في صفحة المنتج.',
+    askFr: 'un chargeur ou un câble',
+    askAr: 'شاحن أو كابل',
   },
   'chargeurs-rapides': {
-    nameAr: 'الشواحن',
-    fr: 'Chargeurs et adaptateurs secteur. La puissance et la tension sont indiquées sur chaque fiche.',
-    ar: 'شواحن ومحولات كهرباء. القدرة والجهد مذكوران في صفحة كل منتج.',
+    nameFr: 'Chargeurs et adaptateurs',
+    nameAr: 'الشواحن والمحولات',
+    fr: 'Chargeurs secteur, PC portable et voiture, adaptateurs USB-C, HDMI, Bluetooth et WiFi. Prises et puissance sur la fiche.',
+    ar: 'شواحن للمنزل والسيارة والحاسوب المحمول، ومحولات USB-C وHDMI وBluetooth وWiFi. المنافذ والقدرة مذكورة في صفحة المنتج.',
+    askFr: 'un chargeur ou un adaptateur',
+    askAr: 'شاحن أو محول',
   },
   cables: {
-    nameAr: 'كابلات USB-C',
-    fr: 'Câbles de charge USB-C et Lightning. Les connecteurs et la puissance sont indiqués sur chaque fiche.',
-    ar: 'كابلات شحن USB-C وLightning. أنواع المنافذ والقدرة مذكورة في صفحة كل منتج.',
+    nameFr: 'Câbles USB, HDMI et audio',
+    nameAr: 'كابلات USB وHDMI والصوت',
+    fr: 'Câbles de charge USB-C et Lightning, câbles HDMI, DisplayPort, audio, imprimante et disque dur. Prises sur la fiche.',
+    ar: 'كابلات شحن USB-C وLightning، وكابلات HDMI وDisplayPort والصوت والطابعة والقرص الصلب. المنافذ مذكورة في صفحة المنتج.',
+    askFr: 'un câble USB-C ou HDMI',
+    askAr: 'كابل USB-C أو HDMI',
+  },
+  audio: {
+    nameFr: 'Écouteurs et audio',
+    nameAr: 'السماعات والصوت',
+    fr: 'Écouteurs filaires et Bluetooth, casques audio et gaming, enceinte portable et cartes son USB.',
+    ar: 'سماعات أذن سلكية وبلوتوث، سماعات رأس للموسيقى والألعاب، مكبر صوت محمول وبطاقات صوت USB.',
+    askFr: 'des écouteurs ou un casque',
+    askAr: 'سماعات',
+  },
+  'ecouteurs-tws': {
+    nameAr: 'سماعات الأذن',
+    fr: 'Écouteurs filaires jack, USB-C et Lightning, et écouteurs sans fil Bluetooth. La prise est indiquée sur chaque fiche.',
+    ar: 'سماعات أذن سلكية بمنفذ jack وUSB-C وLightning، وسماعات بلوتوث لاسلكية. المنفذ مذكور في صفحة كل منتج.',
+    askFr: 'des écouteurs',
+    askAr: 'سماعات أذن',
+  },
+  'casques-bluetooth': {
+    nameFr: 'Casques audio, gaming et VR',
+    nameAr: 'سماعات الرأس ونظارات VR',
+    fr: 'Casques Bluetooth et casques gaming, casques VR et cartes son USB.',
+    ar: 'سماعات رأس بلوتوث وسماعات للألعاب، ونظارات VR وبطاقات صوت USB.',
+    askFr: 'un casque audio ou gaming',
+    askAr: 'سماعة رأس',
+  },
+  'enceintes-portables': {
+    nameAr: 'مكبرات الصوت',
+    fr: 'Enceintes Bluetooth portables.',
+    ar: 'مكبرات صوت محمولة بالبلوتوث.',
+  },
+  'tech-gadgets': {
+    nameFr: 'Supports et trépieds',
+    nameAr: 'الحوامل',
+    fr: 'Supports de téléphone pour voiture et bureau, supports PC portable, trépieds et ring lights.',
+    ar: 'حوامل هاتف للسيارة والمكتب، حوامل للحاسوب المحمول، حوامل ثلاثية وإضاءة حلقية.',
+    askFr: 'un support de téléphone',
+    askAr: 'حامل هاتف',
+  },
+  'supports-telephone': {
+    nameFr: 'Supports téléphone et PC',
+    nameAr: 'حوامل الهاتف والحاسوب',
+    fr: 'Supports de téléphone magnétiques, à ventouse ou de bureau, supports PC portable, trépieds et ring lights.',
+    ar: 'حوامل هاتف مغناطيسية أو بشفاطة أو للمكتب، حوامل للحاسوب المحمول، حوامل ثلاثية وإضاءة حلقية.',
+    askFr: 'un support de téléphone pour voiture ou bureau',
+    askAr: 'حامل هاتف للسيارة أو المكتب',
   },
   gaming: {
-    nameAr: 'الألعاب',
-    fr: 'Accessoires et appareils pour le jeu vidéo.',
-    ar: 'إكسسوارات وأجهزة لألعاب الفيديو.',
+    nameFr: 'Accessoires gaming',
+    nameAr: 'إكسسوارات الألعاب',
+    fr: 'Console rétro, clavier, souris et accessoires pour le jeu vidéo sur PC et console.',
+    ar: 'جهاز ألعاب كلاسيكية، لوحة مفاتيح، فأرة وإكسسوارات لألعاب الفيديو على الحاسوب وأجهزة الألعاب.',
+    askFr: 'des accessoires gaming',
+    askAr: 'إكسسوارات ألعاب الفيديو',
   },
   'souris-gaming': {
     nameAr: 'فأرات الألعاب',
     fr: 'Souris gaming pour PC. La résolution (DPI) et la connexion sont indiquées sur chaque fiche.',
     ar: 'فأرات ألعاب للحاسوب. الدقة (DPI) ونوع الاتصال مذكوران في صفحة كل منتج.',
   },
+  'claviers-gaming': {
+    nameAr: 'لوحات مفاتيح الألعاب',
+    fr: 'Claviers gaming pour PC. La disposition et la connexion sont indiquées sur chaque fiche.',
+    ar: 'لوحات مفاتيح ألعاب للحاسوب. توزيع المفاتيح ونوع الاتصال مذكوران في صفحة كل منتج.',
+  },
   'pc-bureau': {
-    nameAr: 'الحاسوب والمكتب',
-    fr: 'Accessoires pour ordinateur et bureau.',
-    ar: 'إكسسوارات للحاسوب والمكتب.',
+    nameFr: 'Accessoires PC et bureau',
+    nameAr: 'إكسسوارات الحاسوب والمكتب',
+    fr: 'Accessoires pour ordinateur et bureau : souris, câbles et adaptateurs.',
+    ar: 'إكسسوارات للحاسوب والمكتب: فأرات وكابلات ومحولات.',
+    askFr: 'des accessoires PC',
+    askAr: 'إكسسوارات الحاسوب',
   },
   'souris-bureau': {
     nameAr: 'الفأرات',
     fr: 'Souris pour ordinateur de bureau et portable.',
     ar: 'فأرات للحاسوب المكتبي والمحمول.',
   },
+  // Named "Téléphone & Tablette" in WooCommerce, but it holds no phone and no
+  // tablet: 64 accessories of every kind (its only child is "Accessories")
   'telephone-tablette': {
-    nameAr: 'الهواتف والأجهزة اللوحية',
-    fr: 'Accessoires pour téléphones et tablettes.',
-    ar: 'إكسسوارات للهواتف والأجهزة اللوحية.',
+    nameFr: 'Accessoires tech',
+    nameAr: 'إكسسوارات تقنية',
+    fr: 'Accessoires pour la photo, le PC, le réseau, le jeu et la voiture : lampes LED, micros, hubs USB-C, manettes, dashcams.',
+    ar: 'إكسسوارات للتصوير والحاسوب والشبكة والألعاب والسيارة: إضاءة LED، ميكروفونات، موزعات USB-C، أذرع تحكم وكاميرات سيارة.',
+    askFr: 'des accessoires high-tech',
+    askAr: 'إكسسوارات تقنية',
   },
   accessories: {
-    nameAr: 'إكسسوارات',
-    fr: 'Accessoires pour téléphones et tablettes.',
-    ar: 'إكسسوارات للهواتف والأجهزة اللوحية.',
+    nameFr: 'Photo, PC, gaming et voiture',
+    nameAr: 'التصوير والحاسوب والألعاب والسيارة',
+    fr: 'Lampes LED, trépieds, micros, webcams, hubs USB-C, routeurs 4G, manettes, tapis de souris et dashcams.',
+    ar: 'إضاءة LED، حوامل ثلاثية، ميكروفونات، كاميرات ويب، موزعات USB-C، راوترات 4G، أذرع تحكم، سجادات فأرة وكاميرات سيارة.',
+    askFr: 'un ring light, une manette ou une dashcam',
+    askAr: 'إضاءة حلقية أو ذراع تحكم أو كاميرا سيارة',
+  },
+
+  // ── Departments the 64 products above could be sorted into ───────────────
+  // Not in WooCommerce unless the owner creates them; ready so that their Arabic
+  // names and texts show from the first minute.
+  'photo-video': {
+    nameFr: 'Photo et vidéo',
+    nameAr: 'التصوير والفيديو',
+    fr: 'Ring lights, panneaux et lampes LED, trépieds, perches à selfie, micros sans fil et objectifs pour téléphone.',
+    ar: 'إضاءة حلقية، ألواح ومصابيح LED، حوامل ثلاثية، عصي سيلفي، ميكروفونات لاسلكية وعدسات للهاتف.',
+    askFr: 'un ring light ou un trépied',
+    askAr: 'إضاءة حلقية أو حامل ثلاثي',
+  },
+  voiture: {
+    nameFr: 'Accessoires voiture',
+    nameAr: 'إكسسوارات السيارة',
+    fr: 'Supports de téléphone, chargeurs allume-cigare, transmetteurs Bluetooth, dashcams et adaptateur CarPlay sans fil.',
+    ar: 'حوامل هاتف، شواحن سيارة، أجهزة إرسال بلوتوث، كاميرات سيارة ومحول CarPlay لاسلكي.',
+    askFr: 'des accessoires de voiture',
+    askAr: 'إكسسوارات السيارة',
+  },
+  'reseau-wifi': {
+    nameFr: 'Réseau et WiFi',
+    nameAr: 'الشبكة والواي فاي',
+    fr: 'Routeurs 4G et 5G avec carte SIM, clés WiFi USB et adaptateurs Ethernet.',
+    ar: 'راوترات 4G و5G ببطاقة SIM، ومحولات WiFi USB ومحولات Ethernet.',
+    askFr: 'un routeur 4G ou une clé WiFi',
+    askAr: 'راوتر 4G أو محول واي فاي',
+  },
+  maison: {
+    nameAr: 'المنزل',
+    fr: 'Diffuseurs de parfum, caméra de surveillance, télécommandes et théière artisanale de Fès.',
+    ar: 'موزعات عطر، كاميرا مراقبة، أجهزة تحكم عن بعد وإبريق شاي فاسي تقليدي.',
   },
 };
 
@@ -166,6 +290,17 @@ const CATEGORY_COPY: Readonly<Record<string, CategoryCopy>> = {
  */
 export function categoryNameAr(slug: string, nameFr: string): string {
   return CATEGORY_COPY[slug]?.nameAr ?? arabicCategoryName(slug) ?? nameFr;
+}
+
+/** French name: written here when the WooCommerce one is unclear, else that one. */
+export function categoryNameFr(slug: string, wooName: string): string {
+  return CATEGORY_COPY[slug]?.nameFr ?? wooName;
+}
+
+/** What people look for in a category that is not a phone brand; null when not written. */
+export function categoryAsk(slug: string, locale: string): string | null {
+  const copy = CATEGORY_COPY[slug];
+  return (locale === 'ar' ? copy?.askAr : copy?.askFr) ?? null;
 }
 
 /**

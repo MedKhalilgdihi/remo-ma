@@ -32,10 +32,8 @@ interface FooterLink {
   rel?: 'privacy-policy' | 'terms-of-service';
 }
 
-// Category slugs verified against WooCommerce (Dec 2026).
+// After the departments (live WooCommerce categories, from Footer.tsx)
 const SHOP_LINKS: FooterLink[] = [
-  { href: '/category/protection',          fr: 'Toutes les protections', ar: 'كل منتجات الحماية' },
-  { href: '/category/coques-tablette',     fr: 'Coques Tablette',        ar: 'أغطية الأجهزة اللوحية' },
   { href: '/deals',                        fr: 'Promotions',             ar: 'العروض' },
   { href: '/plan-du-site',                 fr: 'Plan du site',           ar: 'خريطة الموقع' },
 ];
@@ -56,9 +54,11 @@ const HELP_LINKS: FooterLink[] = [
   { href: '/conditions-generales#terms', fr: 'Conditions générales de vente', ar: 'شروط البيع', rel: 'terms-of-service' },
 ];
 
-export default function FooterView({ locale, brands, year }: {
+export default function FooterView({ locale, brands, departments, year }: {
   locale: string;
   brands: FooterBrand[];
+  /** Top-level categories that hold products */
+  departments: FooterBrand[];
   year:   number;
 }) {
   const isAr = locale === 'ar';
@@ -82,8 +82,8 @@ export default function FooterView({ locale, brands, year }: {
             </Link>
             <p className="mt-4 text-[13.5px] leading-[1.7] text-[var(--color-text-secondary)]">
               {isAr
-                ? `أغطية وحافظات وإكسسوارات للهواتف، توصيل لكل المدن المغربية خلال ${t.min} إلى ${t.max} أيام والدفع عند الاستلام.`
-                : `Coques, pochettes et accessoires pour smartphone, livrés partout au Maroc en ${t.min} à ${t.max} jours, paiement à la livraison.`}
+                ? `إكسسوارات للهاتف والحاسوب والصوت والألعاب والسيارة، توصيل لكل المدن المغربية خلال ${t.min} إلى ${t.max} أيام والدفع عند الاستلام.`
+                : `Accessoires pour téléphone, PC, audio, gaming et voiture, livrés partout au Maroc en ${t.min} à ${t.max} jours, paiement à la livraison.`}
             </p>
           </div>
 
@@ -103,6 +103,11 @@ export default function FooterView({ locale, brands, year }: {
           <nav aria-label={isAr ? 'المتجر' : 'Boutique'}>
             <p className="ft-title">{isAr ? 'المتجر' : 'Boutique'}</p>
             <ul className="ft-links flex flex-col gap-3">
+              {departments.map(department => (
+                <li key={department.slug}>
+                  <Link href={`/${locale}/category/${department.slug}`}>{department.label}</Link>
+                </li>
+              ))}
               {SHOP_LINKS.map(link => (
                 <li key={link.href}>
                   <Link href={`/${locale}${link.href}`}>

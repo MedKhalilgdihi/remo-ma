@@ -31,8 +31,8 @@ export function SecondItemNudge({ locale, isRTL, className }: { locale: string; 
       <Tag size={16} strokeWidth={2} className="mt-0.5 flex-none text-[var(--color-primary)]" aria-hidden="true" />
       <p className="min-w-0 text-[13px] leading-relaxed">
         <span className="font-semibold">{secondItemNudge(isRTL)}</span>{' '}
-        <Link href={`/${locale}/category/protection`} className="whitespace-nowrap font-bold text-[var(--color-primary)] underline underline-offset-2">
-          {isRTL ? 'اختر قطعة' : 'Choisir'}
+        <Link href={`/${locale}#rayons`} className="whitespace-nowrap font-bold text-[var(--color-primary)] underline underline-offset-2">
+          {isRTL ? 'اختر منتجاً' : 'Choisir'}
         </Link>
       </p>
     </div>

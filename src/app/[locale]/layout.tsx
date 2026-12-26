@@ -39,19 +39,14 @@ export function generateStaticParams(): { locale: string }[] {
 // Fallback nav categories — used server-side when WooCommerce is unreachable.
 // Keeping fallback on the SERVER ensures SSR HTML and RSC payload always agree.
 // Slugs below EXIST in WooCommerce (checked Dec 2026) — the previous list
-// pointed to categories that do not exist (smartphones, coques, audio…).
+// pointed to categories that do not exist (smartphones, coques…).
 const FALLBACK_NAV: Category[] = [
-  { id: 'f1', slug: 'protection',          name: { fr: 'Protection',             ar: 'الحماية'          }, imageUrl: '' },
-  { id: 'f2', slug: 'coques-iphone',       name: { fr: 'Coques iPhone',          ar: 'أغطية آيفون'      }, imageUrl: '' },
-  { id: 'f3', slug: 'coques-samsung',      name: { fr: 'Coques Samsung',         ar: 'أغطية سامسونج'    }, imageUrl: '' },
-  { id: 'f4', slug: 'pochette-xiaomi',     name: { fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي'     }, imageUrl: '' },
-  { id: 'f5', slug: 'coques-tablette',     name: { fr: 'Coques Tablette',        ar: 'أغطية الأجهزة اللوحية' }, imageUrl: '' },
+  { id: 'f1', slug: 'protection',          name: { fr: 'Coques et protections',  ar: 'الأغطية والحماية'  }, imageUrl: '' },
+  { id: 'f2', slug: 'charge-connectivite', name: { fr: 'Chargeurs et câbles',    ar: 'الشواحن والكابلات' }, imageUrl: '' },
+  { id: 'f3', slug: 'audio',               name: { fr: 'Écouteurs et audio',     ar: 'السماعات والصوت'   }, imageUrl: '' },
+  { id: 'f4', slug: 'tech-gadgets',        name: { fr: 'Supports et trépieds',   ar: 'الحوامل'           }, imageUrl: '' },
+  { id: 'f5', slug: 'telephone-tablette',  name: { fr: 'Accessoires tech',       ar: 'إكسسوارات تقنية'   }, imageUrl: '' },
 ];
-
-/** Top navigation shows only categories that hold products (WC counts include sub-categories). */
-function withStock(categories: Category[]): Category[] {
-  return categories.filter(c => c.productCount === undefined || c.productCount > 0);
-}
 
 export default async function LocaleLayout({ children, params }: LocaleLayoutProps) {
   const { locale } = await params;
@@ -71,7 +66,9 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   // Fallback resolved HERE on the server so SSR HTML == RSC payload → no hydration mismatch.
   const [navCategories, allCategories] = await Promise.all([
     getNavCategories(undefined, { revalidate: 3600 })
-      .then((cats) => withStock(cats))
+      // Departments that hold products (WC counts include sub-categories), biggest
+      // first, the order of « Tous les rayons » on the home page
+      .then((cats) => withProducts(cats))
       .then((cats) => cats.length > 0 ? cats : FALLBACK_NAV)
       .catch(() => FALLBACK_NAV),
     getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
@@ -115,7 +112,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
             searchCategories={searchCategories}
           />
           <main id="main-content" className="flex-1 pb-[72px] md:pb-0">{children}</main>
-          <Footer locale={locale} brandCategories={brandCategories} />
+          <Footer locale={locale} brandCategories={brandCategories} navCategories={navCategories} />
           <MobileBottomNav />
           <FloatingCartButton />
           {/* The shop's number: STORE_CONTACTS in lib/geo/facts.ts */}

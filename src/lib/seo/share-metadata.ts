@@ -8,6 +8,7 @@
  */
 
 import type { Metadata } from 'next';
+import { storeTitle } from '@/lib/brand/store-scope';
 import { SITE_URL } from './schemas';
 
 interface ShareInput {
@@ -39,7 +40,7 @@ export function shareMetadata({ locale, path, title, description, image = 'shop'
             images: [{
               // Drawn by src/app/[locale]/opengraph-image.tsx
               url: `${SITE_URL}/${lang}/opengraph-image`, width: 1200, height: 630, type: 'image/jpeg',
-              alt: isAr ? 'ريمو.ما — أغطية وحافظات الهواتف في المغرب' : 'Remo.ma — Coques et pochettes pour téléphone au Maroc',
+              alt: storeTitle(locale),
             }],
           }
         : {}),

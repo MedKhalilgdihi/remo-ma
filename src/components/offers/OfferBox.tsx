@@ -1,8 +1,8 @@
 /**
- * OfferBox — the « −10 % dès 2 articles » offer, with the shop's guarantees.
+ * OfferBox — the « dès 2 articles » offer, with the shop's guarantees.
  *
  *  'home'    → coupon under the hero: percentage, worked example, guarantees, link
- *  'compact' → one row above a list of cases (categories, phone models)
+ *  'compact' → one row above a list of products (categories, phone models)
  *
  * Server component without images or client code: its text is in the HTML that
  * search and AI engines read. The rule and the amounts come from
@@ -46,7 +46,7 @@ export default function OfferBox({ locale, variant = 'compact', className }: Off
       <aside dir={dir} aria-label={copy.label} className={cn(COUPON, 'rounded-[var(--radius-md)] px-4 py-2.5', className)}>
         <p className="flex items-center gap-3.5 text-[13.5px] font-semibold leading-snug">
           <bdi dir="ltr" className={cn(PERCENT, 'text-[22px]')}>{copy.percent}</bdi>{' '}
-          <span>{copy.title}{copy.noCode}</span>
+          <span>{copy.title}{copy.scope}</span>
         </p>
       </aside>
     );
@@ -71,7 +71,7 @@ export default function OfferBox({ locale, variant = 'compact', className }: Off
           </ul>
         </div>
         <Link
-          href={`/${locale}/category/protection`}
+          href={`/${locale}#rayons`}
           className="mt-4 flex h-11 flex-none items-center justify-center rounded-full bg-[var(--color-cta)] px-6 text-[14.5px] font-semibold text-white transition-colors hover:bg-[var(--color-cta-hover)] lg:mt-0"
         >
           {copy.cta}

@@ -97,12 +97,12 @@ export async function generateMetadata({
 // old list (smartphones, laptops, accessoires, tablettes, samsung, apple)
 // pointed every city page at six categories that do not exist (404).
 const POPULAR_CATEGORIES = [
-  { slug: 'protection',          fr: 'Toutes les protections', ar: 'كل منتجات الحماية' },
+  { slug: 'protection',          fr: 'Coques et protections',  ar: 'الأغطية والحماية' },
   { slug: 'coques-iphone',       fr: 'Coques iPhone',          ar: 'أغطية آيفون' },
   { slug: 'coques-samsung',      fr: 'Coques Samsung',         ar: 'أغطية سامسونج' },
-  { slug: 'pochette-samsung',    fr: 'Pochettes Samsung',      ar: 'حافظات سامسونج' },
-  { slug: 'pochette-xiaomi',     fr: 'Pochettes Xiaomi',       ar: 'حافظات شاومي' },
-  { slug: 'coques-tablette',     fr: 'Coques Tablette',        ar: 'أغطية الأجهزة اللوحية' },
+  { slug: 'charge-connectivite', fr: 'Chargeurs et câbles',    ar: 'الشواحن والكابلات' },
+  { slug: 'audio',               fr: 'Écouteurs et audio',     ar: 'السماعات والصوت' },
+  { slug: 'supports-telephone',  fr: 'Supports téléphone',     ar: 'حوامل الهاتف' },
 ];
 
 // ── Page ──────────────────────────────────────────────────────────────────────

@@ -129,6 +129,31 @@ describe('searchRows', () => {
   });
 });
 
+describe('searchRows, outside phone cases', () => {
+  // Live catalogue, 26 December 2026
+  const more: SearchRow[] = [
+    ['Écouteurs Sans Fil Bluetooth TWS PRO V', 'سماعات أذن لاسلكية'],
+    ['Vidvie Écouteurs filaires ronde avec micro', 'سماعات أذن سلكية مع ميكروفون'],
+    ['Étui Honor Pad 9 Noir – Clapet Support Rotatif', 'حافظة سوداء بغطاء قلاب مع حامل لجهاز Honor Pad 9'],
+    ['Support Téléphone Voiture Magnétique', 'حامل هاتف مغناطيسي للسيارة'],
+    ['Manette Gaming Sans Fil 2.4G – Joystick', 'يد تحكم لاسلكية للألعاب'],
+    ['Routeur Wi-Fi 4G LTE 150 Mbps'],
+  ].map(([name, nameAr], i) => ({ id: String(i + 1), name, nameAr, inStock: true, sales: 0 }));
+  const find = (q: string) => searchRows(q, more).map(r => r.name);
+
+  it('knows the words of the other departments', () => {
+    expect(find('سماعات بلوتوث')).toEqual(['Écouteurs Sans Fil Bluetooth TWS PRO V']);
+    expect(find('كيتمان')).toHaveLength(2);
+    expect(find('حامل سيارة')).toEqual(['Support Téléphone Voiture Magnétique']);
+    expect(find('مانيطة')).toEqual(['Manette Gaming Sans Fil 2.4G – Joystick']);
+    expect(find('روتر')).toEqual(['Routeur Wi-Fi 4G LTE 150 Mbps']);
+  });
+
+  it('lists the stands before a case that has one', () => {
+    expect(find('حامل')[0]).toBe('Support Téléphone Voiture Magnétique');
+  });
+});
+
 describe('namesMatch', () => {
   it('finds a category from another word or spelling', () => {
     expect(namesMatch('كفر ايفون', ['Coques iPhone', 'أغطية آيفون'])).toBe(true);

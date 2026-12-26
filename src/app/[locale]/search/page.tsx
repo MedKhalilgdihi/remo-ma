@@ -2,6 +2,7 @@ import { Suspense }    from 'react';
 import type { Metadata } from 'next';
 import { Search }      from 'lucide-react';
 import { searchProducts } from '@/lib/woocommerce.server';
+import { TRENDING_SEARCHES } from '@/lib/search/config';
 import ProductGrid, { GridSkeleton } from '@/components/category/ProductGrid';
 import { toCardProducts } from '@/lib/product/card';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -37,9 +38,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyResults({ query, isAr }: { query: string; isAr: boolean }) {
-  // Searches that match the catalogue (phone cases): the old suggestions
-  // (Électronique, Mode, Maison, Sport) led to empty results.
-  const suggestions = ['iPhone', 'Samsung', 'Redmi', 'Xiaomi'];
+  const suggestions = TRENDING_SEARCHES[isAr ? 'ar' : 'fr'];
 
   return (
     <div className="flex flex-col items-center text-center py-20 px-6">

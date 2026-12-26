@@ -63,7 +63,7 @@ const COPY = {
     stripSubline:  'Une sélection pensée pour vous dans cette catégorie.',
     stripCta:      'Voir la sélection',
     // Facts only (lib/geo/facts.ts) — was "Qualité vérifiée · Satisfaction garantie"
-    pauseLine:     'Vérifiez le modèle exact de votre téléphone avant de commander.',
+    pauseLine:     'Vérifiez sur la fiche la compatibilité avec votre appareil avant de commander.',
     pauseSubline:  `Livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours · Paiement à la livraison · Retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}`,
     viewMore:      'Voir plus de produits',
     empty:         'Aucun produit trouvé',
@@ -81,7 +81,7 @@ const COPY = {
     stripHeadline: 'اختياراتنا المفضلة',
     stripSubline:  'مجموعة مختارة بعناية من هذه الفئة.',
     stripCta:      'عرض الاختيار',
-    pauseLine:     'تأكد من الموديل الدقيق لهاتفك قبل الطلب.',
+    pauseLine:     'تأكد في صفحة المنتج من توافقه مع جهازك قبل الطلب.',
     pauseSubline:  `توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام · الدفع عند الاستلام · إرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}`,
     viewMore:      'عرض المزيد من المنتجات',
     empty:         'لا توجد منتجات',

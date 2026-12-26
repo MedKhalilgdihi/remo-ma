@@ -152,8 +152,9 @@
       transition-transform duration-300 hover:-translate-y-1;
   }
   .stage img { @apply p-3; }
-  .stage-lg  { @apply h-[150px] w-[150px] sm:h-[200px] sm:w-[200px] lg:h-[230px] lg:w-[230px]; }
-  .stage-sm  { @apply h-[68px] w-[68px] sm:h-[92px] sm:w-[92px] lg:h-[107px] lg:w-[107px]; }
+  /* lg: the hero shares its row with two banners, less room than at sm */
+  .stage-lg  { @apply h-[150px] w-[150px] sm:h-[200px] sm:w-[200px] lg:h-[176px] lg:w-[176px] xl:h-[230px] xl:w-[230px]; }
+  .stage-sm  { @apply h-[68px] w-[68px] sm:h-[92px] sm:w-[92px] lg:h-[80px] lg:w-[80px] xl:h-[107px] xl:w-[107px]; }
   .shot {
     @apply relative hidden h-[112px] w-[90px] overflow-hidden rounded-[18px] shadow-[0_8px_24px_rgba(0,0,0,0.10)]
       transition-transform duration-500 group-hover:-translate-y-1 sm:block;
@@ -233,4 +234,16 @@
   [aria-expanded='true'] > .faq-sign     { @apply border-[var(--color-primary)] bg-[var(--color-primary)]; }
   [aria-expanded='true'] > .faq-sign svg { transform: rotate(90deg); stroke: #fff; }
   [aria-expanded='true'] + .faq-answer   { @apply max-h-96 pb-5; }
+
+  /* ── Departments on the home page (components/home/DepartmentTiles.tsx) ── */
+  .dept {
+    @apply flex h-full flex-col rounded-[20px] bg-[var(--color-surface-alt)] p-2.5 pb-3.5 transition-all duration-200
+      hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)] sm:p-3 sm:pb-4;
+  }
+  .dept-photo { @apply relative mb-3 block h-[120px] overflow-hidden rounded-[14px] sm:h-[170px]; background-color: var(--color-surface-product); }
+  .dept-photo img { @apply p-3 transition-transform duration-300 group-hover:scale-105; }
+  .dept-name  { @apply block px-1 text-[14.5px] font-bold leading-snug text-[var(--color-text-primary)] sm:text-[16px]; }
+  .dept-count { @apply mt-0.5 block px-1 text-[12.5px] text-[var(--color-text-secondary)] sm:text-[13px]; }
+  .dept-all   { @apply justify-end bg-[var(--color-brand-soft)] pt-6 text-[var(--color-primary)]; }
+  .dept-all svg { @apply mb-3 ms-1; }
 }

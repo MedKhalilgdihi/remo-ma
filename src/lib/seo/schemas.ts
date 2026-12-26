@@ -21,7 +21,8 @@ import {
   getSocialLinks,
 } from '@/lib/geo/facts';
 import { getStoreFAQ } from '@/lib/geo/faq';
-import type { Product } from '@/types';
+import { storeDefinition, storeKind, storeTitle, storeTopics } from '@/lib/brand/store-scope';
+import type { Category, Product } from '@/types';
 
 // ── Site constants ────────────────────────────────────────────────────────────
 
@@ -105,8 +106,8 @@ export function buildOrganizationSchema(locale: string) {
     },
     image: SITE_LOGO,
     description: isAr
-      ? 'ريمو.ما — متجر إلكتروني مغربي لأغطية وحافظات وإكسسوارات الهواتف الذكية، مع التوصيل لكل المدن والدفع عند الاستلام.'
-      : 'Remo.ma — Boutique en ligne marocaine de coques, pochettes et accessoires pour smartphones, livrés partout au Maroc avec paiement à la livraison.',
+      ? `${storeDefinition('ar')} توصيل لكل المدن والدفع عند الاستلام.`
+      : `${storeDefinition('fr')} Livraison partout au Maroc, paiement à la livraison.`,
     // Top-level email/telephone too: some readers (AI visibility checkers,
     // knowledge panels) only look at the Organization itself.
     email: SITE_EMAIL,
@@ -143,9 +144,7 @@ export function buildOrganizationSchema(locale: string) {
     // named accounts nobody had checked; a wrong sameAs ties the shop to
     // someone else's page in Google's Knowledge Graph and in AI answers.
     ...(socialProfiles().length ? { sameAs: socialProfiles() } : {}),
-    knowsAbout: isAr
-      ? ['الهواتف الذكية', 'أغطية الهاتف', 'حافظات الهاتف', 'زجاج حماية الشاشة', 'أغطية الأجهزة اللوحية']
-      : ['Smartphones', 'Coques & Protection', 'Pochettes de téléphone', 'Verres trempés', 'Coques pour tablettes'],
+    knowsAbout: storeTopics(locale),
   };
 }
 
@@ -162,8 +161,8 @@ export function buildWebSiteSchema(locale: string) {
     // Google reads WebSite.alternateName for the site name shown in results.
     alternateName: siteAlternateNames(isAr),
     description: isAr
-      ? 'متجر إلكتروني في المغرب لأغطية وإكسسوارات الهواتف، مع الدفع عند الاستلام'
-      : 'Boutique en ligne au Maroc de coques et accessoires pour téléphones, avec paiement à la livraison',
+      ? `${storeKind('ar')}، مع الدفع عند الاستلام`
+      : `${storeKind('fr').replace(/^b/, 'B')}, avec paiement à la livraison`,
     publisher: { '@id': `${SITE_URL}/#organization` },
     inLanguage: [
       { '@type': 'Language', name: 'French', alternateName: 'fr' },
@@ -529,7 +528,8 @@ export function getHomepageFAQ(locale: string): FAQEntry[] {
 
 // ── WebPage (homepage) ────────────────────────────────────────────────────────
 
-export function buildWebPageSchema(locale: string) {
+/** The homepage, with the shop's departments when they are known. */
+export function buildWebPageSchema(locale: string, departments: readonly Pick<Category, 'slug' | 'name'>[] = []) {
   const isAr = locale === 'ar';
   const url = `${SITE_URL}/${locale}`;
   return {
@@ -537,17 +537,28 @@ export function buildWebPageSchema(locale: string) {
     '@type': 'WebPage',
     '@id': `${url}#webpage`,
     url,
-    name: isAr
-      ? 'Remo.ma — أغطية وحافظات وإكسسوارات الهواتف في المغرب'
-      : 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
-    // What the shop really sells: it named phones, chargers and earphones
-    // until Dec 2026, which the catalogue does not hold
-    description: isAr
-      ? 'أغطية وحافظات وزجاج حماية لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وأغطية للأجهزة اللوحية. الدفع عند الاستلام في المغرب.'
-      : 'Coques, pochettes et verres trempés pour iPhone, Samsung, Xiaomi, Honor et Oppo, et coques pour tablettes. Paiement à la livraison au Maroc.',
+    name: storeTitle(locale),
+    // What the shop really sells, from lib/brand/store-scope.ts
+    description: storeDefinition(locale),
     inLanguage: isAr ? 'ar' : 'fr',
     isPartOf: { '@id': `${SITE_URL}/#website` },
     about: { '@id': `${SITE_URL}/#organization` },
+    ...(departments.length
+      ? {
+          mainEntity: {
+            '@type': 'ItemList',
+            '@id': `${url}#rayons`,
+            name: isAr ? 'أقسام المتجر' : 'Rayons de la boutique',
+            numberOfItems: departments.length,
+            itemListElement: departments.map((d, i) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name: isAr ? d.name.ar : d.name.fr,
+              url: `${url}/category/${d.slug}`,
+            })),
+          },
+        }
+      : {}),
     dateModified: new Date().toISOString().split('T')[0],
     speakable: {
       '@type': 'SpeakableSpecification',

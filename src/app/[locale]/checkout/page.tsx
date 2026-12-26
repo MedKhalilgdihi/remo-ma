@@ -29,7 +29,7 @@ import {
   orderShippingFee, qualifiesForFreeShipping, amountToFreeShipping,
 } from '@/lib/geo/facts';
 import { CHECKOUT_REGIONS, regionForCity } from '@/lib/geo/checkout-cities';
-import { cartSecondItemOffer, secondItemLabel } from '@/lib/offers/second-item';
+import { secondItemLabel, secondItemOffer, type SecondItemResult } from '@/lib/offers/second-item';
 import {
   trackBeginCheckout, trackShippingInfo, trackPaymentInfo, trackPurchase, trackCheckoutError,
 } from '@/lib/analytics';
@@ -223,9 +223,9 @@ function Section({ number, title, icon: Icon, children }: {
 // ─── Order Summary ────────────────────────────────────────────────────────────
 
 function OrderSummary({
-  items, subtotal, discount, shippingCost, total, city, isRTL, onRemoveItem,
+  items, subtotal, offer, shippingCost, total, city, isRTL, onRemoveItem,
 }: {
-  items: CartItem[]; subtotal: number; discount: number; shippingCost: number;
+  items: CartItem[]; subtotal: number; offer: SecondItemResult; shippingCost: number;
   total: number; city: string; isRTL: boolean;
   onRemoveItem?: (itemId: string) => void;
 }) {
@@ -240,15 +240,18 @@ function OrderSummary({
           const name = isRTL ? (item.product.name.ar || item.product.name.fr) : item.product.name.fr;
           return (
             <div key={item.id} className="flex items-center gap-3">
-              <div className="relative w-12 h-12 rounded-[var(--radius-md)] overflow-hidden bg-[var(--color-surface-secondary)] flex-none border border-[var(--color-surface-border)]">
-                {item.product.images[0] ? (
-                  <Image src={item.product.images[0].url} alt={name} fill quality={60} className="object-contain p-1" sizes="48px" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Package size={18} className="text-[var(--color-text-subtle)]" />
-                  </div>
-                )}
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--color-text-primary)] text-white text-[8px] font-black rounded-full flex items-center justify-center">
+              <div className="relative h-12 w-12 flex-none">
+                <div className="absolute inset-0 overflow-hidden rounded-[var(--radius-md)] border border-[var(--color-surface-border)] bg-[var(--color-surface-secondary)]">
+                  {item.product.images[0] ? (
+                    <Image src={item.product.images[0].url} alt={name} fill quality={60} className="object-contain p-1" sizes="48px" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <Package size={18} className="text-[var(--color-text-subtle)]" />
+                    </div>
+                  )}
+                </div>
+                {/* Outside the rounded box, which would cut it */}
+                <span className="absolute -end-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--color-text-primary)] px-1 text-[10px] font-bold tabular-nums text-[var(--color-bg)]">
                   {item.quantity}
                 </span>
               </div>
@@ -282,10 +285,10 @@ function OrderSummary({
           <span>{formatPrice(subtotal)}</span>
         </div>
 
-        {discount > 0 && (
+        {offer.discount > 0 && (
           <div className="flex justify-between text-[12.5px] font-semibold text-[var(--color-success)]">
-            <span>{secondItemLabel(isRTL)}</span>
-            <span dir="ltr">−{formatPrice(discount)}</span>
+            <span>{secondItemLabel(isRTL, offer.percents)}</span>
+            <span dir="ltr">−{formatPrice(offer.discount)}</span>
           </div>
         )}
 
@@ -389,7 +392,8 @@ export default function CheckoutPage() {
   const city         = cityOf(form);
   const realSubtotal = mounted ? computedSubtotal : 0;
   const shippingCost = (mounted && city) ? orderShippingFee(city, realSubtotal) : 0;
-  const { discount } = cartSecondItemOffer(mounted ? items : []);
+  const offer        = secondItemOffer(mounted ? items : []);
+  const { discount } = offer;
   const total        = realSubtotal - discount + shippingCost;
 
   // Redirect to cart if empty — but NOT after a successful order (orderPlaced flag)
@@ -602,7 +606,7 @@ export default function CheckoutPage() {
               {/* ── Mobile summary ── */}
               <Section icon={Package} title={isRTL ? 'ملخص الطلب' : 'Récapitulatif'}>
                 <div className="lg:hidden">
-                  <OrderSummary items={items} subtotal={realSubtotal} discount={discount} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
+                  <OrderSummary items={items} subtotal={realSubtotal} offer={offer} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
                 </div>
                 <div className="hidden lg:block text-[12.5px] text-[var(--color-text-muted)]">
                   {isRTL ? 'يظهر في العمود الجانبي' : 'Visible dans le panneau de droite'}
@@ -654,7 +658,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
               <div className="p-5">
-                <OrderSummary items={items} subtotal={realSubtotal} discount={discount} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
+                <OrderSummary items={items} subtotal={realSubtotal} offer={offer} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
               </div>
             </div>
           </aside>

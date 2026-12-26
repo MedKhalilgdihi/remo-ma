@@ -1,154 +1,158 @@
 /**
  * lib/offers/second-item.ts
  * ─────────────────────────────────────────────────────────────────────────────
- * "2nd item" offer on phone protection: from two cases, covers or screen
- * protectors in the cart, all of them get SECOND_ITEM_OFFER.percent off. Same
- * percentage for 2, 3 or 9 items (owner's rule, 2026-12-26; it was 20 % off
- * one item per pair, so a 3rd, 5th or 7th item brought nothing).
+ * "2nd item" offer on the whole shop: from two items in the cart, any mix of
+ * products, every item gets `percent` off, or `low.percent` when it costs less
+ * than `low.below` MAD (small margin). Same percentages for 2, 3 or 9 items.
+ * Owner's rule, 2026-12-26; that morning it was 10 % on cases and screen
+ * protectors only.
  *
  * Why: delivery costs 10–30 DH, which is heavy on a single 45 DH case.
  *
  * One rule, three users: the cart and checkout show it, /api/orders applies it
  * again from the live WooCommerce prices and records it on the order. To change
- * or stop the offer, change `percent` here only (0 = no offer anywhere).
+ * or stop the offer, change SECOND_ITEM_OFFER only (percent 0 = no offer
+ * anywhere): the texts below follow.
  *
  * Pure functions, no I/O — safe in server and client components.
  */
 
 import { formatPrice } from '@/lib/utils';
 
-export const SECOND_ITEM_OFFER: { readonly percent: number } = { percent: 10 };
-
-/** Name of the discount line on the WooCommerce order (admin, e-mails, invoice). */
-export const secondItemFeeName = (percent = SECOND_ITEM_OFFER.percent): string =>
-  `Offre : -${percent} % dès 2 articles`;
-
-/** WooCommerce categories in the offer: « Protection » and all its children. */
-const OFFER_CATEGORY = /^(?:(?:coques|pochette)-.+|protection|verre-trempe)$/;
-
-export function isOfferCategory(slugs: readonly string[]): boolean {
-  return slugs.some(slug => OFFER_CATEGORY.test(slug));
+export interface OfferRule {
+  readonly percent: number;
+  /** Cheaper items: a unit price under `below` MAD gets this percentage instead */
+  readonly low: { readonly below: number; readonly percent: number };
 }
+
+export const SECOND_ITEM_OFFER: OfferRule = { percent: 20, low: { below: 39, percent: 10 } };
 
 export interface OfferLine {
   unitPrice: number;
   quantity:  number;
-  /** The product is in the offer (Product.inSecondItemOffer) */
-  eligible:  boolean;
 }
 
 export interface SecondItemResult {
   /** Amount taken off the order, in MAD (0 = offer not reached) */
   discount: number;
-  /** One item so far: a second case or screen protector starts the discount */
+  /** Percentages applied, highest first ([] = offer not reached) */
+  percents: number[];
+  /** One item so far: a second one starts the discount */
   startsWithNext: boolean;
 }
 
 const cents = (mad: number): number => Math.round(mad * 100);
 
+/** What an item of this price gets, once there are two items. */
+const percentFor = (unitPrice: number, offer: OfferRule): number =>
+  unitPrice < offer.low.below ? offer.low.percent : offer.percent;
+
 /**
- * Two eligible units or more → the percentage off all of them. Quantities
- * count: two of the same case are two items. Computed in cents, so 41.85 stays
+ * Two units or more → each one's percentage off. Quantities count: two of the
+ * same case are two items. Computed in cents and rounded once, so 41.85 stays
  * exact.
  */
-export function secondItemOffer(lines: readonly OfferLine[], percent = SECOND_ITEM_OFFER.percent): SecondItemResult {
-  if (percent <= 0) return { discount: 0, startsWithNext: false };
+export function secondItemOffer(lines: readonly OfferLine[], offer = SECOND_ITEM_OFFER): SecondItemResult {
+  if (offer.percent <= 0) return { discount: 0, percents: [], startsWithNext: false };
 
   const units = lines
-    .filter(line => line.eligible && line.unitPrice > 0 && line.quantity >= 1)
-    .map(line => ({ price: cents(line.unitPrice), quantity: Math.floor(line.quantity) }));
-  const count      = units.reduce((sum, unit) => sum + unit.quantity, 0);
-  const total      = units.reduce((sum, unit) => sum + unit.price * unit.quantity, 0);
-  const discounted = count >= 2 ? total : 0;
+    .filter(line => line.unitPrice > 0 && line.quantity >= 1)
+    .map(line => ({
+      price:    cents(line.unitPrice),
+      quantity: Math.floor(line.quantity),
+      percent:  percentFor(line.unitPrice, offer),
+    }));
+  const count = units.reduce((sum, unit) => sum + unit.quantity, 0);
+  if (count < 2) return { discount: 0, percents: [], startsWithNext: count === 1 };
 
+  const off = units.reduce((sum, unit) => sum + unit.price * unit.quantity * unit.percent, 0);
   return {
-    discount:       Math.round((discounted * percent) / 100) / 100,
-    startsWithNext: count === 1,
+    discount:       Math.round(off / 100) / 100,
+    percents:       [...new Set(units.map(unit => unit.percent))].filter(p => p > 0).sort((a, b) => b - a),
+    startsWithNext: false,
   };
 }
 
-/** The offer for cart items (Zustand store shape). */
-export function cartSecondItemOffer(
-  items: ReadonlyArray<{ unitPrice: number; quantity: number; product: { inSecondItemOffer?: boolean } }>,
-): SecondItemResult {
-  return secondItemOffer(items.map(item => ({
-    unitPrice: item.unitPrice,
-    quantity:  item.quantity,
-    eligible:  !!item.product.inSecondItemOffer,
-  })));
-}
+/** Name of the discount line on the WooCommerce order (admin, e-mails, invoice). */
+export const secondItemFeeName = (percents: readonly number[]): string =>
+  `Offre : ${percents.map(p => `-${p} %`).join(' et ')} dès 2 articles`;
 
 // ── Copy (FR / AR) ────────────────────────────────────────────────────────────
 
-/** Short label of the discount line in the totals. */
-export function secondItemLabel(isRTL: boolean, percent = SECOND_ITEM_OFFER.percent): string {
-  return isRTL ? `تخفيض ${percent}% من قطعتين فأكثر` : `−${percent} % dès 2 articles`;
+/** Short label of the discount line in the totals, with the percentages this cart gets. */
+export function secondItemLabel(isRTL: boolean, percents: readonly number[]): string {
+  return isRTL
+    ? `تخفيض ${percents.map(p => `${p}%`).join(' و')} من قطعتين فأكثر`
+    : `${percents.map(p => `−${p} %`).join(' et ')} dès 2 articles`;
 }
 
 /** Product page: what two of this product cost. */
 export function secondItemPitch(price: number, isRTL: boolean): { title: string; detail: string } {
-  const { percent } = SECOND_ITEM_OFFER;
-  const { discount } = secondItemOffer([{ unitPrice: price, quantity: 2, eligible: true }]);
+  const percent = percentFor(price, SECOND_ITEM_OFFER);
+  const { discount } = secondItemOffer([{ unitPrice: price, quantity: 2 }]);
   const pair = formatPrice(price * 2 - discount);
   const full = formatPrice(price * 2);
   return isRTL
     ? {
-        title:  `تخفيض ${percent}% ابتداءً من قطعتين`,
-        detail: `قطعتان مثل هذه بـ ${pair} بدل ${full}. يشمل كل الأغطية وواقيات الشاشة، ويمكنك الجمع بينها.`,
+        title:  `تخفيض ${percent}% عند شراء قطعتين أو أكثر`,
+        detail: `قطعتان مثل هذه بـ ${pair} بدل ${full}. ويمكنك جمعها مع أي منتج آخر من المتجر.`,
       }
     : {
         title:  `−${percent} % dès 2 articles`,
-        detail: `Deux comme celui-ci : ${pair} au lieu de ${full}. Valable sur toutes les coques et protections d’écran, à combiner librement.`,
+        detail: `Deux comme celui-ci : ${pair} au lieu de ${full}. À combiner avec n’importe quel autre produit de la boutique.`,
       };
 }
 
-/** Cart with one eligible product: the next one starts the discount. */
+/** Cart with one item: the next one starts the discount. */
 export function secondItemNudge(isRTL: boolean): string {
-  const { percent } = SECOND_ITEM_OFFER;
+  const { percent, low } = SECOND_ITEM_OFFER;
   return isRTL
-    ? `أضف غطاءً أو واقي شاشة آخر: تخفيض ${percent}% على القطعتين معاً.`
-    : `Ajoutez une autre coque ou protection d’écran : −${percent} % sur les deux.`;
+    ? `أضف أي منتج آخر: تخفيض ${percent}% على القطعتين (${low.percent}% لما ثمنه أقل من ${low.below} درهماً).`
+    : `Ajoutez n’importe quel autre article : −${percent} % sur les deux (−${low.percent} % à moins de ${low.below} DH).`;
 }
 
 /** Full rule, for the terms of sale. Null when there is no offer. */
 export function secondItemTerms(locale: 'fr' | 'ar'): string | null {
-  const { percent } = SECOND_ITEM_OFFER;
+  const { percent, low } = SECOND_ITEM_OFFER;
   if (percent <= 0) return null;
   return locale === 'ar'
-    ? `عرض ${percent}% ابتداءً من قطعتين: عند شراء قطعتين أو أكثر من الأغطية والحافظات وواقيات الشاشة في الطلب نفسه، يُخصم ${percent}% من ثمن هذه القطع كلها، مهما كان عددها. يُحسب التخفيض تلقائياً ويظهر في السلة قبل تأكيد الطلب.`
-    : `Offre −${percent} % dès 2 articles : à partir de deux coques, pochettes ou protections d’écran dans une même commande, −${percent} % sur l’ensemble de ces articles, quel que soit leur nombre. La remise est calculée automatiquement et affichée dans le panier avant la validation.`;
+    ? `عرض قطعتين أو أكثر: ابتداءً من قطعتين في الطلب نفسه، من أي منتجات المتجر، يُخصم ${percent}% من ثمن كل قطعة ثمنها ${low.below} درهماً أو أكثر، و${low.percent}% من ثمن كل قطعة ثمنها أقل من ${low.below} درهماً، مهما كان عدد القطع. لا يشمل التخفيض رسوم التوصيل. يُحسب تلقائياً ويظهر في السلة قبل تأكيد الطلب.`
+    : `Offre dès 2 articles : à partir de deux articles dans une même commande, tous produits confondus, −${percent} % sur chaque article à ${low.below} DH ou plus et −${low.percent} % sur chaque article à moins de ${low.below} DH, quel que soit leur nombre. Les frais de livraison ne sont pas remisés. La remise est calculée automatiquement et affichée dans le panier avant la validation.`;
 }
 
-/** Price of the worked example: most cases in the shop cost this (580 of 758, December 2026). */
-const EXAMPLE_PRICE = 45;
+/** Worked example: two departments, at prices found in the shop (December 2026). */
+const EXAMPLE = { phoneCase: 45, phoneStand: 65 };
 
-function example(): { pair: string; full: string; unit: string } {
-  const { discount } = secondItemOffer([{ unitPrice: EXAMPLE_PRICE, quantity: 2, eligible: true }]);
-  const whole = (mad: number) => String(Math.round(mad * 100) / 100).replace('.', ',');
-  return { unit: whole(EXAMPLE_PRICE), full: whole(EXAMPLE_PRICE * 2), pair: whole(EXAMPLE_PRICE * 2 - discount) };
+function example(isAr: boolean): string {
+  const { phoneCase, phoneStand } = EXAMPLE;
+  const full = phoneCase + phoneStand;
+  const { discount } = secondItemOffer([phoneCase, phoneStand].map(unitPrice => ({ unitPrice, quantity: 1 })));
+  const pair = String(Math.round((full - discount) * 100) / 100).replace('.', ',');
+  return isAr
+    ? `مثال: غطاء بـ${phoneCase} درهماً مع حامل هاتف بـ${phoneStand} درهماً، المجموع ${pair} درهماً بدل ${full}.`
+    : `Exemple : une coque à ${phoneCase} DH et un support de téléphone à ${phoneStand} DH, ${pair} DH au lieu de ${full} DH.`;
 }
 
 /** Promotional box (components/offers/OfferBox.tsx). Null when there is no offer. */
 export function offerBoxCopy(isAr: boolean) {
-  const { percent } = SECOND_ITEM_OFFER;
+  const { percent, low } = SECOND_ITEM_OFFER;
   if (percent <= 0) return null;
-  const { unit, full, pair } = example();
   return isAr
     ? {
         percent: `−${percent}%`,
-        label:   `عرض ${percent}% ابتداءً من قطعتين`,
-        title:   'عند شراء قطعتين أو أكثر من الأغطية وواقيات الشاشة',
-        detail:  `غطاءان بثمن ${unit} درهماً للواحد: ${pair} درهماً بدل ${full}. التخفيض على كل القطع، ولكل الهواتف، ويُحسب في السلة تلقائياً بدون رمز.`,
-        noCode:  '، بدون رمز',
-        cta:     'اختر أغطيتك',
+        label:   `تخفيض يصل إلى ${percent}% عند شراء قطعتين أو أكثر`,
+        title:   'عند شراء قطعتين أو أكثر',
+        detail:  `على كل منتجات المتجر، ومن أي قسم تختار (${low.percent}% للمنتجات التي ثمنها أقل من ${low.below} درهماً). ${example(true)} يُحسب التخفيض في السلة تلقائياً، بدون رمز.`,
+        scope:   `، من أي قسم (${low.percent}% لما ثمنه أقل من ${low.below} درهماً)`,
+        cta:     'تصفّح الأقسام',
       }
     : {
         percent: `−${percent} %`,
-        label:   `Offre −${percent} % dès 2 articles`,
-        title:   'dès 2 coques ou protections d’écran',
-        detail:  `Deux coques à ${unit} DH : ${pair} DH au lieu de ${full} DH. Remise sur tous les articles, pour tous les téléphones, calculée dans le panier sans code.`,
-        noCode:  ', sans code',
-        cta:     'Choisir mes coques',
+        label:   `Jusqu’à −${percent} % dès 2 articles`,
+        title:   'dès 2 articles',
+        detail:  `Sur toute la boutique, tous rayons confondus (−${low.percent} % pour les articles à moins de ${low.below} DH). ${example(false)} Remise automatique dans le panier, sans code.`,
+        scope:   `, tous rayons confondus (−${low.percent} % à moins de ${low.below} DH)`,
+        cta:     'Voir les rayons',
       };
 }
 
@@ -157,17 +161,16 @@ export function offerBoxCopy(isAr: boolean) {
  * Markdown pages, MCP policies. Null when there is no offer.
  */
 export function secondItemFact(locale: 'fr' | 'ar'): string | null {
-  const { percent } = SECOND_ITEM_OFFER;
+  const { percent, low } = SECOND_ITEM_OFFER;
   if (percent <= 0) return null;
-  const { unit, full, pair } = example();
   return locale === 'ar'
-    ? `تخفيض ${percent}% على كل الأغطية والحافظات وواقيات الشاشة ابتداءً من قطعتين في الطلب نفسه، مهما كان عددها. مثال: غطاءان بثمن ${unit} درهماً للواحد بـ ${pair} درهماً بدل ${full}. يُحسب التخفيض في السلة تلقائياً، بدون رمز.`
-    : `−${percent} % sur toutes les coques, pochettes et protections d’écran dès 2 articles dans la même commande, quel que soit leur nombre. Exemple : deux coques à ${unit} DH coûtent ${pair} DH au lieu de ${full} DH. La remise se calcule seule dans le panier, sans code.`;
+    ? `عند شراء قطعتين أو أكثر في الطلب نفسه، من أي أقسام المتجر، تخفيض ${percent}% على كل منتج ثمنه ${low.below} درهماً أو أكثر، و${low.percent}% على كل منتج ثمنه أقل من ${low.below} درهماً. ${example(true)} يُحسب التخفيض في السلة تلقائياً، بدون رمز.`
+    : `Dès 2 articles dans la même commande, tous rayons confondus : −${percent} % sur chaque article à ${low.below} DH ou plus, −${low.percent} % sur chaque article à moins de ${low.below} DH. ${example(false)} La remise se calcule seule dans le panier, sans code.`;
 }
 
 /** Short mention for meta descriptions, with a trailing space. '' when there is no offer. */
 export function secondItemMeta(isAr: boolean): string {
   const { percent } = SECOND_ITEM_OFFER;
   if (percent <= 0) return '';
-  return isAr ? `تخفيض ${percent}% ابتداءً من قطعتين. ` : `−${percent} % dès 2 articles. `;
+  return isAr ? `تخفيض يصل إلى ${percent}% عند شراء قطعتين أو أكثر. ` : `Jusqu’à −${percent} % dès 2 articles. `;
 }

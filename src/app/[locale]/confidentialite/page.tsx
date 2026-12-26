@@ -11,6 +11,7 @@ import type { Metadata } from 'next';
 import Link from '@/components/ui/ShopLink';
 import { STORE_IDENTITY } from '@/lib/geo/facts';
 import { shareMetadata } from '@/lib/seo/share-metadata';
+import { storeKind } from '@/lib/brand/store-scope';
 
 const UPDATED_FR = '22 décembre 2026';
 const UPDATED_AR = '22 دجنبر 2026';
@@ -49,7 +50,7 @@ function sectionsFr(email: string): PolicySection[] {
     {
       title: '1. Qui sommes-nous ?',
       paragraphs: [
-        `Remo.ma (https://remo.ma) est une boutique en ligne marocaine de coques, pochettes et accessoires pour smartphone. Pour toute question sur vos données : ${email}.`,
+        `Remo.ma (https://remo.ma) est une ${storeKind('fr')}. Pour toute question sur vos données : ${email}.`,
         "Cette politique s'applique au site remo.ma. Elle est établie conformément à la loi n° 09-08 relative à la protection des personnes physiques à l'égard du traitement des données à caractère personnel.",
       ],
     },
@@ -121,7 +122,7 @@ function sectionsAr(email: string): PolicySection[] {
     {
       title: '1. من نحن؟',
       paragraphs: [
-        `ريمو.ما (https://remo.ma) متجر مغربي على الإنترنت لأغطية وحافظات وإكسسوارات الهواتف الذكية. لأي سؤال حول بياناتك: ${email}.`,
+        `ريمو.ما (https://remo.ma) ${storeKind('ar')}. لأي سؤال حول بياناتك: ${email}.`,
         'تنطبق هذه السياسة على موقع remo.ma، وهي معدّة طبقاً للقانون رقم 09-08 المتعلق بحماية الأشخاص الذاتيين تجاه معالجة المعطيات ذات الطابع الشخصي.',
       ],
     },

@@ -18,7 +18,7 @@ import {
   getHomepageFAQ,
   SITE_URL,
 } from '@/lib/seo/schemas';
-import type { Product } from '@/types';
+import type { Category, Product } from '@/types';
 import { deliverySentence, paymentSentence } from '@/lib/geo/facts';
 import { offerBoxCopy, secondItemFact } from '@/lib/offers/second-item';
 
@@ -26,12 +26,14 @@ interface HomepageSchemasProps {
   locale: string;
   /** Products rendered on the homepage — listed with their prices (Offer) */
   products?: Product[];
+  /** Departments shown on the page (#rayons) */
+  departments?: Category[];
 }
 
-export default function HomepageSchemas({ locale, products = [] }: HomepageSchemasProps) {
+export default function HomepageSchemas({ locale, products = [], departments = [] }: HomepageSchemasProps) {
   const isAr       = locale === 'ar';
   const faqEntries = getHomepageFAQ(locale);
-  const webpage    = buildWebPageSchema(locale);
+  const webpage    = buildWebPageSchema(locale, departments);
   const faq        = buildFAQSchema(faqEntries, locale);
   const offers     = buildProductOffersGraph(products, locale);
   const promo      = offerBoxCopy(isAr);
@@ -49,7 +51,7 @@ export default function HomepageSchemas({ locale, products = [] }: HomepageSchem
             '@id': `${SITE_URL}/#offre-2-articles`,
             name: promo.label,
             description: secondItemFact(isAr ? 'ar' : 'fr'),
-            url: `${SITE_URL}/${locale}/category/protection`,
+            url: `${SITE_URL}/${locale}`,
             eligibleQuantity: { '@type': 'QuantitativeValue', minValue: 2, unitCode: 'C62' },
             eligibleRegion: { '@type': 'Country', name: 'MA' },
             offeredBy: { '@id': `${SITE_URL}/#organization` },

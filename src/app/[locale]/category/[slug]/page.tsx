@@ -13,7 +13,8 @@ import {
 import ModelFilter from '@/components/category/ModelFilter';
 import { CategoryFaq, ModelLinks, SiblingCategories } from '@/components/category/CategoryLinks';
 import { categoryDisplayName, phoneCategoryLabel } from '@/lib/catalog/phone-brands';
-import { buildCategoryFaqs, buildCategoryFaqSchema, modelsOfBrand } from '@/lib/catalog/category-faq';
+import { buildCategoryFaqs, buildCategoryFaqSchema, buildDepartmentFaqs, modelsOfBrand } from '@/lib/catalog/category-faq';
+import { categoryAsk } from '@/lib/catalog/category-copy';
 import { loadCategory } from '@/lib/catalog/page-data.server';
 import {
   CATEGORY_PAGE_SIZE as PER_PAGE,
@@ -35,7 +36,6 @@ import type { Category }        from '@/types';
 import CategoryFiltersClient from '@/components/category/CategoryFiltersClient';
 import { toCardProducts } from '@/lib/product/card';
 import OfferBox from '@/components/offers/OfferBox';
-import { isOfferCategory } from '@/lib/offers/second-item';
 import { parseFilterParams, sortToWC } from '@/lib/filters';
 import Breadcrumb   from '@/components/ui/Breadcrumb';
 import JsonLd from '@/components/seo/JsonLd';
@@ -109,7 +109,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const pageAr  = page > 1 ? ` – صفحة ${page}` : '';
 
   const title       = isAr ? `${name} في المغرب${pageAr}` : `${name} au Maroc${pageFr}`;
-  const description = categorySummary(slug, name, category.productCount, range, isAr);
+  const description = categorySummary(name, category.productCount, range, isAr);
 
   return {
     // The root layout template appends " | Remo.ma"
@@ -445,19 +445,16 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   );
 
   // Questions people ask a voice assistant or an AI engine ("Où acheter une
-  // coque iPhone au Maroc ?"), answered from the catalogue: phone-brand
-  // categories only, on the plain first page (filtered or paged variants
-  // would repeat the same block).
-  const faqs  = phoneLabel.isPhoneBrand && currentPage === 1 && !model && !filtered
-    ? buildCategoryFaqs({
-        locale,
-        name:   categoryName,
-        brand:  phoneLabel.brand,
-        count:  category.productCount ?? 0,
-        range:  priceRange,
-        models: brandModels,
-      })
-    : [];
+  // coque iPhone au Maroc ?", "Où acheter un chargeur au Maroc ?"), answered
+  // from the catalogue, on the plain first page only (filtered or paged
+  // variants would repeat the same block).
+  const ask     = categoryAsk(slug, locale);
+  const figures = { locale, name: categoryName, count: category.productCount ?? 0, range: priceRange };
+  const faqs    = currentPage > 1 || model || filtered
+    ? []
+    : phoneLabel.isPhoneBrand
+      ? buildCategoryFaqs({ ...figures, brand: phoneLabel.brand, models: brandModels })
+      : ask ? buildDepartmentFaqs({ ...figures, ask }) : [];
 
   const collectionPageJsonLd = buildCollectionPageSchema({
     name: categoryName,
@@ -480,7 +477,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       <CategoryHero
         name={categoryName}
         description={categoryDesc}
-        summary={categorySummary(slug, categoryName, category.productCount, priceRange, isAr)}
+        summary={categorySummary(categoryName, category.productCount, priceRange, isAr)}
         imageUrl={category.imageUrl || undefined}
         isRTL={isAr}
         productCount={category.productCount}
@@ -511,9 +508,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       {/* 3. PHONE MODEL — "Votre modèle" (only when the category has several) */}
       <ModelFilter options={models} activeKey={model?.key} isRTL={isAr} />
 
-      {isOfferCategory([slug]) && (
-        <div className="container-remo pt-4"><OfferBox locale={locale} /></div>
-      )}
+      <div className="container-remo pt-4"><OfferBox locale={locale} /></div>
 
       {/* 4. FACETED FILTER BAR + DRAWER + PRODUCT GRID */}
       <CategoryFiltersClient

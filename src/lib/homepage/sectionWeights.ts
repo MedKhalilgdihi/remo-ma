@@ -43,7 +43,7 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
     weight:       100,
     minProducts:  0,
   },
-  // Offer box: right after the hero, before the phone picker (84)
+  // Offer box: right after the hero, before the departments (85)
   'offer': {
     visualType:  'editorial',
     act:          1,
@@ -163,8 +163,8 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
     weight:       60,
     minProducts:  0,
   },
-  // Act I (was IV): "Choisissez votre téléphone" is the main way into a
-  // catalogue made almost only of phone cases — right after the hero.
+  // Act I (was IV): "Choisissez votre téléphone" is the main way into the
+  // phone cases, four products out of five — right after the departments (85).
   'subcategories-strip': {
     visualType:  'commerce-action',
     act:          1,

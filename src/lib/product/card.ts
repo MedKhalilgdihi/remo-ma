@@ -21,7 +21,7 @@ const CARD_IMAGES = 6;
 
 /** Fields a product may do without (types/index.ts). */
 const OPTIONAL = [
-  'originalPrice', 'brand', 'tags', 'inSecondItemOffer', 'rating', 'reviewCount',
+  'originalPrice', 'brand', 'tags', 'rating', 'reviewCount',
   'isFeatured', 'isNew', 'isBestSeller', 'salesCount',
 ] as const satisfies readonly (keyof Product)[];
 
@@ -43,7 +43,6 @@ export function toCardProduct(p: Product): Product {
     stock:         p.stock,
     status:        p.status,
     tags:          p.tags,
-    inSecondItemOffer: p.inSecondItemOffer,
     rating:        p.rating,
     reviewCount:   p.reviewCount,
     isFeatured:    p.isFeatured,

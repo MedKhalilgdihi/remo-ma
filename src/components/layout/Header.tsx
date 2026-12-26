@@ -158,7 +158,7 @@ export default function Header({ cartCount = 0, locale, navCategories, searchCat
           aria-label={isRTL ? 'التنقل بين الأقسام' : 'Navigation par catégorie'}
         >
           <div className="container-remo">
-            <ul className="flex items-center gap-7 h-[44px] overflow-x-auto scroll-hide">
+            <ul className="flex items-center gap-5 xl:gap-7 h-[44px] overflow-x-auto scroll-hide">
               {navCategories.map(cat => (
                 <li key={cat.slug} className="flex-none">
                   <Link

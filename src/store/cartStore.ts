@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Cart, CartItem, Product } from '@/types';
 import { DEFAULT_SHIPPING_FEE, qualifiesForFreeShipping } from '@/lib/geo/facts';
-import { cartSecondItemOffer, isOfferCategory } from '@/lib/offers/second-item';
+import { secondItemOffer } from '@/lib/offers/second-item';
 import { trackAddToCart, trackRemoveFromCart } from '@/lib/analytics';
 
 interface CartState extends Cart {
@@ -26,7 +26,7 @@ function computeTotals(items: CartItem[]): Omit<Cart, 'items' | 'couponCode'> {
   const shippingCost = items.length === 0 || qualifiesForFreeShipping(subtotal) ? 0 : DEFAULT_SHIPPING_FEE;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  const { discount } = cartSecondItemOffer(items);
+  const { discount } = secondItemOffer(items);
 
   return { subtotal, shippingCost, discount, total: subtotal - discount + shippingCost, itemCount };
 }
@@ -40,16 +40,6 @@ const initialCart: Cart = {
   itemCount: 0,
 };
 
-/**
- * A cart saved before the "2nd item" offer went live has no offer flag, so the
- * cart showed no discount while the order got it: read it from the category.
- */
-function withOfferFlag(product: Product): Product {
-  return product.inSecondItemOffer === undefined && product.category && isOfferCategory([product.category.slug])
-    ? { ...product, inSecondItemOffer: true }
-    : product;
-}
-
 /** Keeps only well-formed items from a persisted (possibly old) cart. */
 function sanitizeItems(value: unknown): CartItem[] {
   if (!Array.isArray(value)) return [];
@@ -60,7 +50,7 @@ function sanitizeItems(value: unknown): CartItem[] {
       typeof (i as CartItem).quantity === 'number' && (i as CartItem).quantity > 0 &&
       typeof (i as CartItem).unitPrice === 'number' &&
       !!(i as CartItem).product,
-  ).map(i => ({ ...i, product: withOfferFlag(i.product), totalPrice: i.unitPrice * i.quantity }));
+  ).map(i => ({ ...i, totalPrice: i.unitPrice * i.quantity }));
 }
 
 /** Restores a saved cart and derives its totals again (exported for tests). */
@@ -89,8 +79,7 @@ export const useCartStore = create<CartState>()(
             idx === existingIndex
               ? {
                   ...item,
-                  // The product as the shop shows it now: a saved cart may hold an
-                  // old price, or a product from before the 2nd item offer.
+                  // The product as the shop shows it now: a saved cart may hold an old price
                   product,
                   unitPrice: product.price,
                   quantity: item.quantity + quantity,

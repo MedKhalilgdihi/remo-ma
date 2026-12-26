@@ -46,7 +46,7 @@ export async function buildCategoryMarkdown(slug: string, locale: MdLocale, page
 
   return [
     `# ${name}${page > 1 ? ` (${page}/${pages})` : ''}`,
-    `> ${categorySummary(slug, name, category.productCount, range, isAr)}`,
+    `> ${categorySummary(name, category.productCount, range, isAr)}`,
     about,
     products.length
       ? `${isAr ? '## المنتجات' : '## Produits'}\n${products.map(p => productLine(p, locale)).join('\n')}`

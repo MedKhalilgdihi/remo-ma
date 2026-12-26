@@ -72,8 +72,6 @@ export interface Product {
   status: ProductStatus;
   variantGroups?: ProductVariantGroup[];
   tags?: string[];
-  /** In the "2nd item" offer (lib/offers/second-item.ts) */
-  inSecondItemOffer?: boolean;
   /** Average (1–5) and number of VERIFIED reviews: delivered orders only (lib/reviews) */
   rating?: number;
   reviewCount?: number;

@@ -36,7 +36,7 @@ import { useCartStore }        from '@/store/cartStore';
 import { trackViewCart } from '@/lib/analytics';
 import CartRecommendations     from '@/components/cart/CartRecommendations';
 import { SecondItemNudge }     from '@/components/offers/SecondItemNotice';
-import { cartSecondItemOffer, secondItemLabel } from '@/lib/offers/second-item';
+import { secondItemLabel, secondItemOffer, type SecondItemResult } from '@/lib/offers/second-item';
 import {
   FREE_SHIPPING_THRESHOLD,
   SHIPPING_FEE_MIN,
@@ -221,13 +221,12 @@ function CartItemRow({ item, isRTL, locale, onRemove, onUpdateQty }: CartItemRow
 
 interface OrderSummaryProps {
   subtotal:    number;
-  /** "2nd item" offer, in MAD */
-  discount:    number;
+  offer:       SecondItemResult;
   isRTL:       boolean;
   onCheckout:  () => void;
 }
 
-function OrderSummary({ subtotal, discount, isRTL, onCheckout }: OrderSummaryProps) {
+function OrderSummary({ subtotal, offer, isRTL, onCheckout }: OrderSummaryProps) {
   const isFree = qualifiesForFreeShipping(subtotal);
   const whatsapp = getPublicWhatsAppNumber();
 
@@ -251,10 +250,10 @@ function OrderSummary({ subtotal, discount, isRTL, onCheckout }: OrderSummaryPro
           <span className="tabular-nums">{formatPrice(subtotal)}</span>
         </div>
 
-        {discount > 0 && (
+        {offer.discount > 0 && (
           <div className="flex justify-between font-semibold text-[var(--color-success)]">
-            <span>{secondItemLabel(isRTL)}</span>
-            <span dir="ltr" className="tabular-nums">−{formatPrice(discount)}</span>
+            <span>{secondItemLabel(isRTL, offer.percents)}</span>
+            <span dir="ltr" className="tabular-nums">−{formatPrice(offer.discount)}</span>
           </div>
         )}
 
@@ -279,7 +278,7 @@ function OrderSummary({ subtotal, discount, isRTL, onCheckout }: OrderSummaryPro
             {isRTL ? 'المجموع' : 'Total'}
           </span>
           <span className="text-[length:var(--text-price-lg)] font-black tabular-nums text-[var(--color-text-primary)]">
-            {formatPrice(subtotal - discount)}
+            {formatPrice(subtotal - offer.discount)}
           </span>
         </div>
         {!isFree && (
@@ -361,7 +360,7 @@ export default function CartPage() {
 
   const computedSubtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
   const subtotal    = mounted ? computedSubtotal : 0;
-  const offer       = cartSecondItemOffer(mounted ? items : []);
+  const offer       = secondItemOffer(mounted ? items : []);
 
   const handleCheckout = useCallback(() => {
     router.push(`/${locale}/checkout`);
@@ -425,7 +424,7 @@ export default function CartPage() {
           <div className="lg:sticky lg:top-[80px]">
             <OrderSummary
               subtotal={subtotal}
-              discount={offer.discount}
+              offer={offer}
               isRTL={isRTL}
               onCheckout={handleCheckout}
             />

@@ -3,9 +3,9 @@
  *
  * Builds the slides and side banners from REAL data only, then hands them
  * to HeroCarousel (client) for the rotation:
- *   slide 1 → brand message (page <h1>) + newest products of the main category
- *   slide 2 → biggest phone sub-category (e.g. Coques iPhone), its real count
- *   slide 3 → second biggest (e.g. Coques Samsung)
+ *   slide 1 → what the shop sells (page <h1>), a product of its three biggest departments
+ *   slide 2 → biggest phone sub-category (e.g. Coques Samsung), its real count
+ *   slide 3 → biggest department besides protection (e.g. Chargeurs et câbles)
  *   side    → biggest real discount (or cash on delivery) + delivery fee
  * Delivery / payment values come from lib/geo/facts.ts (same as checkout).
  */
@@ -18,34 +18,27 @@ import {
 } from '@/lib/geo/facts';
 import {
   phoneCategoryLabel,
-  brandNames,
   modelsFr,
   productsAr,
+  productsFr,
 } from '@/lib/catalog/phone-brands';
+import { storeHeadline, storeRangeShort } from '@/lib/brand/store-scope';
 import type { Category, Product } from '@/types';
 
 interface HeroSectionProps {
   locale:          string;
-  /** Real products for slide 1 (newest of the main category) */
+  /** Photo for slide 1 when the departments have none */
   products:        Product[];
+  /** Top-level categories with products, biggest first */
+  departments:     Category[];
   /** Case sub-categories with products, biggest first */
   phoneCategories: Category[];
-  /** Product photos per sub-category slug */
+  /** Best sellers with a photo, per department and sub-category slug */
   productsBySlug:  Record<string, Product[]>;
   /** Exact number of products in the catalogue, or null to omit it */
   catalogSize:     number | null;
   /** Biggest real discount in % (0 = none) */
   maxDiscountPct:  number;
-}
-
-function joinFr(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`;
-}
-
-function joinAr(items: string[]): string {
-  if (items.length <= 1) return items[0] ?? '';
-  return `${items.slice(0, -1).join('، ')} و${items[items.length - 1]}`;
 }
 
 /** First sentence of a WooCommerce category description (store-written text). */
@@ -72,6 +65,7 @@ function toImages(products: Product[], locale: string): HeroSlide['images'] {
 export default function HeroSection({
   locale,
   products,
+  departments,
   phoneCategories,
   productsBySlug,
   catalogSize,
@@ -80,33 +74,32 @@ export default function HeroSection({
   const isAr = locale === 'ar';
   const t    = DELIVERY_DAYS_TYPICAL;
 
-  const brands    = brandNames(phoneCategories, locale, 5);
-  const brandList = isAr ? joinAr(brands) : joinFr(brands);
+  // One product per department; its tile (« Tous les rayons ») shows the first one
+  const mix = departments.slice(0, 3).flatMap(({ slug }) => productsBySlug[slug]?.[1] ?? productsBySlug[slug]?.[0] ?? []);
+
+  const range = storeRangeShort(locale);
 
   // ── Slide 1 — brand message, carries the page <h1> ──────────────────────
   const slides: HeroSlide[] = [{
     id:           'remo',
     tone:         'deep',
     eyebrow:      isAr ? 'توصيل لكل المدن · الدفع عند الاستلام' : 'Livraison partout au Maroc · Paiement à la livraison',
-    title:        isAr ? 'أغطية وحافظات لهاتفك الذكي' : 'Coques et pochettes pour votre smartphone',
-    sub:          isAr
-      ? `${catalogSize ? productsAr(catalogSize) : 'أغطية وحافظات'}${brandList ? ` لهواتف ${brandList}` : ''}.`
-      : `${catalogSize ? `${catalogSize} coques et accessoires` : 'Des coques et pochettes'}${brandList ? ` pour ${brandList}` : ''}.`,
-    ctaLabel:     isAr ? 'اختر هاتفك' : 'Choisir mon téléphone',
-    ctaHref:      `/${locale}#shop-by-phone`,
-    secondaryLabel: maxDiscountPct >= 5
-      ? (isAr ? 'العروض الحالية' : 'Voir les promotions')
-      : (isAr ? 'الأكثر مبيعاً' : 'Meilleures ventes'),
-    secondaryHref: maxDiscountPct >= 5
-      ? `/${locale}/deals`
-      : `/${locale}/category/protection?sort=bestsellers`,
-    images:       toImages(products, locale),
+    title:        storeHeadline(locale),
+    sub:          catalogSize
+      ? `${isAr ? productsAr(catalogSize) : productsFr(catalogSize)}${isAr ? ':' : ' :'} ${range.charAt(0).toLowerCase()}${range.slice(1)}`
+      : range,
+    ctaLabel:     isAr ? 'تصفح الأقسام' : 'Voir les rayons',
+    ctaHref:      `/${locale}#rayons`,
+    secondaryLabel: isAr ? 'اختر هاتفك' : 'Choisir mon téléphone',
+    secondaryHref:  `/${locale}#shop-by-phone`,
+    images:       toImages(mix.length ? mix : products, locale),
     headingLevel: 1,
   }];
 
-  // ── Slides 2–3 — the two biggest phone sub-categories ───────────────────
+  // ── Slides 2–3 — the biggest phone brand, the biggest other department ──
   const tones: HeroSlide['tone'][] = ['soft', 'sand'];
-  phoneCategories.slice(0, 2).forEach((cat, i) => {
+  const other = departments.find(c => c.slug !== 'protection');
+  [...phoneCategories.slice(0, 1), ...(other ? [other] : [])].forEach((cat, i) => {
     const images = toImages(productsBySlug[cat.slug] ?? [], locale);
     if (images.length === 0) return;
     const label = phoneCategoryLabel(cat, locale);
@@ -116,11 +109,11 @@ export default function HeroSection({
     slides.push({
       id:           cat.slug,
       tone:         tones[i],
-      eyebrow:      isAr ? productsAr(count) : modelsFr(count),
+      eyebrow:      isAr ? productsAr(count) : label.isPhoneBrand ? modelsFr(count) : productsFr(count),
       title:        label.title,
       sub:          description ?? (isAr
-        ? `كل ${label.kind} ${label.brand}، توصيل خلال ${t.min} إلى ${t.max} أيام.`
-        : `Toutes nos ${label.kind.toLowerCase()} ${label.brand}, livrées en ${t.min} à ${t.max} jours.`),
+        ? `توصيل لكل المدن خلال ${t.min} إلى ${t.max} أيام.`
+        : `Livraison partout au Maroc en ${t.min} à ${t.max} jours.`),
       ctaLabel:     isAr ? 'تصفح المجموعة' : 'Voir la collection',
       ctaHref:      `/${locale}/category/${cat.slug}`,
       images,

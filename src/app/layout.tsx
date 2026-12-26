@@ -9,15 +9,19 @@
  */
 
 import type { Metadata, Viewport } from 'next';
+import { storeRangeShort, storeTitle } from '@/lib/brand/store-scope';
+
+// Used only by a page that writes no metadata of its own
+const TITLE       = storeTitle('fr');
+const DESCRIPTION = `${storeRangeShort('fr')} Livraison partout au Maroc, paiement à la livraison.`;
 
 export const metadata: Metadata = {
   title: {
-    default: 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
+    default: TITLE,
     template: '%s | Remo.ma',
   },
-  description:
-    'Coques et pochettes pour iPhone, Samsung, Xiaomi, Honor, Oppo et autres smartphones. Livraison partout au Maroc, paiement à la livraison.',
-  keywords: ['coque telephone maroc', 'pochette telephone maroc', 'coque iphone maroc', 'coque samsung maroc', 'remo.ma'],
+  description: DESCRIPTION,
+  keywords: ['accessoires high-tech maroc', 'coque telephone maroc', 'chargeur maroc', 'ecouteurs maroc', 'accessoires gaming maroc', 'remo.ma'],
   metadataBase: new URL('https://remo.ma'),
   openGraph: {
     type: 'website',
@@ -25,8 +29,8 @@ export const metadata: Metadata = {
     alternateLocale: 'ar_MA',
     siteName: 'Remo.ma',
     url: 'https://remo.ma',
-    title: 'Remo.ma — Coques et pochettes smartphone au Maroc',
-    description: 'Coques et pochettes pour iPhone, Samsung, Xiaomi et autres smartphones. Livraison partout au Maroc, paiement à la livraison.',
+    title: TITLE,
+    description: DESCRIPTION,
   },
   twitter: {
     // Title, description and image: filled by Next.js from openGraph, page by page

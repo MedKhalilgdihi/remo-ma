@@ -131,8 +131,8 @@ export const CTA = {
   // ── Search ──
 
   search: {
-    fr:  'Chercher une coque, un chargeur, un smartphone…',
-    ar:  'ابحث في أكثر من 15 000 منتج',
+    fr:  'Chercher une coque, un chargeur, des écouteurs…',
+    ar:  'ابحث عن غطاء، شاحن، سماعات…',
   } satisfies BilingualString,
 
   // ── States ──
@@ -233,8 +233,8 @@ export const COPY = {
       ar: 'أفضل ما في العالم، يصلك في المغرب.',
     },
     subheadline: {
-      fr: `Coques et accessoires pour téléphones. Paiement à la livraison. Livraison en ${D.min} à ${D.max} jours.`,
-      ar: `أغطية وإكسسوارات للهواتف — الدفع عند الاستلام — توصيل خلال ${D.min} إلى ${D.max} أيام.`,
+      fr: `Accessoires pour téléphone, PC, audio et gaming. Paiement à la livraison. Livraison en ${D.min} à ${D.max} jours.`,
+      ar: `إكسسوارات للهاتف والحاسوب والصوت والألعاب — الدفع عند الاستلام — توصيل خلال ${D.min} إلى ${D.max} أيام.`,
     },
     badge: {
       fr: 'Livraison au Maroc',

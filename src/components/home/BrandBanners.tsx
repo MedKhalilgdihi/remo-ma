@@ -1,37 +1,33 @@
 /**
- * BrandBanners — two large photo banners for phone sub-categories
- * (e.g. "Pochettes Xiaomi", "Pochettes Honor").
+ * BrandBanners — two large photo banners: phone brands ("Coques Xiaomi",
+ * "Coques iPhone") or departments ("Audio", "Supports et trépieds").
  *
- * Server part: picks the categories, BrandBannerPair draws them (the page then
+ * Server part: texts and photos, BrandBannerPair draws them (the page then
  * carries the markup once). Real data only: real product photos, real product
- * count, the category's own name. The hero slides show the two biggest
- * sub-categories; these banners start at `offset` to show the next ones.
+ * count, the category's own name. Which two: lib/homepage/banner-categories.ts.
  */
 
-import { modelsFr, phoneCategoryLabel, productsAr, withProducts } from '@/lib/catalog/phone-brands';
+import { modelsFr, phoneCategoryLabel, productsAr, productsFr } from '@/lib/catalog/phone-brands';
 import BrandBannerPair, { type BrandBanner } from './BrandBannerPair';
 import type { Category, Product } from '@/types';
 
 interface BrandBannersProps {
   locale:         string;
-  subcategories:  Category[];
+  /** The two categories to show */
+  categories:     Category[];
   productsBySlug: Record<string, Product[]>;
-  offset?:        number;
 }
 
-export default function BrandBanners({ locale, subcategories, productsBySlug, offset = 0 }: BrandBannersProps) {
-  const picks = withProducts(subcategories)
-    .slice(offset)
-    .filter(cat => (productsBySlug[cat.slug] ?? []).length > 0)
-    .slice(0, 2);
-  if (picks.length < 2) return null;
+export default function BrandBanners({ locale, categories, productsBySlug }: BrandBannersProps) {
+  if (categories.length < 2) return null;
 
-  const banners = picks.map((cat): BrandBanner => {
+  const banners = categories.map((cat): BrandBanner => {
     const count = cat.productCount ?? 0;
+    const label = phoneCategoryLabel(cat, locale);
     return {
       slug:   cat.slug,
-      title:  phoneCategoryLabel(cat, locale).title,
-      count:  locale === 'ar' ? productsAr(count) : modelsFr(count),
+      title:  label.title,
+      count:  locale === 'ar' ? productsAr(count) : label.isPhoneBrand ? modelsFr(count) : productsFr(count),
       photos: (productsBySlug[cat.slug] ?? []).flatMap(p => p.images[0]?.url || []).slice(0, 3),
     };
   });

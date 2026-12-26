@@ -4,17 +4,18 @@
  */
 
 import { WEBMCP_SCRIPT_TOOL } from '@/lib/agents/mcp-info';
+import { STORE_SCOPE_EN } from '@/lib/brand/store-scope';
 
 const TOOL_META = {
   name: WEBMCP_SCRIPT_TOOL,
   title: 'Search Remo.ma products',
   description:
-    'Search the Remo.ma catalogue (phone cases and pouches sold in Morocco) by phone model or keywords. ' +
+    `Search the Remo.ma catalogue (${STORE_SCOPE_EN}, sold in Morocco) by phone model or keywords. ` +
     'Returns up to 12 products with price in Moroccan dirhams (MAD) and product URL. A case fits only the exact model in its name. Read-only.',
   inputSchema: {
     type: 'object',
     properties: {
-      query: { type: 'string', description: 'Phone model or keywords, e.g. "iPhone 15 Pro", "Galaxy A55".' },
+      query: { type: 'string', description: 'Phone model or keywords, e.g. "iPhone 15 Pro", "Galaxy A55", "chargeur USB-C".' },
       limit: { type: 'integer', minimum: 1, maximum: 12, description: 'Maximum number of products (default 6).' },
     },
     required: ['query'],

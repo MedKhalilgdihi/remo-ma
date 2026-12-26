@@ -13,6 +13,7 @@
 
 import type { Product, ProductImage, Category } from '@/types';
 import type { ResolvedEntity } from '@/lib/taxonomy/types';
+import { storeTitle } from '@/lib/brand/store-scope';
 import {
   buildProductAlt,
   buildProductGalleryAlt,
@@ -191,7 +192,7 @@ export function buildOrganizationLogoSchema(logoUrl: string): ImageObjectSchema 
     contentUrl:           logoUrl,
     name:                 'Remo.ma Logo',
     description:          'Logo officiel de Remo.ma — spécialiste accessoires téléphone et tech au Maroc',
-    caption:              'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
+    caption:              storeTitle('fr'),
     encodingFormat:       'image/png',
     representativeOfPage: false,
     creditText:           SITE_NAME,

@@ -51,7 +51,7 @@ export type HomepageSection =
   | { type: 'categories';   id: string; enabled?: boolean; limit?: number }
   | { type: 'flash-deals';  id: string; enabled?: boolean; limit?: number }
   | { type: 'trust-bar';    id: string; enabled?: boolean }
-  /** « −10 % dès 2 articles » box (rule and wording: lib/offers/second-item.ts) */
+  /** « dès 2 articles » box (rule and wording: lib/offers/second-item.ts) */
   | { type: 'offer';        id: string; enabled?: boolean }
   | { type: 'social-proof'; id: string; enabled?: boolean }
   | { type: 'stats';        id: string; enabled?: boolean }
@@ -80,6 +80,9 @@ export type HomepageSection =
       layoutVariant?: 'grid' | 'rail' | 'ranked-grid' | 'spotlight';
       /** Ex: '/meilleures-ventes' — le locale est ajouté automatiquement */
       href?: string;
+      /** Libellé du lien quand ce n'est pas « Voir tout » */
+      linkFr?: string;
+      linkAr?: string;
     }
   | {
       type: 'featured-product';
@@ -193,13 +196,15 @@ export type HomepageSection =
       enabled?: boolean;
     }
   | {
-      /** Two large banners for sub-categories of `categorySlug`, with real product photos */
+      /** Two large banners with real product photos: sub-categories of `categorySlug`, or two `departments` */
       type: 'brand-banners';
       id: string;
       enabled?: boolean;
-      categorySlug: string;
-      /** Rank of the first sub-category shown (0 = biggest). The hero slides use 0 and 1. */
+      categorySlug?: string;
+      /** Rank of the first sub-category shown (0 = biggest). The hero shows 0. */
       offset?: number;
+      /** Slugs of two departments (top-level categories) */
+      departments?: readonly [string, string];
       /** Pin the section to an act of the page (see lib/homepage/sectionWeights.ts) */
       act?: 1 | 2 | 3 | 4 | 5 | 6;
     }
@@ -255,11 +260,12 @@ export const homepageSections: HomepageSection[] = [
   //  Hero → Brand identity → Category + Brand navigation
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  // 1. Hero — light, product-first. Its 4 tiles are REAL products from the
-  //    main category; listed first, so they are never repeated further down.
-  { id: 'hero', type: 'hero', source: 'category:protection', limit: 4 },
+  // 1. Hero — light, product-first. Its photos are best sellers of the three
+  //    biggest departments; the source gives the phone brands (slide 2) and a
+  //    photo when the departments have none.
+  { id: 'hero', type: 'hero', source: 'category:protection', limit: 1 },
 
-  // ── Encart de l'offre « −10 % dès 2 articles » (juste sous le hero) ─────
+  // ── Encart de l'offre « dès 2 articles » (juste sous le hero) ─────
   { id: 'offer', type: 'offer' },
 
   // 2. Brand manifesto — off: the hero already says who we are.
@@ -267,17 +273,17 @@ export const homepageSections: HomepageSection[] = [
     id: 'brand-manifesto',
     type: 'brand-statement',
     enabled: false,
-    titleFr: 'Coques, chargeurs, audio : le tech qui vous suit partout.',
-    titleAr: 'أغطية، شواحن، سماعات : التقنية التي ترافقك أينما كنت.',
-    subFr: 'Remo.ma est votre spécialiste accessoires mobile au Maroc. Samsung, Apple, Xiaomi — livraison partout au Maroc, paiement à la livraison.',
-    subAr: 'ريمو.ما متجرك المتخصص في إكسسوارات الموبايل بالمغرب. سامسونج، آبل، شاومي — توصيل إلى كل المغرب، الدفع عند الاستلام.',
+    titleFr: 'Coques, chargeurs, audio, gaming et PC : le tech qui vous suit partout.',
+    titleAr: 'أغطية، شواحن، سماعات، ألعاب وحاسوب: التقنية التي ترافقك أينما كنت.',
+    subFr: 'Remo.ma, votre boutique d\'accessoires high-tech au Maroc : livraison partout, paiement à la livraison.',
+    subAr: 'ريمو.ما، متجرك للإكسسوارات التقنية في المغرب: توصيل إلى كل المدن، والدفع عند الاستلام.',
     variant: 'warm',
   },
 
-  // 3. Categories — off: 99 % of the catalogue sits in "Protection", so the
-  //    top-level tiles were mostly empty. "Choisissez votre téléphone" (below)
-  //    shows the real sub-categories instead. Re-enable when the range grows.
-  { id: 'categories', type: 'categories', limit: 12, enabled: false },
+  // 3. Departments — back on 26 December 2026: 200 products now sit outside
+  //    phone protection. The id is the anchor /{locale}#rayons, which the hero,
+  //    the offer box and the cart link to: do not rename it.
+  { id: 'rayons', type: 'categories', limit: 12 },
 
   // 4. Brands rail — off: it linked to brand pages without products
   //    (Tecno, Infinix). Same reason as above.
@@ -315,8 +321,8 @@ export const homepageSections: HomepageSection[] = [
     href: '/category/protection?sort=bestsellers',
   },
 
-  // 5b. Brand banners — sub-categories #3 and #4 (the hero slides show #1 and #2)
-  { id: 'brand-banners', type: 'brand-banners', categorySlug: 'protection', offset: 2 },
+  // 5b. Brand banners — sub-categories #2 and #3 (a hero slide shows #1)
+  { id: 'brand-banners', type: 'brand-banners', categorySlug: 'protection', offset: 1 },
 
   // 6. Trust — store guarantees from lib/geo/facts.ts. Listed before
   //    "Nouveautés" so it sits between the two product grids.
@@ -342,8 +348,8 @@ export const homepageSections: HomepageSection[] = [
   // 7c. Model finder — wide banner with search, after "Petits prix" (Act IV)
   { id: 'model-finder', type: 'wide-banner', variant: 'finder', categorySlug: 'protection', act: 4 },
 
-  // 7d. Brand banners, second row — sub-categories #5 and #6, after "Nouveautés" (Act V)
-  { id: 'brand-banners-2', type: 'brand-banners', categorySlug: 'protection', offset: 4, act: 5 },
+  // 7d. Banners, second row — two other departments, around "Nouveautés" (Act V)
+  { id: 'department-banners', type: 'brand-banners', departments: ['audio', 'tech-gadgets'], act: 5 },
 
   // 7e. Services — delivery by city, order tracking, guides — just before the FAQ
   { id: 'services', type: 'wide-banner', variant: 'services', act: 6 },
@@ -365,7 +371,10 @@ export const homepageSections: HomepageSection[] = [
     layoutVariant: 'grid',
     // 12 fetched → 8 shown: the newest ones may already be in the hero
     limit: 12,
-    href: '/category/protection?sort=newest',
+    // New products come from every department: the link shows them all
+    href: '#rayons',
+    linkFr: 'Tous les rayons',
+    linkAr: 'كل الأقسام',
   },
 
   // 9. (moved) The protection sub-categories now open the page as

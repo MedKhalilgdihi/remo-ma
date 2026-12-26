@@ -1,10 +1,12 @@
 /**
  * lib/catalog/category-faq.ts
  * ─────────────────────────────────────────────────────────────────────────────
- * Short questions and answers for a phone-brand category page, worded the way people ask
+ * Short questions and answers for a category page, worded the way people ask
  * a voice assistant or an AI engine ("Où acheter une coque iPhone au Maroc ?",
- * «أين أشتري أغطية آيفون في المغرب؟»). ONE source for the visible block and
- * the FAQPage markup (Google and AI engines check that both match).
+ * «أين أشتري شاحن في المغرب؟»). Phone brands: buildCategoryFaqs; the other
+ * departments (chargers, audio, stands…): buildDepartmentFaqs. ONE source for
+ * the visible block and the FAQPage markup (Google and AI engines check that
+ * both match).
  *
  * Every number comes from the catalogue (product count, price range, models
  * named in product titles — lib/catalog/model-filter.ts) or from
@@ -155,6 +157,57 @@ export function buildCategoryFaqs(input: CategoryFaqInput): CategoryFaq[] {
   });
 
   return faqs;
+}
+
+export interface DepartmentFaqInput {
+  locale: string;
+  /** H1 of the page: "Chargeurs et adaptateurs", «الشواحن والمحولات» */
+  name:   string;
+  /** What people look for there: "un chargeur", «شاحن» (categoryAsk, category-copy.ts) */
+  ask:    string;
+  count:  number;
+  range:  { min: number; max: number } | null;
+}
+
+/** Where to buy, at what price, how to pay: for categories that are not a phone brand. */
+export function buildDepartmentFaqs({ locale, name, ask, count, range }: DepartmentFaqInput): CategoryFaq[] {
+  if (count <= 0) return [];
+
+  if (locale === 'ar') {
+    return [
+      {
+        q: `أين أشتري ${ask} في المغرب؟`,
+        a: `في ريمو.ما، متجر مغربي على الإنترنت يوصل إلى كل المدن. في قسم «${name}»: ${productsAr(count)}${range ? ` من ${dh(range.min)} إلى ${dh(range.max)} درهماً` : ''}.`,
+      },
+      ...(range
+        ? [{
+            q: `كم ثمن ${ask} في المغرب؟`,
+            a: `في ريمو.ما من ${dh(range.min)} إلى ${dh(range.max)} درهماً حسب المنتج. ${shippingFeeSentence('ar')}`,
+          }]
+        : []),
+      {
+        q: 'هل يمكن الدفع عند الاستلام؟ وكم يستغرق التوصيل؟',
+        a: `نعم، ${paymentSentence('ar')} ${deliverySentence('ar')} ${returnsSentence('ar')}`,
+      },
+    ];
+  }
+
+  return [
+    {
+      q: `Où acheter ${ask} au Maroc ?`,
+      a: `Sur Remo.ma, boutique en ligne marocaine qui livre dans toutes les villes. Rayon « ${name} » : ${count === 1 ? '1 produit' : `${count} produits`}${range ? ` de ${dh(range.min)} à ${dh(range.max)} DH` : ''}.`,
+    },
+    ...(range
+      ? [{
+          q: `Quel prix pour ${ask} au Maroc ?`,
+          a: `Sur Remo.ma, de ${dh(range.min)} à ${dh(range.max)} DH selon le produit. ${shippingFeeSentence('fr')}`,
+        }]
+      : []),
+    {
+      q: 'Peut-on payer à la livraison ? En combien de temps est-on livré ?',
+      a: `Oui. ${paymentSentence('fr')} ${deliverySentence('fr')} ${returnsSentence('fr')}`,
+    },
+  ];
 }
 
 /** "Coques iPhone" → "coques iPhone" (keeps brand capitals). */

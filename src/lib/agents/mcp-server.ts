@@ -18,6 +18,7 @@
 import type { Product } from '@/types';
 import { productToMarkdown, storeFactsMarkdown, type MdLocale } from '@/lib/geo/markdown';
 import { shippingZoneLines, STORE_IDENTITY } from '@/lib/geo/facts';
+import { STORE_SCOPE_EN } from '@/lib/brand/store-scope';
 import {
   AGENT_SITE_URL,
   MCP_PROTOCOL_VERSIONS,
@@ -70,13 +71,13 @@ export const MCP_TOOLS = [
     name: 'search_products',
     title: 'Search the Remo.ma catalogue',
     description:
-      'Search Remo.ma (Moroccan online store: phone cases and pouches, a few charging accessories) by phone model or keywords, ' +
-      'e.g. "iPhone 15 Pro", "Galaxy A55", "Redmi Note 13". Returns name, price in Moroccan dirhams (MAD), stock and page URL. ' +
+      `Search Remo.ma (Moroccan online store: ${STORE_SCOPE_EN}) by phone model or keywords, ` +
+      'e.g. "iPhone 15 Pro", "Galaxy A55", "chargeur USB-C", "support voiture". Returns name, price in Moroccan dirhams (MAD), stock and page URL. ' +
       'A case fits only the exact model in its name. Read-only.',
     inputSchema: {
       type: 'object',
       properties: {
-        query:  { type: 'string', minLength: 2, maxLength: 100, description: 'Phone model or keywords.' },
+        query:  { type: 'string', minLength: 2, maxLength: 100, description: 'Phone model or keywords (French works best: chargeur, écouteurs, manette).' },
         locale: LOCALE_SCHEMA,
         limit:  { type: 'integer', minimum: 1, maximum: 12, default: 6, description: 'Maximum number of products (1-12).' },
       },
@@ -117,7 +118,8 @@ export const MCP_TOOLS = [
 ] as const;
 
 const INSTRUCTIONS =
-  'Remo.ma sells phone cases and accessories in Morocco. Prices are in MAD; payment is cash on delivery. ' +
+  `Remo.ma sells ${STORE_SCOPE_EN} in Morocco. ` +
+  'Prices are in MAD; payment is cash on delivery. ' +
   'These tools only read the catalogue and policies. To order, the shopper (or an agent with the shopper\'s explicit approval) ' +
   'uses the website: product page, cart, checkout. Never place test orders. Re-check price and stock on the product page before ordering.';
 
@@ -190,8 +192,8 @@ async function searchProductsTool(args: Record<string, unknown>, deps: McpDeps) 
   if (!products.length) {
     return textResult(
       locale === 'ar'
-        ? `لا توجد منتجات لـ «${query}». جرّب اسم الطراز فقط (مثال: Galaxy A55).`
-        : `Aucun produit pour « ${query} ». Essayez seulement le modèle du téléphone (ex. : Galaxy A55).`,
+        ? `لا توجد منتجات لـ «${query}». جرّب اسم الطراز فقط (مثال: Galaxy A55) أو نوع المنتج (مثال: شاحن).`
+        : `Aucun produit pour « ${query} ». Essayez seulement le modèle du téléphone (ex. : Galaxy A55) ou le type de produit (ex. : chargeur).`,
       { query, products: [] },
     );
   }
@@ -345,7 +347,7 @@ export function buildServerCard() {
     name:        'ma.remo/catalogue',
     title:       MCP_SERVER_INFO.title,
     version:     MCP_SERVER_INFO.version,
-    description: 'Read-only search of the Remo.ma catalogue (phone cases, prices in MAD) and store policies.',
+    description: 'Read-only search of the Remo.ma catalogue (phone and tech accessories, MAD) and store policies.',
     websiteUrl:  AGENT_SITE_URL,
     remotes: [
       {

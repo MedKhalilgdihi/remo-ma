@@ -464,7 +464,7 @@ export default function SearchCombobox({
                   {isRTL ? 'رائج الآن' : 'Tendances'}
                 </SectionLabel>
                 <div className="flex flex-wrap gap-2 px-4 pb-3 pt-1">
-                  {TRENDING_SEARCHES.map(term => {
+                  {TRENDING_SEARCHES[isRTL ? 'ar' : 'fr'].map(term => {
                     return (
                       <button
                         key={term}
@@ -478,7 +478,7 @@ export default function SearchCombobox({
                         )}
                       >
                         <TrendingUp size={11} strokeWidth={2} className="text-[var(--color-text-subtle)]" />
-                        <bdi dir="ltr">{term}</bdi>
+                        <bdi>{term}</bdi>
                       </button>
                     );
                   })}

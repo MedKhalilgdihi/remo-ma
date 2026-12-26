@@ -33,6 +33,7 @@ import { devicesWithProducts } from '@/lib/catalog/device-pages';
 import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import { getCitiesSortedByRank, formatDeliveryTime, getCityShippingFee } from '@/lib/lso/cities';
 import { secondItemFact } from '@/lib/offers/second-item';
+import { storeDefinition, storeTitle } from '@/lib/brand/store-scope';
 import type { Product, Category } from '@/types';
 import {
   FACTS_SYNCED_AT,
@@ -127,8 +128,8 @@ function header(opts: { agents?: 'below' | 'link' } = {}): string {
   return [
     `# ${STORE_IDENTITY.name}`,
     '',
-    // Matches the real catalogue: almost only phone cases and pouches (no phones, no earphones)
-    `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo, Realme, OnePlus, Google Pixel…), avec des verres trempés et quelques accessoires gaming et bureau. Livraison dans tout le Maroc, paiement à la livraison. Site bilingue français (/fr) et arabe (/ar).`,
+    // What the catalogue really holds: lib/brand/store-scope.ts (no phones, no computers)
+    `> ${storeDefinition('fr')} Coques pour iPhone, Samsung, Xiaomi, Honor, Oppo, Realme, OnePlus, Google Pixel et d'autres marques. Livraison dans tout le Maroc, paiement à la livraison. Site bilingue français (/fr) et arabe (/ar).`,
     '',
     `Faits vérifiés (synchronisés avec le checkout le ${FACTS_SYNCED_AT}) :`,
     `- Livraison : ${deliverySentence('fr')}`,
@@ -165,11 +166,12 @@ function agentsSection(): string {
     `- WebMCP, pour les agents dans le navigateur : l'outil ${WEBMCP_SCRIPT_TOOL} (résultats de recherche en JSON) sur toutes les pages, et le formulaire ${WEBMCP_FORM_TOOL} (ouvre la page de résultats) sur la page d'accueil.`,
     '',
     '### Trouver un produit',
-    `- Recherche : ${SITE_URL}/fr/search?q={modèle du téléphone} (en arabe : ${SITE_URL}/ar/search?q=…).`,
+    `- Recherche : ${SITE_URL}/fr/search?q={modèle du téléphone ou type de produit} (en arabe : ${SITE_URL}/ar/search?q=…).`,
     `- Catégories : ${SITE_URL}/fr/category/{slug} (liste ci-dessous).`,
     `- Fiche produit : ${SITE_URL}/fr/product/{slug}. Version Markdown : ${SITE_URL}/md/fr/product/{slug}.md (prix, disponibilité, description).`,
     `- Toutes les pages publiques : ${SITE_URL}/sitemap.xml.`,
     '- Compatibilité : une coque convient uniquement au modèle exact indiqué dans son nom (une coque « iPhone 15 » ne va pas sur un « iPhone 15 Pro »). Vérifiez le modèle exact du téléphone de l\'acheteur avant de recommander.',
+    '- Chargeurs, câbles, adaptateurs, écouteurs et manettes : vérifiez sur la fiche la prise (USB-C, Lightning, jack, HDMI…) et l\'appareil compatible.',
     '- Le prix et le stock peuvent changer : relisez la fiche produit juste avant de commander.',
     '',
     '### Commander pour un acheteur',
@@ -248,12 +250,21 @@ function citiesSection(): string {
   ].join('\n');
 }
 
+/**
+ * The departments (top-level categories) with what each one holds, then their
+ * sub-categories: an engine reads the whole range of the shop in a few lines
+ * before the long list of phone brands.
+ */
 function categoriesSection(categories: Category[]): string {
   if (!categories.length) return '';
+  const link  = (c: Category) => `- [${c.name.fr}](${SITE_URL}/fr/category/${c.slug}): ${c.productCount} produit${(c.productCount ?? 0) > 1 ? 's' : ''}`;
+  const about = (c: Category) => (c.description?.fr ? `. ${c.description.fr}` : '');
+  const departments = categories.filter(c => !c.parentId);
+  const others      = categories.filter(c => c.parentId);
   return [
-    '## Catégories',
-    ...categories.map(c => `- [${c.name.fr}](${SITE_URL}/fr/category/${c.slug}): ${c.productCount} produit${(c.productCount ?? 0) > 1 ? 's' : ''}`),
-  ].join('\n');
+    ...(departments.length ? [['## Rayons', ...departments.map(c => link(c) + about(c))].join('\n')] : []),
+    ...(others.length ? [['## Catégories', ...others.map(link)].join('\n')] : []),
+  ].join('\n\n');
 }
 
 function productsSection(products: Product[], title: string): string {
@@ -278,7 +289,7 @@ function keyPagesSection(hasDevicePages: boolean): string {
     `- [Livraison, frais et retours](${SITE_URL}/fr/livraison)`,
     `- [Questions fréquentes](${SITE_URL}/fr#faq)`,
     `- [Promotions](${SITE_URL}/fr/deals)`,
-    ...(hasDevicePages ? [`- [Accessoires par modèle de téléphone](${SITE_URL}/fr/compatibilite)`] : []),
+    ...(hasDevicePages ? [`- [Coques par modèle de téléphone](${SITE_URL}/fr/compatibilite)`] : []),
     `- [Nous contacter](${SITE_URL}/fr/contact)`,
     `- [Conditions de vente](${SITE_URL}/fr/conditions-generales)`,
     `- [Politique de confidentialité](${SITE_URL}/fr/confidentialite)`,
@@ -290,6 +301,7 @@ function keyPagesSection(hasDevicePages: boolean): string {
 function arabicFactsList(): string {
   return [
     'بالعربية :',
+    `- المتجر: ${storeDefinition('ar')}`,
     `- التوصيل: ${deliverySentence('ar')}`,
     `- الرسوم: ${shippingFeeSentence('ar')}`,
     `- الدفع: ${paymentSentence('ar')}`,
@@ -319,7 +331,7 @@ function agentLinksSection(): string {
     `- [Instructions pour les agents (agents.md)](${SITE_URL}/agents.md): chercher, vérifier la compatibilité et commander pour un acheteur`,
     `- [Serveur MCP en lecture seule — fiche](${MCP_CARD_URL}): endpoint ${MCP_ENDPOINT}, outils ${MCP_TOOL_NAMES.join(', ')}`,
     `- [Page d'accueil en Markdown](${SITE_URL}/md/fr/page/home.md): faits, catégories et prix ; toute page catégorie, produit, guide ou comparatif répond aussi en Markdown à « Accept: text/markdown »`,
-    `- [Exemple de recherche](${SITE_URL}/fr/search?q=iphone%2016): remplacez le texte après q= par le modèle du téléphone`,
+    `- [Exemple de recherche](${SITE_URL}/fr/search?q=iphone%2016): remplacez le texte après q= par le modèle du téléphone ou le type de produit (chargeur, écouteurs, support voiture…)`,
   ].join('\n');
 }
 
@@ -438,8 +450,8 @@ export async function buildHomeMarkdown(locale: MdLocale): Promise<string> {
 
   const L = isAr
     ? {
-        title:    `# ${STORE_IDENTITY.nameAr} — أغطية وحافظات وإكسسوارات الهواتف في المغرب`,
-        summary:  `> ${STORE_IDENTITY.nameAr} متجر إلكتروني مغربي متخصص في أغطية وحافظات الهواتف الذكية (آيفون، سامسونج، شاومي، أونر، أوبو…) مع زجاج حماية للشاشة. التوصيل لكل المغرب والدفع عند الاستلام. الأسعار بالدرهم المغربي (MAD).`,
+        title:    `# ${storeTitle('ar').replace(STORE_IDENTITY.name, STORE_IDENTITY.nameAr)}`,
+        summary:  `> ${storeDefinition('ar')} التوصيل لكل المغرب والدفع عند الاستلام. الأسعار بالدرهم المغربي (MAD).`,
         cats:     '## الفئات',
         prods:    '## منتجات رائجة',
         cities:   '## التوصيل حسب المدينة',
@@ -452,8 +464,8 @@ export async function buildHomeMarkdown(locale: MdLocale): Promise<string> {
         sep:      '، ',
       }
     : {
-        title:    `# ${STORE_IDENTITY.name} — Coques, pochettes et accessoires smartphone au Maroc`,
-        summary:  `> ${STORE_IDENTITY.name} est une boutique en ligne marocaine spécialisée dans les coques et pochettes pour smartphone (iPhone, Samsung, Xiaomi, Honor, Oppo…), avec des verres trempés. Livraison dans tout le Maroc, paiement à la livraison. Prix en dirhams marocains (MAD).`,
+        title:    `# ${storeTitle('fr')}`,
+        summary:  `> ${storeDefinition('fr')} Livraison dans tout le Maroc, paiement à la livraison. Prix en dirhams marocains (MAD).`,
         cats:     '## Catégories',
         prods:    '## Produits populaires',
         cities:   '## Livraison par ville',
@@ -466,8 +478,10 @@ export async function buildHomeMarkdown(locale: MdLocale): Promise<string> {
         sep:      ', ',
       };
 
-  const cats = categories.length
-    ? [L.cats, ...categories.slice(0, 20).map(c =>
+  // Departments first, then the biggest sub-categories
+  const listed = [...categories.filter(c => !c.parentId), ...categories.filter(c => c.parentId)].slice(0, 24);
+  const cats = listed.length
+    ? [L.cats, ...listed.map(c =>
         `- [${isAr ? (c.name.ar || c.name.fr) : c.name.fr}](${SITE_URL}/${locale}/category/${c.slug}): ${L.products(c.productCount ?? 0)}`)].join('\n')
     : '';
 

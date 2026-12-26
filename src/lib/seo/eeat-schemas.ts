@@ -8,6 +8,7 @@
  */
 
 import { SITE_URL, SITE_NAME_FR, SITE_LOGO, buildOrganizationSchema } from './schemas';
+import { storeDefinition } from '@/lib/brand/store-scope';
 import type { BuyingGuide, ProductComparison, Expert } from '@/lib/eeat/types';
 
 // ── Author / Person Schema ────────────────────────────────────────────────────
@@ -241,8 +242,8 @@ export function buildAboutPageSchema(locale: string) {
     '@id':        `${url}#webpage`,
     name:         isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma',
     description:  isAr
-      ? 'ريمو.ما متجر مغربي على الإنترنت لأغطية وإكسسوارات الهواتف والأجهزة اللوحية، مع التوصيل إلى جميع أنحاء المغرب والدفع عند الاستلام.'
-      : 'Remo.ma, boutique en ligne marocaine de coques et accessoires pour téléphones et tablettes, livrés partout au Maroc avec paiement à la livraison.',
+      ? `${storeDefinition('ar')} توصيل إلى جميع أنحاء المغرب والدفع عند الاستلام.`
+      : `${storeDefinition('fr')} Livraison partout au Maroc, paiement à la livraison.`,
     url,
     inLanguage:   isAr ? 'ar-MA' : 'fr-MA',
     isPartOf: {
