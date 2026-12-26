@@ -6,7 +6,7 @@
  * e.g. 'under:50'): the banner promise is exactly the query.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { ArrowRight, BadgePercent } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';

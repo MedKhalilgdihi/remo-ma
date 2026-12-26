@@ -9,7 +9,7 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { getCitiesSortedByRank, formatDeliveryTime, formatDeliveryFee } from '@/lib/lso/cities';
 import JsonLd from '@/components/seo/JsonLd';
 import { buildMoroccoCoverageSchema } from '@/lib/lso/schemas';
@@ -26,6 +26,7 @@ import {
   returnPolicySentence,
 } from '@/lib/geo/facts';
 import { Banknote, Clock, MapPin, Truck, RotateCcw, Wallet } from 'lucide-react';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 export const revalidate = 86400; // 24h
 
@@ -59,14 +60,14 @@ export async function generateMetadata({
         ar: `https://remo.ma/ar/livraison`,
       },
     },
-    openGraph: {
+    ...shareMetadata({
+      locale,
+      path: '/livraison',
       title: isAr ? 'التوصيل في المغرب — ريمو.ما' : 'Livraison au Maroc — Remo.ma',
       description: isAr
         ? `توصيل إلى جميع أنحاء المغرب خلال ${min} إلى ${max} أيام في المتوسط، مع الدفع عند الاستلام`
         : `Livraison partout au Maroc en ${min} à ${max} jours en moyenne, avec paiement à la livraison`,
-      url: base,
-      siteName: 'Remo.ma',
-    },
+    }),
   };
 }
 

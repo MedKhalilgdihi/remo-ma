@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Cart, CartItem, Product } from '@/types';
 import { DEFAULT_SHIPPING_FEE, qualifiesForFreeShipping } from '@/lib/geo/facts';
+import { cartSecondItemOffer } from '@/lib/offers/second-item';
 import { trackAddToCart, trackRemoveFromCart } from '@/lib/analytics';
 
 interface CartState extends Cart {
@@ -15,15 +16,19 @@ interface CartState extends Cart {
  * Totals derived from the items. The exact delivery fee depends on the city,
  * which is only known at checkout (orderShippingFee in lib/geo/facts.ts):
  * here shippingCost is 0 once free delivery is reached, the default fee
- * otherwise. No coupon: the site has no promo codes (removed 2026-12-13,
- * the old client-only "REMO10" was never checked by WooCommerce).
+ * otherwise. Free delivery looks at the subtotal before the discount.
+ * discount is the "2nd item" offer, which /api/orders applies too. No coupon:
+ * the site has no promo codes (removed 2026-12-13, the old client-only
+ * "REMO10" was never checked by WooCommerce).
  */
 function computeTotals(items: CartItem[]): Omit<Cart, 'items' | 'couponCode'> {
   const subtotal = items.reduce((sum, item) => sum + item.totalPrice, 0);
   const shippingCost = items.length === 0 || qualifiesForFreeShipping(subtotal) ? 0 : DEFAULT_SHIPPING_FEE;
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  return { subtotal, shippingCost, discount: 0, total: subtotal + shippingCost, itemCount };
+  const { discount } = cartSecondItemOffer(items);
+
+  return { subtotal, shippingCost, discount, total: subtotal - discount + shippingCost, itemCount };
 }
 
 const initialCart: Cart = {

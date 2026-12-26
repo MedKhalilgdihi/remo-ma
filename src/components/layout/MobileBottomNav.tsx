@@ -11,7 +11,7 @@
  * Active tab: top-edge pip indicator.
  * iOS safe area aware.
  */
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { usePathname } from 'next/navigation';
 import { Home, Grid2x2, ShoppingBag, PackageSearch } from 'lucide-react';
 import { useLocale } from 'next-intl';

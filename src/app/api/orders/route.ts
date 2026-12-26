@@ -16,6 +16,8 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { orderShippingFee } from '@/lib/geo/facts';
 import { regionForCity } from '@/lib/geo/checkout-cities';
+import { SECOND_ITEM_OFFER, secondItemFeeName, secondItemOffer } from '@/lib/offers/second-item';
+import { getOfferPrices } from '@/lib/woocommerce.server';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -81,6 +83,27 @@ function getAuthHeader(): string {
   return `Basic ${Buffer.from(`${CK}:${CS}`).toString('base64')}`;
 }
 
+/**
+ * "2nd item" offer as a negative fee, computed from the live WooCommerce prices
+ * (never from the amounts the browser sends). It is part of the create request:
+ * WooCommerce sends the e-mails while it creates the order. A failed price
+ * lookup fails the order, like a failed creation: charging the full price after
+ * showing a discount would be worse than asking the customer to try again.
+ */
+async function offerFeeLines(items: CheckoutCartItem[]) {
+  const units = items.reduce((sum, i) => sum + i.quantity, 0);
+  if (SECOND_ITEM_OFFER.percent <= 0 || units < 2) return [];
+
+  const prices = await getOfferPrices([...new Set(items.map(i => parseInt(i.productId, 10)))]);
+  const { discount } = secondItemOffer(items.map(i => {
+    const product = prices.get(parseInt(i.productId, 10));
+    return { unitPrice: product?.price ?? 0, quantity: i.quantity, eligible: !!product?.eligible };
+  }));
+  return discount > 0
+    ? [{ name: secondItemFeeName(), total: (-discount).toFixed(2), tax_status: 'none' }]
+    : [];
+}
+
 async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; number: string; total: string }> {
   const { formData, items } = payload;
 
@@ -122,22 +145,24 @@ async function createWCOrder(payload: CheckoutPayload): Promise<{ id: number; nu
     phone:      formData.phone,
   };
 
-  const billingAddress = {
-    ...shippingAddress,
-    email: formData.email ?? '',
-  };
+  // An empty e-mail makes WooCommerce refuse the whole order: left out instead
+  const email = formData.email?.trim();
+  const billingAddress = { ...shippingAddress, ...(email ? { email } : {}) };
 
   const orderBody: Record<string, unknown> = {
     payment_method:       paymentId,
     payment_method_title: paymentTitle,
     set_paid:             false,
-    status:               'pending',
+    // Cash on delivery: « En cours », as WooCommerce's own checkout does. With
+    // 'pending' the shop gets no new-order e-mail and the stock never goes down.
+    status:               'processing',
     billing:              billingAddress,
     shipping:             shippingAddress,
     line_items:           lineItems,
     shipping_lines: shippingCost > 0
       ? [{ method_id: 'flat_rate', method_title: 'Livraison standard', total: String(shippingCost) }]
       : [{ method_id: 'free_shipping', method_title: 'Livraison gratuite', total: '0' }],
+    fee_lines:            await offerFeeLines(items),
     customer_note:        formData.notes ?? '',
   };
 

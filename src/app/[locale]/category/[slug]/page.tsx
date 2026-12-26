@@ -1,7 +1,7 @@
 import { notFound }   from 'next/navigation';
 import type { Metadata } from 'next';
 import Image           from 'next/image';
-import Link            from 'next/link';
+import Link            from '@/components/ui/ShopLink';
 import { cn }          from '@/lib/utils';
 import {
   getCategories,
@@ -44,10 +44,10 @@ import {
   daysFr,
   withinDaysAr,
 } from '@/lib/geo/facts';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
-// Rendered on each request — see product/[slug]/page.tsx: the locale comes
-// from request headers (next-intl), so on-demand static generation fails.
-// WooCommerce responses stay cached by wcFetch (next.revalidate).
+// Rendered on each request: the filters, the sort and the page number are in
+// the query string. WooCommerce responses stay cached by wcFetch.
 export const revalidate = 0;
 
 /**
@@ -158,10 +158,13 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const pageFr  = page > 1 ? ` – Page ${page}` : '';
   const pageAr  = page > 1 ? ` – صفحة ${page}` : '';
 
+  const title       = isAr ? `${name} في المغرب${pageAr}` : `${name} au Maroc${pageFr}`;
+  const description = categorySummary(name, category.productCount, range, isAr);
+
   return {
     // The root layout template appends " | Remo.ma"
-    title: isAr ? `${name} في المغرب${pageAr}` : `${name} au Maroc${pageFr}`,
-    description: categorySummary(name, category.productCount, range, isAr),
+    title,
+    description,
     // An empty category ("Aucun produit") is a thin page, and one with a
     // single product repeats the product page (the same mouse fills Gaming,
     // Souris Gamer, Souris and PC & Bureau): keep both out of Google until
@@ -178,6 +181,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
         'x-default': `/fr/category/${slug}${suffix}`,
       },
     },
+    ...shareMetadata({ locale, path: `/category/${slug}${suffix}`, title, description, image: 'own' }),
   };
 }
 

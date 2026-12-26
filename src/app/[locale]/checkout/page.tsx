@@ -12,7 +12,7 @@
  */
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import {
@@ -29,6 +29,7 @@ import {
   orderShippingFee, qualifiesForFreeShipping, amountToFreeShipping,
 } from '@/lib/geo/facts';
 import { CHECKOUT_REGIONS, regionForCity } from '@/lib/geo/checkout-cities';
+import { cartSecondItemOffer, secondItemLabel } from '@/lib/offers/second-item';
 import {
   trackBeginCheckout, trackShippingInfo, trackPaymentInfo, trackPurchase, trackCheckoutError,
 } from '@/lib/analytics';
@@ -222,9 +223,9 @@ function Section({ number, title, icon: Icon, children }: {
 // ─── Order Summary ────────────────────────────────────────────────────────────
 
 function OrderSummary({
-  items, subtotal, shippingCost, total, city, isRTL, onRemoveItem,
+  items, subtotal, discount, shippingCost, total, city, isRTL, onRemoveItem,
 }: {
-  items: CartItem[]; subtotal: number; shippingCost: number;
+  items: CartItem[]; subtotal: number; discount: number; shippingCost: number;
   total: number; city: string; isRTL: boolean;
   onRemoveItem?: (itemId: string) => void;
 }) {
@@ -280,6 +281,13 @@ function OrderSummary({
           <span>{isRTL ? 'المجموع الفرعي' : 'Sous-total'}</span>
           <span>{formatPrice(subtotal)}</span>
         </div>
+
+        {discount > 0 && (
+          <div className="flex justify-between text-[12.5px] font-semibold text-[var(--color-success)]">
+            <span>{secondItemLabel(isRTL)}</span>
+            <span dir="ltr">−{formatPrice(discount)}</span>
+          </div>
+        )}
 
         <div className="flex justify-between text-[12.5px] text-[var(--color-text-muted)]">
           <span className="flex items-center gap-1.5">
@@ -381,7 +389,8 @@ export default function CheckoutPage() {
   const city         = cityOf(form);
   const realSubtotal = mounted ? computedSubtotal : 0;
   const shippingCost = (mounted && city) ? orderShippingFee(city, realSubtotal) : 0;
-  const total        = realSubtotal + shippingCost;
+  const { discount } = cartSecondItemOffer(mounted ? items : []);
+  const total        = realSubtotal - discount + shippingCost;
 
   // Redirect to cart if empty — but NOT after a successful order (orderPlaced flag)
   useEffect(() => {
@@ -440,7 +449,7 @@ export default function CheckoutPage() {
           paymentMethod: form.paymentMethod, notes: form.notes.trim() || undefined,
         },
         items: items.map((i) => ({ productId: i.productId, sku: i.product.sku, productName: i.product.name.fr, quantity: i.quantity, unitPrice: i.unitPrice })),
-        subtotal: realSubtotal, shippingCost, discount: 0, total,
+        subtotal: realSubtotal, shippingCost, discount, total,
       };
       const res  = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await res.json();
@@ -456,7 +465,7 @@ export default function CheckoutPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [form, msgLocale, city, isRTL, items, realSubtotal, shippingCost, total, clearCart, router, locale, setOrderPlaced]);
+  }, [form, msgLocale, city, isRTL, items, realSubtotal, discount, shippingCost, total, clearCart, router, locale, setOrderPlaced]);
 
   if (items.length === 0) return null;
 
@@ -593,7 +602,7 @@ export default function CheckoutPage() {
               {/* ── Mobile summary ── */}
               <Section icon={Package} title={isRTL ? 'ملخص الطلب' : 'Récapitulatif'}>
                 <div className="lg:hidden">
-                  <OrderSummary items={items} subtotal={realSubtotal} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
+                  <OrderSummary items={items} subtotal={realSubtotal} discount={discount} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
                 </div>
                 <div className="hidden lg:block text-[12.5px] text-[var(--color-text-muted)]">
                   {isRTL ? 'يظهر في العمود الجانبي' : 'Visible dans le panneau de droite'}
@@ -645,7 +654,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
               <div className="p-5">
-                <OrderSummary items={items} subtotal={realSubtotal} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
+                <OrderSummary items={items} subtotal={realSubtotal} discount={discount} shippingCost={shippingCost} total={total} city={city} isRTL={isRTL} onRemoveItem={removeItem} />
               </div>
             </div>
           </aside>

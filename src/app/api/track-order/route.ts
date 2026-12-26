@@ -105,6 +105,10 @@ export async function GET(req: NextRequest) {
       date_created:   order.date_created,
       total:          order.total,
       shipping_total: order.shipping_total,
+      // Offers are negative fees on the order (api/orders)
+      discounts:      (order.fee_lines ?? [])
+        .map((fee: { total: string }) => parseFloat(fee.total) || 0)
+        .filter((amount: number) => amount < 0),
       line_items:     (order.line_items ?? []).map((item: Record<string, unknown>) => ({
         id:       item.id,
         name:     item.name,

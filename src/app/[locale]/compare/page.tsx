@@ -7,7 +7,7 @@
  */
 
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { X, GitCompareArrows, ArrowRight, Star, ShoppingBag } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { cn, formatPrice } from '@/lib/utils';

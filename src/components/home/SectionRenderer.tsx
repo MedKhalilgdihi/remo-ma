@@ -139,7 +139,7 @@ export default function SectionRenderer({
     );
   }
 
-  if (section.type === 'trust-bar')    return <TrustPillars />;
+  if (section.type === 'trust-bar')    return <TrustPillars locale={locale} />;
   if (section.type === 'social-proof') return (
     <ViewportReveal placeholderHeight="520px" rootMargin="400px">
       <SocialProofSection />

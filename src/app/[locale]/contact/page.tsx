@@ -11,11 +11,12 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import JsonLd from '@/components/seo/JsonLd';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import ContactChannels from '@/components/trust/ContactChannels';
 import { SITE_URL, buildBreadcrumbSchema } from '@/lib/seo/schemas';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 export const revalidate = 86400;
 
@@ -43,11 +44,7 @@ export async function generateMetadata({
       canonical: `${SITE_URL}/${lang}/contact`,
       languages: { fr: '/fr/contact', ar: '/ar/contact' },
     },
-    openGraph: {
-      title: TITLE[lang],
-      url:   `${SITE_URL}/${lang}/contact`,
-      type:  'website',
-    },
+    ...shareMetadata({ locale, path: '/contact', title: TITLE[lang], description: DESCRIPTION[lang] }),
   };
 }
 

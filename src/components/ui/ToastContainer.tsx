@@ -9,7 +9,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { X, ShoppingBag, Heart, Check, AlertCircle, Info } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { cn } from '@/lib/utils';

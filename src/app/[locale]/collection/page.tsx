@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Sparkles } from 'lucide-react';
 import { getAllCampaigns } from '@/lib/smo/campaigns';
 import { SITE_URL } from '@/lib/seo/schemas';

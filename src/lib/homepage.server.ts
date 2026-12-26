@@ -150,7 +150,24 @@ const TOP_DEVICES = 12;
 
 // ── Main fetch function ───────────────────────────────────────────────────────
 
-export async function fetchHomepageData(
+/** Last answer of WooCommerce that had products, since the server started. */
+let lastGoodData: HomepageData | null = null;
+
+/**
+ * WooCommerce unreachable: the products of the last good answer rather than an
+ * empty homepage. wcFetch then has the page stored 30 seconds only
+ * (lib/performance/store-briefly.ts), so new prices follow soon after.
+ */
+export async function fetchHomepageData(sections: HomepageSection[]): Promise<HomepageData> {
+  const data = await fetchFromWooCommerce(sections);
+  if (Object.values(data.productsMap).some(list => list.length > 0)) {
+    lastGoodData = data;
+    return data;
+  }
+  return lastGoodData ?? data;
+}
+
+async function fetchFromWooCommerce(
   sections: HomepageSection[],
 ): Promise<HomepageData> {
   const sourceMap = collectSources(sections);

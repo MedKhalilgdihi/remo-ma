@@ -7,7 +7,7 @@
  */
 
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { X, GitCompareArrows } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';

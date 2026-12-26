@@ -10,7 +10,7 @@
  */
 
 import { useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Truck, Banknote, MapPin, RefreshCw } from 'lucide-react';
 import { getCity, formatDeliveryTime, formatDeliveryFee } from '@/lib/lso/cities';
 import { cn } from '@/lib/utils';

@@ -7,7 +7,7 @@
  */
 
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';
 

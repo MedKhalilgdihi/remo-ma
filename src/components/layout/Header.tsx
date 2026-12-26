@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Search, ShoppingBag, Menu, X, ArrowRight, PackageSearch } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import dynamic from 'next/dynamic';
@@ -24,6 +24,7 @@ const SearchCombobox = dynamic(
 );
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher';
 import ThemeToggle from '@/components/layout/ThemeToggle';
+import RemoLogo from '@/components/ui/RemoLogo';
 import type { Category } from '@/types';
 import type { QuickCategory } from '@/lib/search/config';
 import { OPEN_MENU_EVENT } from '@/components/layout/menu-events';
@@ -44,11 +45,9 @@ function Logo({ locale }: { locale: string }) {
     <Link
       href={`/${locale}`}
       className="flex-shrink-0 flex items-center select-none"
-      aria-label="Remo.ma — Accueil"
+      aria-label={locale === 'ar' ? 'ريمو.ما، الصفحة الرئيسية' : 'Remo.ma — Accueil'}
     >
-      <span className="text-[20px] sm:text-[22px] font-black tracking-[-0.04em] leading-none text-[var(--color-text-primary)]">
-        remo<span className="text-[var(--color-accent)]">.ma</span>
-      </span>
+      <RemoLogo locale={locale} />
     </Link>
   );
 }

@@ -7,6 +7,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { ShareLogo } from '@/lib/brand/share-card';
 import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getComparison } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
@@ -57,7 +58,7 @@ export default async function Image({ params }: Props) {
           display:    'flex',
           width:      '1200px',
           height:     '630px',
-          background: '#0F172A',
+          background: '#022C22',
           fontFamily: 'system-ui, -apple-system, sans-serif',
           direction:  isAr ? 'rtl' : 'ltr',
           overflow:   'hidden',
@@ -77,7 +78,7 @@ export default async function Image({ params }: Props) {
             transform:      'translateX(-50%)',
             width:          '2px',
             height:         '100%',
-            background:     'linear-gradient(to bottom, transparent, #334155, transparent)',
+            background:     'linear-gradient(to bottom, transparent, #0F6B50, transparent)',
             display:        'flex',
           }}
         />
@@ -91,15 +92,15 @@ export default async function Image({ params }: Props) {
             transform:      'translate(-50%, -50%)',
             width:          '64px',
             height:         '64px',
-            background:     '#1E293B',
-            border:         `3px solid #334155`,
+            background:     '#064E3B',
+            border:         `3px solid #0F6B50`,
             borderRadius:   '50%',
             display:        'flex',
             alignItems:     'center',
             justifyContent: 'center',
             fontSize:       '22px',
             fontWeight:     '900',
-            color:          '#94A3B8',
+            color:          '#B9D3C8',
             zIndex:         10,
           }}
         >
@@ -235,8 +236,8 @@ export default async function Image({ params }: Props) {
             alignItems:     'center',
             justifyContent: 'space-between',
             padding:        '18px 48px',
-            background:     'rgba(15,23,42,0.9)',
-            borderTop:      '1px solid #1E293B',
+            background:     'rgba(2,44,34,0.9)',
+            borderTop:      '1px solid #064E3B',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -254,7 +255,7 @@ export default async function Image({ params }: Props) {
             >
               {isAr ? 'مقارنة الخبراء' : 'Comparatif Expert'}
             </div>
-            <span style={{ fontSize: '14px', color: '#64748B', display: 'flex' }}>
+            <span style={{ fontSize: '14px', color: '#9DBFB2', display: 'flex' }}>
               {isAr ? `بقلم ${authorName}` : `Par ${authorName}`}
             </span>
           </div>
@@ -266,20 +267,10 @@ export default async function Image({ params }: Props) {
               gap:           '10px',
             }}
           >
-            <span style={{ fontSize: '13px', color: '#475569', display: 'flex' }}>
-              🇲🇦 {isAr ? 'السوق المغربي' : 'Marché marocain'}
+            <span style={{ fontSize: '13px', color: '#9DBFB2', display: 'flex' }}>
+              {isAr ? 'السوق المغربي' : 'Marché marocain'}
             </span>
-            <div
-              style={{
-                fontSize:      '26px',
-                fontWeight:    '900',
-                color:         PRIMARY,
-                letterSpacing: '-0.02em',
-                display:       'flex',
-              }}
-            >
-              Remo.ma
-            </div>
+            <ShareLogo height={44} onDark />
           </div>
         </div>
 
@@ -293,13 +284,13 @@ export default async function Image({ params }: Props) {
             display:  'flex',
             alignItems:'center',
             gap:      '8px',
-            background:'#1E293B',
-            border:   '1px solid #334155',
+            background:'#064E3B',
+            border:   '1px solid #0F6B50',
             borderRadius:'50px',
             padding:  '6px 20px',
           }}
         >
-          <span style={{ fontSize: '13px', color: '#94A3B8', display: 'flex', fontWeight: '600' }}>
+          <span style={{ fontSize: '13px', color: '#B9D3C8', display: 'flex', fontWeight: '600' }}>
             {isAr ? 'مقارنة المنتجات' : 'Comparatif complet'}
           </span>
         </div>

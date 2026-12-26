@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { Clock, Calendar, ChevronRight, Star } from 'lucide-react';
 import { getGuide, getAllGuides, getRelatedGuides } from '@/lib/eeat/guides';
@@ -15,9 +15,9 @@ import {
 import { SITE_URL } from '@/lib/seo/schemas';
 import GuideKeyFacts from '@/components/retrieval/GuideKeyFacts';
 
-// Rendered per request (like product pages): with no published entry,
-// generateStaticParams is empty and an on-demand static render of the
-// 404 failed on next-intl's request headers (HTTP 500 instead of 404).
+// Rendered per request: with no published entry,
+// generateStaticParams is empty and every address answers 404, which is not
+// worth storing one by one.
 export const revalidate = 0;
 
 // ── Static params ────────────────────────────────────────────────────────────

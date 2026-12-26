@@ -3,7 +3,7 @@
  * Used on guide index page, homepage rail, and product pages (related guides).
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { Clock, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';

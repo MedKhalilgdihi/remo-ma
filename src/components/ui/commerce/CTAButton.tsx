@@ -15,7 +15,7 @@
  * Can render as <button> or <a> (via href) or polymorphic via 'as'.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { DS, type CTAVariant } from '@/lib/ds';

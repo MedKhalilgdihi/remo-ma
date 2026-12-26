@@ -13,7 +13,7 @@
  */
 
 import { useState, useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Truck, ChevronDown } from 'lucide-react';
 import { getCity, getCitiesSortedByRank, formatDeliveryTime } from '@/lib/lso/cities';
 import { cn } from '@/lib/utils';

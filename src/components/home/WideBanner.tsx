@@ -11,7 +11,7 @@
  * RSC, no claims beyond what the store actually offers.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { ArrowRight, PackageSearch, Search, ShieldCheck, Truck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';

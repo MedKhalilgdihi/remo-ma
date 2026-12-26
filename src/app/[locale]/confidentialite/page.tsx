@@ -8,8 +8,9 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { STORE_IDENTITY } from '@/lib/geo/facts';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 const UPDATED_FR = '22 décembre 2026';
 const UPDATED_AR = '22 دجنبر 2026';
@@ -21,15 +22,19 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isAr = locale === 'ar';
+  const title = isAr ? 'سياسة الخصوصية' : 'Politique de confidentialité';
+  const description = isAr
+    ? 'كيف يجمع ريمو.ما بياناتك الشخصية ويستعملها ويحميها، وملفات تعريف الارتباط، وحقوقك.'
+    : 'Comment Remo.ma collecte, utilise et protège vos données personnelles, les cookies, et vos droits.';
+
   return {
-    title: isAr ? 'سياسة الخصوصية' : 'Politique de confidentialité',
-    description: isAr
-      ? 'كيف يجمع ريمو.ما بياناتك الشخصية ويستعملها ويحميها، وملفات تعريف الارتباط، وحقوقك.'
-      : 'Comment Remo.ma collecte, utilise et protège vos données personnelles, les cookies, et vos droits.',
+    title,
+    description,
     alternates: {
       canonical: `https://remo.ma/${locale}/confidentialite`,
       languages: { fr: '/fr/confidentialite', ar: '/ar/confidentialite' },
     },
+    ...shareMetadata({ locale, path: '/confidentialite', title, description }),
   };
 }
 

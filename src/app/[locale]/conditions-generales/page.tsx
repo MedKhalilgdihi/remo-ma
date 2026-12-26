@@ -9,7 +9,7 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import {
   STORE_IDENTITY,
   deliverySentence,
@@ -19,6 +19,8 @@ import {
   paymentSentence,
   returnPolicySentence,
 } from '@/lib/geo/facts';
+import { secondItemTerms } from '@/lib/offers/second-item';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 const UPDATED_FR = '13 décembre 2026';
 const UPDATED_AR = '13 دجنبر 2026';
@@ -30,15 +32,19 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const isAr = locale === 'ar';
+  const title = isAr ? 'شروط البيع العامة' : 'Conditions générales de vente';
+  const description = isAr
+    ? 'شروط البيع في ريمو.ما: الطلب، الأسعار، التوصيل ورسومه، الدفع عند الاستلام، الإرجاع والاسترداد.'
+    : 'Conditions de vente de Remo.ma : commande, prix, livraison et frais, paiement à la livraison, retours et remboursement.';
+
   return {
-    title: isAr ? 'شروط البيع العامة' : 'Conditions générales de vente',
-    description: isAr
-      ? 'شروط البيع في ريمو.ما: الطلب، الأسعار، التوصيل ورسومه، الدفع عند الاستلام، الإرجاع والاسترداد.'
-      : 'Conditions de vente de Remo.ma : commande, prix, livraison et frais, paiement à la livraison, retours et remboursement.',
+    title,
+    description,
     alternates: {
       canonical: `https://remo.ma/${locale}/conditions-generales`,
       languages: { fr: '/fr/conditions-generales', ar: '/ar/conditions-generales' },
     },
+    ...shareMetadata({ locale, path: '/conditions-generales', title, description }),
   };
 }
 
@@ -63,6 +69,7 @@ function sectionsFr(email: string): TermsSection[] {
         'Chaque produit est présenté sur sa fiche avec ses photos, sa description et les modèles de téléphone compatibles.',
         'Les prix sont indiqués en dirhams marocains (MAD). Le prix appliqué est celui affiché au moment de la commande.',
         'Les frais de livraison s’ajoutent au prix des produits, sauf quand la livraison est gratuite (section 4). Leur montant est affiché avant la validation de la commande.',
+        ...[secondItemTerms('fr')].filter((line) => line !== null),
       ],
     },
     {
@@ -132,6 +139,7 @@ function sectionsAr(email: string): TermsSection[] {
         'كل منتج معروض في صفحته مع صوره ووصفه وموديلات الهواتف المتوافقة معه.',
         'الأسعار معروضة بالدرهم المغربي. السعر المعتمد هو السعر المعروض لحظة الطلب.',
         'تُضاف رسوم التوصيل إلى ثمن المنتجات، إلا عندما يكون التوصيل مجانياً (الفقرة 4)، ويظهر مبلغها قبل تأكيد الطلب.',
+        ...[secondItemTerms('ar')].filter((line) => line !== null),
       ],
     },
     {

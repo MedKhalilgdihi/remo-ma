@@ -5,7 +5,7 @@
  * Minimal, warm-grey, no visual weight — the product is what matters.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { cn } from '@/lib/utils';
 
 export interface BreadcrumbItem {

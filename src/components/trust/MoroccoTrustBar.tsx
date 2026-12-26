@@ -2,7 +2,6 @@
  * MoroccoTrustBar — horizontal scrolling marquee of Morocco-specific trust signals.
  * RSC — no 'use client'. CSS-only marquee animation. Zero JS on client.
  */
-import { getLocale } from 'next-intl/server';
 import { cn } from '@/lib/utils';
 import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 
@@ -20,11 +19,11 @@ const SIGNALS: TrustSignal[] = [
 ];
 
 interface MoroccoTrustBarProps {
+  locale: string;
   className?: string;
 }
 
-export default async function MoroccoTrustBar({ className }: MoroccoTrustBarProps) {
-  const locale = await getLocale();
+export default function MoroccoTrustBar({ locale, className }: MoroccoTrustBarProps) {
   const isRTL  = locale === 'ar';
   const doubled = [...SIGNALS, ...SIGNALS];
 

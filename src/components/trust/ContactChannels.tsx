@@ -2,14 +2,14 @@
  * ContactChannels — Server Component
  *
  * The ways to reach Remo.ma, from lib/geo/facts.ts only: e-mail, WhatsApp
- * when NEXT_PUBLIC_WHATSAPP_NUMBER holds a real number, and the city named by
+ * (the shop's number), and the city named by
  * the owner ("basée à Rabat"). No phone, street address or opening hours are
  * shown because the owner has not published any.
  *
  * Used by /[locale]/contact and the contact section of /[locale]/a-propos.
  */
 
-import { STORE_IDENTITY, getPublicWhatsAppNumber } from '@/lib/geo/facts';
+import { STORE_IDENTITY, formatWhatsAppNumber, getPublicWhatsAppNumber } from '@/lib/geo/facts';
 
 interface Channel {
   icon:    string;
@@ -29,7 +29,7 @@ export function getContactChannels(): Channel[] {
           icon:     '💬',
           titleFr:  'WhatsApp',
           titleAr:  'واتساب',
-          value:    `+${whatsapp}`,
+          value:    formatWhatsAppNumber(whatsapp),
           href:     `https://wa.me/${whatsapp}`,
           external: true,
         }]

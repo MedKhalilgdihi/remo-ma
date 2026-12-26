@@ -9,16 +9,21 @@ import type { Metadata } from 'next';
 import { BadgeCheck } from 'lucide-react';
 import ReviewForm from '@/components/reviews/ReviewForm';
 import Breadcrumb from '@/components/ui/Breadcrumb';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const isAr = locale === 'ar';
+  const title = isAr ? 'أعط رأيك في طلبك' : 'Donner mon avis';
+  const description = isAr
+    ? 'قيّم المنتجات التي توصلت بها من ريمو.ما، مع صور إن أردت.'
+    : 'Notez les produits reçus de Remo.ma, avec des photos si vous le souhaitez.';
+
   return {
-    title:       isAr ? 'أعط رأيك في طلبك' : 'Donner mon avis',
-    description: isAr
-      ? 'قيّم المنتجات التي توصلت بها من ريمو.ما، مع صور إن أردت.'
-      : 'Notez les produits reçus de Remo.ma, avec des photos si vous le souhaitez.',
+    title,
+    description,
     robots: { index: false, follow: true },
+    ...shareMetadata({ locale, title, description }),
   };
 }
 

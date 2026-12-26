@@ -51,12 +51,11 @@ import {
 import { RelatedLinksBar }       from '@/components/linking';
 import { PRERENDER_CATALOG }     from '@/lib/build-flags';
 
-// Rendered on each request: the [locale] layout reads the locale through
-// next-intl from the request headers (no setRequestLocale), so this page
-// cannot be generated statically on demand — that fails at runtime with
-// "An error occurred in the Server Components render".
-// WooCommerce responses stay cached by wcFetch (next.revalidate).
-export const revalidate = 0;
+// Rendered once, on the first visit, then stored and served as is for 10
+// minutes (the time a WooCommerce answer is kept, lib/woocommerce.server.ts).
+// After that the next visitor still gets the stored page at once while a new
+// one is made. The WooCommerce webhook (api/revalidate) clears it immediately.
+export const revalidate = 600;
 
 /**
  * Product pages are not prerendered at build time unless PRERENDER_CATALOG=1

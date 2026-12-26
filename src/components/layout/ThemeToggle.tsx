@@ -4,7 +4,7 @@
  * Light / dark switch.
  *
  * Adds or removes `dark` on <html> and remembers the choice in
- * localStorage ("remo-theme"). The inline script in app/layout.tsx applies
+ * localStorage ("remo-theme"). The inline script in app/HtmlDocument.tsx applies
  * the saved choice before the first paint, so pages never flash white.
  * All colours come from globals.css (.dark tokens).
  *

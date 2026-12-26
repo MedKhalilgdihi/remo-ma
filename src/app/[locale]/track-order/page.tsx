@@ -12,7 +12,7 @@
  */
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { useLocale } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -52,6 +52,8 @@ interface OrderData {
   date_created: string;
   total: string;
   shipping_total: string;
+  /** Offers taken off the order (negative amounts) */
+  discounts?: number[];
   line_items: OrderLineItem[];
   billing: {
     first_name: string;
@@ -460,6 +462,12 @@ export default function TrackOrderPage() {
               </div>
               {/* Totals */}
               <div className="px-4 py-3 bg-[var(--color-surface-warm)] border-t border-[var(--color-surface-border)]">
+                {order.discounts?.map((amount, i) => (
+                  <div key={i} className={cn('flex items-center justify-between text-[12.5px] font-semibold text-[var(--color-success)] mb-1', isRTL && 'flex-row-reverse')}>
+                    <span>{isRTL ? 'تخفيض' : 'Remise'}</span>
+                    <span dir="ltr">−{formatPrice(-amount)}</span>
+                  </div>
+                ))}
                 <div className={cn('flex items-center justify-between text-[12.5px] text-[var(--color-text-muted)] mb-1', isRTL && 'flex-row-reverse')}>
                   <span>{isRTL ? 'تكاليف التوصيل' : 'Frais de livraison'}</span>
                   <span>

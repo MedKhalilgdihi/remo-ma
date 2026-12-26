@@ -6,10 +6,9 @@
  * the FAQ or the JSON-LD. No unverifiable claims (e.g. support hours).
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Truck, Banknote, RotateCcw, PackageSearch } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { getLocale } from 'next-intl/server';
 import { SectionShell } from '@/components/ui/commerce';
 import {
   DELIVERY_DAYS_TYPICAL,
@@ -60,8 +59,7 @@ function buildPillars(isAr: boolean, locale: string): Pillar[] {
   ];
 }
 
-export default async function TrustPillars() {
-  const locale = await getLocale();
+export default function TrustPillars({ locale }: { locale: string }) {
   const isAr   = locale === 'ar';
   const pillars = buildPillars(isAr, locale);
 

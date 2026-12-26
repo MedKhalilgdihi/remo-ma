@@ -10,7 +10,7 @@ import {
   useEffect, useRef, useCallback, type KeyboardEvent,
 } from 'react';
 import Image  from 'next/image';
-import Link   from 'next/link';
+import Link   from '@/components/ui/ShopLink';
 import { useRouter } from 'next/navigation';
 import {
   X, Search, Clock, TrendingUp, Tag, ArrowRight, Loader2,

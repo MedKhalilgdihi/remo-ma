@@ -6,7 +6,7 @@
  * Mobile: 2-col grid. Desktop: up to 3-col or 4-col depending on count.
  * Each card has a vivid background color, subcategory name, and a link.
  */
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { cn } from '@/lib/utils';
 
 export interface SubcategoryCard {

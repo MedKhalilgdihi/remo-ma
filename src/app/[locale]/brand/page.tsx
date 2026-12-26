@@ -7,7 +7,7 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { getAllBrands } from '@/lib/taxonomy';
 
 export const revalidate = 86400; // 24h

@@ -14,7 +14,7 @@
  * - Provides a GRID DENSITY moment before the cinematic SplitStoryModule pause
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';

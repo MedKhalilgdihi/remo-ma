@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useCartStore, mergePersistedCart } from '../cartStore';
 import type { Product } from '@/types';
 import { DEFAULT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD } from '@/lib/geo/facts';
+import { SECOND_ITEM_OFFER } from '@/lib/offers/second-item';
 
 // Minimal product fixture
 const mockProduct = (overrides: Partial<Product> = {}): Product => ({
@@ -94,6 +95,17 @@ describe('cartStore', () => {
     const { addItem } = useCartStore.getState();
     addItem(mockProduct({ price: 200 }), 1);
     expect(useCartStore.getState().discount).toBe(0);
+  });
+
+  it('takes the 2nd item offer off the total, not off the free delivery threshold', () => {
+    const { addItem } = useCartStore.getState();
+    addItem(mockProduct({ price: 250, inSecondItemOffer: true }), 2);
+    const state = useCartStore.getState();
+    const discount = 250 * SECOND_ITEM_OFFER.percent / 100;
+    expect(state.subtotal).toBe(FREE_SHIPPING_THRESHOLD);
+    expect(state.discount).toBe(discount);
+    expect(state.shippingCost).toBe(0);
+    expect(state.total).toBe(500 - discount);
   });
 
   it('recomputes totals when a saved cart is restored (badge after reload)', () => {

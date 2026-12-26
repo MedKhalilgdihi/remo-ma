@@ -13,6 +13,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { ShareLogo } from '@/lib/brand/share-card';
 import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getProduct } from '@/lib/woocommerce.server';
 
@@ -212,8 +213,8 @@ export default async function Image({ params }: Props) {
               }}
             >
               {[
-                isAr ? '🚚 توصيل للمغرب' : '🚚 Livraison Maroc',
-                isAr ? '💳 الدفع عند الاستلام' : '💳 Paiement à la livraison',
+                isAr ? 'توصيل للمغرب' : 'Livraison partout au Maroc',
+                isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison',
               ].map(signal => (
                 <div
                   key={signal}
@@ -241,17 +242,7 @@ export default async function Image({ params }: Props) {
                 paddingTop:      '16px',
               }}
             >
-              <div
-                style={{
-                  fontSize:   '28px',
-                  fontWeight: '900',
-                  color:      PRIMARY,
-                  display:    'flex',
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                Remo.ma
-              </div>
+              <ShareLogo height={44} />
               <div
                 style={{
                   fontSize: '16px',
@@ -259,7 +250,7 @@ export default async function Image({ params }: Props) {
                   display:  'flex',
                 }}
               >
-                🇲🇦 {isAr ? 'المغرب' : 'Maroc'}
+                {isAr ? 'المغرب' : 'Maroc'}
               </div>
             </div>
           </div>

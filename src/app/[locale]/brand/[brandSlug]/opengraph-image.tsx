@@ -4,6 +4,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { ShareLogo } from '@/lib/brand/share-card';
 import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getBrand } from '@/lib/taxonomy';
 
@@ -126,21 +127,7 @@ export default async function Image({ params }: Props) {
           </div>
 
           {/* Remo.ma badge */}
-          <div
-            style={{
-              display:      'flex',
-              alignItems:   'center',
-              gap:          '12px',
-              background:   PRIMARY,
-              color:        'white',
-              fontSize:     '24px',
-              fontWeight:   '800',
-              padding:      '12px 32px',
-              borderRadius: '50px',
-            }}
-          >
-            🇲🇦 Remo.ma
-          </div>
+          <ShareLogo height={56} />
         </div>
       </div>
     ),

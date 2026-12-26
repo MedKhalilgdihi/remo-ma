@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link  from 'next/link';
+import Link  from '@/components/ui/ShopLink';
 import { X, ShoppingBag, ArrowRight, Star, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';

@@ -3,7 +3,7 @@
  * RSC — no 'use client', no framer-motion.
  * Shows 2-4 product images in a floating mosaic over a dark gradient.
  */
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import type { Product } from '@/types';

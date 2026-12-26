@@ -3,7 +3,7 @@
  * RSC — no 'use client', no framer-motion.
  * Horizontal snap-scroll on mobile, 3-column grid on desktop.
  */
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { cn } from '@/lib/utils';
 import { SectionShell } from '@/components/ui/commerce';
 

@@ -11,7 +11,7 @@
  * phone icon. A line under the grid says the logos only show compatibility.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { ArrowRight, Smartphone } from 'lucide-react';
 import { cn } from '@/lib/utils';

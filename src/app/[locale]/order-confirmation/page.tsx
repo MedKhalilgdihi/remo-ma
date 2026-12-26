@@ -12,7 +12,7 @@
  */
 
 import { Suspense, useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { useParams, useSearchParams } from 'next/navigation';
 import {
   CheckCircle2, Package, Truck, Phone, Banknote, ShoppingBag, ArrowRight, Share2,

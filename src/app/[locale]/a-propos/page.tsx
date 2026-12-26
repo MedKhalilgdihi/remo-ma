@@ -13,7 +13,7 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import {
   DELIVERY_DAYS_TYPICAL,
   SHIPPING_FEE_MIN,
@@ -31,7 +31,7 @@ import {
   buildAboutPageSchema,
   buildEnhancedOrganizationSchema,
 } from '@/lib/seo/eeat-schemas';
-import { SITE_URL } from '@/lib/seo/schemas';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 export const revalidate = 86400;
 
@@ -49,20 +49,19 @@ export async function generateMetadata({
   const { locale } = await params;
   const isAr = locale === 'ar';
 
+  const title = isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma';
+  const description = isAr
+    ? `ريمو.ما متجر مغربي على الإنترنت لأغطية وإكسسوارات الهواتف والأجهزة اللوحية. توصيل إلى جميع أنحاء المغرب، دفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
+    : `Remo.ma, boutique en ligne marocaine de coques et accessoires pour téléphones et tablettes. Livraison partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
+
   return {
-    title: { absolute: isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma' },
-    description: isAr
-      ? `ريمو.ما متجر مغربي على الإنترنت لأغطية وإكسسوارات الهواتف والأجهزة اللوحية. توصيل إلى جميع أنحاء المغرب، دفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`
-      : `Remo.ma, boutique en ligne marocaine de coques et accessoires pour téléphones et tablettes. Livraison partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`,
+    title: { absolute: title },
+    description,
     alternates: {
       canonical: `https://remo.ma/${locale}/a-propos`,
       languages: { fr: '/fr/a-propos', ar: '/ar/a-propos' },
     },
-    openGraph: {
-      title: isAr ? 'من نحن — Remo.ma' : 'À propos — Remo.ma',
-      url:   `${SITE_URL}/${locale}/a-propos`,
-      type:  'website',
-    },
+    ...shareMetadata({ locale, path: '/a-propos', title, description }),
   };
 }
 

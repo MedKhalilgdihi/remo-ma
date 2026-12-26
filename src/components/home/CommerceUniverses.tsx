@@ -2,7 +2,7 @@
  * CommerceUniverses v3 -- Immersive category universe cards.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { ArrowUpRight } from 'lucide-react';
 import { cn } from '@/lib/utils';

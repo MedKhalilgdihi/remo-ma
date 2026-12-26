@@ -5,7 +5,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { useLocale } from 'next-intl';
 import { Home, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';

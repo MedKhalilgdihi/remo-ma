@@ -2,7 +2,7 @@
  * BrandStatement — Editorial manifesto section. RSC.
  * Redesigned: centered text, 3 trust pillars, subtle radial bg, premium feel.
  */
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { cn } from '@/lib/utils';
 
 interface BrandStatementProps {

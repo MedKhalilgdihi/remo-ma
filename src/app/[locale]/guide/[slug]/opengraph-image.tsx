@@ -7,6 +7,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { ShareLogo } from '@/lib/brand/share-card';
 import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getGuide } from '@/lib/eeat/guides';
 import { getExpert } from '@/lib/eeat/experts';
@@ -35,7 +36,7 @@ export default async function Image({ params }: Props) {
   const expert = guide ? getExpert(guide.authorId) : undefined;
 
   const PRIMARY  = '#047857'; // brand emerald
-  const DARK     = '#0F172A';
+  const DARK     = '#022C22';
   const PURPLE   = '#7C3AED';
 
   const title  = guide
@@ -68,7 +69,7 @@ export default async function Image({ params }: Props) {
           display:    'flex',
           width:      '1200px',
           height:     '630px',
-          background: `linear-gradient(135deg, ${DARK} 0%, #1e293b 60%, #0f172a 100%)`,
+          background: `linear-gradient(135deg, ${DARK} 0%, #064E3B 60%, #022C22 100%)`,
           fontFamily: 'system-ui, -apple-system, sans-serif',
           direction:  isAr ? 'rtl' : 'ltr',
           overflow:   'hidden',
@@ -115,12 +116,12 @@ export default async function Image({ params }: Props) {
                 display:    'flex',
                 alignItems: 'center',
                 gap:        '6px',
-                color:      '#94A3B8',
+                color:      '#B9D3C8',
                 fontSize:   '14px',
                 fontWeight: '500',
               }}
             >
-              📖 {readingTime} {isAr ? 'دقائق للقراءة' : 'min de lecture'}
+              {readingTime} {isAr ? 'دقائق للقراءة' : 'min de lecture'}
             </div>
             <div
               style={{
@@ -156,7 +157,7 @@ export default async function Image({ params }: Props) {
               <div
                 style={{
                   fontSize:  '20px',
-                  color:     '#94A3B8',
+                  color:     '#B9D3C8',
                   lineHeight:'1.4',
                   display:   'flex',
                   maxWidth:  '820px',
@@ -173,7 +174,7 @@ export default async function Image({ params }: Props) {
               display:        'flex',
               alignItems:     'center',
               justifyContent: 'space-between',
-              borderTop:      '1px solid #334155',
+              borderTop:      '1px solid #0F6B50',
               paddingTop:     '20px',
             }}
           >
@@ -201,7 +202,7 @@ export default async function Image({ params }: Props) {
                   {authorName}
                 </div>
                 {authorTitle && (
-                  <div style={{ fontSize: '13px', color: '#64748B', display: 'flex' }}>
+                  <div style={{ fontSize: '13px', color: '#9DBFB2', display: 'flex' }}>
                     {authorTitle}
                   </div>
                 )}
@@ -210,20 +211,10 @@ export default async function Image({ params }: Props) {
 
             {/* Remo.ma brand */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{ fontSize: '13px', color: '#475569', display: 'flex' }}>
-                🇲🇦 {isAr ? 'المغرب' : 'Maroc'}
+              <div style={{ fontSize: '13px', color: '#9DBFB2', display: 'flex' }}>
+                {isAr ? 'المغرب' : 'Maroc'}
               </div>
-              <div
-                style={{
-                  fontSize:      '30px',
-                  fontWeight:    '900',
-                  color:         PRIMARY,
-                  letterSpacing: '-0.02em',
-                  display:       'flex',
-                }}
-              >
-                Remo.ma
-              </div>
+              <ShareLogo height={44} onDark />
             </div>
           </div>
         </div>

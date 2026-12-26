@@ -8,7 +8,7 @@
 
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import {
   getBrand,
   getAllBrands,
@@ -25,9 +25,9 @@ import type { ResolvedEntity } from '@/lib/taxonomy';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
 import { getLegacyBrandTarget } from '@/lib/catalog/legacy-brand.server';
 
-// Rendered on each request — see product/[slug]/page.tsx: the locale comes
-// from request headers (next-intl), so on-demand static generation fails.
-// WooCommerce responses stay cached by wcFetch (next.revalidate).
+// Rendered on each request: old addresses that mostly answer with a redirect
+// (lib/catalog/legacy-brand.ts), nothing worth storing. WooCommerce responses
+// stay cached by wcFetch (next.revalidate).
 export const revalidate = 0;
 
 type Props = {

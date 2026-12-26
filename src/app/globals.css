@@ -996,3 +996,21 @@ input[type="button"] {
   :where(.dark) .ring-offset-1,
   :where(.dark) .ring-offset-2 { --tw-ring-offset-color: var(--color-bg); }
 }
+
+/* ── Tap acknowledged, page on its way (components/ui/ShopLink.tsx) ─────────
+   Appears after 150 ms only, so a page that is already there shows nothing. */
+@layer components {
+  .nav-pending {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 9999;
+    height: 3px;
+    background: var(--color-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+    animation: nav-pending 8s cubic-bezier(0.1, 0.7, 0.2, 1) 150ms forwards;
+  }
+  [dir='rtl'] .nav-pending { transform-origin: right; }
+  @keyframes nav-pending { to { transform: scaleX(0.95); } }
+}

@@ -220,18 +220,52 @@ export const PAYMENT_OPTIONS = {
 
 // ── Contact ───────────────────────────────────────────────────────────────────
 
+/**
+ * The shop's own WhatsApp number and profiles, given by the owner on
+ * 2026-12-25. Public contact details, not secrets. The hosting variables
+ * NEXT_PUBLIC_WHATSAPP_NUMBER, NEXT_PUBLIC_INSTAGRAM_URL and
+ * NEXT_PUBLIC_FACEBOOK_URL win over these values when they hold a valid one,
+ * so nothing has to be set in Hostinger for the contacts to show.
+ */
+export const STORE_CONTACTS = {
+  /** International digits, no "+" */
+  whatsapp:  '212762375303',
+  instagram: 'https://www.instagram.com/remo.mar0c/',
+  facebook:  'https://www.facebook.com/Remomaroc.company/',
+} as const;
+
 /** Numbers that are known placeholders and must never be published as contacts. */
 const PLACEHOLDER_NUMBERS: ReadonlySet<string> = new Set(['212600000000']);
 
+function publicNumber(value: string | undefined): string | null {
+  const digits = (value ?? '').replace(/\D/g, '');
+  return digits.length < 11 || PLACEHOLDER_NUMBERS.has(digits) ? null : digits;
+}
+
 /**
  * Public WhatsApp number (international digits, no "+") or null.
- * Reads NEXT_PUBLIC_WHATSAPP_NUMBER; placeholders are rejected so that AI
- * engines never index a fake support number.
+ * Placeholders are rejected so that AI engines never index a fake support
+ * number.
  */
 export function getPublicWhatsAppNumber(): string | null {
-  const digits = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
-  if (digits.length < 11 || PLACEHOLDER_NUMBERS.has(digits)) return null;
-  return digits;
+  return publicNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER) ?? publicNumber(STORE_CONTACTS.whatsapp);
+}
+
+/** "212762375303" → "+212 762-375303", as the owner writes it. */
+export function formatWhatsAppNumber(digits: string): string {
+  return digits.replace(/^212(\d{3})(\d{6})$/, '+212 $1-$2').replace(/^(?=\d)/, '+');
+}
+
+function profileUrl(value: string | undefined, host: 'instagram' | 'facebook'): string | null {
+  return value && new RegExp(`^https://(www\\.)?${host}\\.com/[^/\\s]+/?$`, 'i').test(value) ? value : null;
+}
+
+/** The shop's own Instagram and Facebook pages. */
+export function getSocialLinks(): { instagram: string | null; facebook: string | null } {
+  return {
+    instagram: profileUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL, 'instagram') ?? profileUrl(STORE_CONTACTS.instagram, 'instagram'),
+    facebook:  profileUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL, 'facebook')   ?? profileUrl(STORE_CONTACTS.facebook, 'facebook'),
+  };
 }
 
 // ── Language helpers ──────────────────────────────────────────────────────────

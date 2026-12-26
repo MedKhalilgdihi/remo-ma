@@ -13,9 +13,9 @@ import { RETURN_WINDOW_DAYS, withinDaysAr } from '@/lib/geo/facts';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
 import { toCardProducts } from '@/lib/product/card';
 
-// Rendered on each request — see product/[slug]/page.tsx: the locale comes
-// from request headers (next-intl), so on-demand static generation fails.
-// WooCommerce responses stay cached by wcFetch (next.revalidate).
+// Rendered on each request. The layout no longer needs that (the locale comes
+// from the URL): this page could be stored like product/[slug] (revalidate =
+// 600) if it ever gets visits. WooCommerce responses stay cached by wcFetch.
 export const revalidate = 0;
 
 // ── Static params ─────────────────────────────────────────────────────────────

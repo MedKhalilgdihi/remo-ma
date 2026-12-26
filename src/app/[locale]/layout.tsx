@@ -1,8 +1,10 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { locales, localeConfig, type Locale } from '@/i18n/config';
+import HtmlDocument from '@/app/HtmlDocument';
 import { Header, Footer, MobileBottomNav, TrustBar } from '@/components/layout';
+import ThemeKeeper from '@/components/layout/ThemeKeeper';
 import FloatingCartButton from '@/components/layout/FloatingCartButton';
 import CompareBar          from '@/components/product/CompareBarLoader';
 import WhatsAppFloat       from '@/components/trust/WhatsAppFloat';
@@ -22,8 +24,15 @@ interface LocaleLayoutProps {
   params: Promise<{ locale: string }>;
 }
 
-export function generateStaticParams() {
-  return locales.map((locale) => ({ locale }));
+/**
+ * No page is made during `next build`: each one is rendered on its first visit,
+ * then stored for its own `revalidate`. The build so needs no answer from
+ * WooCommerce, and never stores a page without products because the API was
+ * slow that minute. An empty list is required: without this function the pages
+ * would be rendered again on every visit.
+ */
+export function generateStaticParams(): { locale: string }[] {
+  return [];
 }
 
 // Fallback nav categories — used server-side when WooCommerce is unreachable.
@@ -49,6 +58,11 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   if (!locales.includes(locale as Locale)) {
     notFound();
   }
+
+  // The language comes from the URL, not from the request headers: next-intl
+  // would otherwise call headers() and no page could be stored (rendered once,
+  // then served to every visitor until its `revalidate`).
+  setRequestLocale(locale);
 
   const messages = await getMessages();
   const { dir } = localeConfig[locale as Locale];
@@ -76,37 +90,34 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
     : [...FALLBACK_QUICK_CATEGORIES];
 
   return (
-    <NextIntlClientProvider messages={messages}>
-      {/* Set lang on <html> dynamically per locale — critical for screen readers + SEO */}
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `document.documentElement.lang="${locale}";document.documentElement.dir="${dir}";`,
-        }}
-      />
-      {/* Read-only WebMCP search tool for in-browser AI agents (inline, before hydration) */}
-      <WebMcpTools />
-      <Analytics />
-      <SiteSchemas locale={locale} />
-      <div dir={dir} lang={locale} className="flex flex-col min-h-screen overflow-x-hidden">
-        {/* Skip-to-content — WCAG 2.4.1 bypass block */}
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:px-4 focus:py-2 focus:rounded-[var(--radius-md)] focus:bg-[var(--color-cta)] focus:text-white focus:text-sm focus:font-semibold focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--color-primary)]"
-        >
-          {locale === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Aller au contenu principal'}
-        </a>
-        <TrustBar />
-        <Header locale={locale} navCategories={navCategories} searchCategories={searchCategories} />
-        <main id="main-content" className="flex-1 pb-[72px] md:pb-0">{children}</main>
-        <Footer locale={locale} brandCategories={brandCategories} />
-        <MobileBottomNav />
-        <FloatingCartButton />
-        {/* Hidden until NEXT_PUBLIC_WHATSAPP_NUMBER is set */}
-        <WhatsAppFloat />
-        <CompareBar />
-        <ToastContainer />
-        <WebVitalsReporter />
-      </div>
-    </NextIntlClientProvider>
+    <HtmlDocument locale={locale as Locale}>
+      <NextIntlClientProvider locale={locale} messages={messages}>
+        <ThemeKeeper />
+        {/* Read-only WebMCP search tool for in-browser AI agents (inline, before hydration) */}
+        <WebMcpTools />
+        <Analytics />
+        <SiteSchemas locale={locale} />
+        <div dir={dir} lang={locale} className="flex flex-col min-h-screen overflow-x-hidden">
+          {/* Skip-to-content — WCAG 2.4.1 bypass block */}
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:px-4 focus:py-2 focus:rounded-[var(--radius-md)] focus:bg-[var(--color-cta)] focus:text-white focus:text-sm focus:font-semibold focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--color-primary)]"
+          >
+            {locale === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Aller au contenu principal'}
+          </a>
+          <TrustBar locale={locale} />
+          <Header locale={locale} navCategories={navCategories} searchCategories={searchCategories} />
+          <main id="main-content" className="flex-1 pb-[72px] md:pb-0">{children}</main>
+          <Footer locale={locale} brandCategories={brandCategories} />
+          <MobileBottomNav />
+          <FloatingCartButton />
+          {/* The shop's number: STORE_CONTACTS in lib/geo/facts.ts */}
+          <WhatsAppFloat />
+          <CompareBar />
+          <ToastContainer />
+          <WebVitalsReporter />
+        </div>
+      </NextIntlClientProvider>
+    </HtmlDocument>
   );
 }

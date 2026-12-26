@@ -22,7 +22,7 @@
  * Samsung has no brandColor in taxonomy — using #1428A0 (official Samsung blue).
  */
 
-import Link     from 'next/link';
+import Link     from '@/components/ui/ShopLink';
 import { cn }   from '@/lib/utils';
 
 interface BrandEntry {

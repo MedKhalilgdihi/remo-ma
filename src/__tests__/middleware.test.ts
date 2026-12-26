@@ -26,3 +26,11 @@ describe('middleware — hreflang and redirects seen by Googlebot', () => {
     expect(run('/fr').headers.get('link')).toContain('/llms.txt');
   });
 });
+
+describe('middleware — who may keep a copy of a page', () => {
+  it('lets browsers show it again on "back", and no CDN store it', () => {
+    const cc = run('/fr/product/coque-samsung-galaxy-a05s-maroc').headers.get('cache-control') ?? '';
+    expect(cc).toContain('private');
+    expect(cc).not.toContain('no-store');
+  });
+});

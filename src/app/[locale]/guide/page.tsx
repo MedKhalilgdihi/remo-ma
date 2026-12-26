@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { BookOpen } from 'lucide-react';
 import { getAllGuides } from '@/lib/eeat/guides';
 import { GuideCard } from '@/components/eeat';

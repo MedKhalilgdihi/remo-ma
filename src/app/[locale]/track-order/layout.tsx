@@ -5,20 +5,25 @@
  */
 
 import type { Metadata } from 'next';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const isAr = locale === 'ar';
+  const title = isAr ? 'تتبع طلبك' : 'Suivi de commande';
+  const description = isAr
+    ? 'تابع حالة طلبك في ريمو.ما برقم الطلب ورقم الهاتف المستعمل عند الشراء.'
+    : 'Suivez votre commande Remo.ma avec son numéro et le téléphone indiqué lors de l’achat.';
+
   return {
     // The root layout template appends " | Remo.ma"
-    title:       isAr ? 'تتبع طلبك' : 'Suivi de commande',
-    description: isAr
-      ? 'تابع حالة طلبك في ريمو.ما برقم الطلب ورقم الهاتف المستعمل عند الشراء.'
-      : 'Suivez votre commande Remo.ma avec son numéro et le téléphone indiqué lors de l’achat.',
+    title,
+    description,
     alternates: {
       canonical: `https://remo.ma/${isAr ? 'ar' : 'fr'}/track-order`,
       languages: { fr: '/fr/track-order', ar: '/ar/track-order', 'x-default': '/fr/track-order' },
     },
+    ...shareMetadata({ locale, path: '/track-order', title, description }),
   };
 }
 

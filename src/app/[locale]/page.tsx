@@ -6,7 +6,7 @@ import { orchestrateHomepage } from '@/lib/homepage/orchestrator';
 import HomepageSchemas from '@/components/seo/HomepageSchemas';
 import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
 
-// ISR: refresh homepage every 2 minutes
+// Stored, and made again at most every 2 minutes (visitors never wait for it)
 export const revalidate = 120;
 
 // -- SEO metadata -------------------------------------------------------------
@@ -57,7 +57,6 @@ export default async function HomePage({
     maxDiscountPct:      0,
     catalogProducts:     0,
   }));
-
 
   // -- Orchestration engine ---------------------------------------------------
   // Transforms static config into a strategic, paced, campaign-aware render plan.

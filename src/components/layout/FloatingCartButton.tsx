@@ -8,7 +8,7 @@
  * Uses useCartStore for live item count.
  * Animated entrance: slides up + fades in.
  */
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { ShoppingBag } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useLocale } from 'next-intl';

@@ -19,7 +19,7 @@
 
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { ChevronRight, RotateCcw, Banknote, Truck } from 'lucide-react';
 import { getCategories, getProducts } from '@/lib/woocommerce.server';
 import { requireDeviceIndex } from '@/lib/catalog/device-index.server';
@@ -49,11 +49,16 @@ import {
 } from '@/lib/seo/compatibility-schema';
 import { SITE_URL } from '@/lib/seo/schemas';
 import type { Category, Product } from '@/types';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
-// Rendered on each request — see product/[slug]/page.tsx: the locale comes
-// from request headers (next-intl), so on-demand static generation fails.
-// WooCommerce responses stay cached by wcFetch (next.revalidate).
-export const revalidate = 0;
+// Rendered on the first visit, then stored (see product/[slug]/page.tsx). One
+// hour, like the catalogue listing and the products it is made from.
+export const revalidate = 3600;
+
+/** Nothing at build time (WooCommerce), but required for the page to be stored. */
+export function generateStaticParams() {
+  return [];
+}
 
 /** Most products shown on one device page (the largest model has 7). */
 const MAX_PRODUCTS = 48;
@@ -145,14 +150,12 @@ export async function generateMetadata({
         'x-default': `${SITE_URL}/fr/compatibilite/${device.key}`,
       },
     },
-    openGraph: {
+    ...shareMetadata({
+      locale,
+      path:        `/compatibilite/${device.key}`,
       title:       isAr ? titleAr : titleFr,
       description: isAr ? descAr : descFr,
-      url:         pageUrl,
-      type:        'website',
-      siteName:    'Remo.ma',
-      locale:      isAr ? 'ar_MA' : 'fr_MA',
-    },
+    }),
   };
 }
 

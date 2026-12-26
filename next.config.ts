@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
@@ -72,6 +73,19 @@ const nextConfig: NextConfig = {
     imgOptConcurrency: 1,
   },
 
+  // ── React fix: filters, sort and page links that stayed stuck ─────────────
+  // One line of the React inside Next (src/webpack/react-lost-navigation.cjs says
+  // why, and when to remove it). Browser bundle of `next build` only.
+  webpack(config, { dev, isServer }) {
+    if (!dev && !isServer) {
+      config.module.rules.push({
+        test: /next[\\/]dist[\\/]compiled[\\/]react-dom[\\/]cjs[\\/]react-dom-client\.production\.js$/,
+        use:  [{ loader: path.resolve('src/webpack/react-lost-navigation.cjs') }],
+      });
+    }
+    return config;
+  },
+
   compress:       true,
   poweredByHeader: false,
 
@@ -126,6 +140,19 @@ const nextConfig: NextConfig = {
       { source: '/blog',                destination: '/fr',          permanent: true },
       { source: '/blog/:path*',         destination: '/fr',          permanent: true },
     ];
+  },
+
+  // ── Unknown files at the root (/wp-login.php, /.env, /backup.zip…) ─────────
+  // The middleware skips addresses with a dot, so app/[locale] took the name
+  // for a language and stored one 404 page on disk per name tried by a scanner.
+  // Two unknown segments match no page at all: one stored 404 for all of them.
+  // "afterFiles": real files (robots.txt, sitemap.xml, logo.png) come first.
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [{ source: '/:file([^/]*\\.[^/]*)', destination: '/introuvable/fichier' }],
+      fallback: [],
+    };
   },
 
   // ── Cache headers ──────────────────────────────────────────────────────────

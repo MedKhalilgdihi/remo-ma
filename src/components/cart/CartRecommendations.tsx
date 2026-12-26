@@ -21,7 +21,7 @@
 
 import { useEffect, useReducer } from 'react';
 import Image      from 'next/image';
-import Link       from 'next/link';
+import Link       from '@/components/ui/ShopLink';
 import { ShoppingCart, Plus, Sparkles } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore }    from '@/store/cartStore';

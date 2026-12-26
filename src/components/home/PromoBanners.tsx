@@ -6,7 +6,7 @@
  */
 
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Category } from '@/types';

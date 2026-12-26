@@ -154,6 +154,13 @@ export default function middleware(req: NextRequest): NextResponse {
   // sent to an agent is harmless, a Markdown answer is never stored).
   if (pathname === '/') res.headers.append('Vary', 'Accept');
 
+  // Pages are stored on our server (`revalidate` in each page), which the
+  // WooCommerce webhook clears at once. Nobody else may keep them: after a
+  // deploy, a copy held by a CDN would ask for script files that are gone.
+  // Browsers ask again each time (a 304 when nothing changed), and unlike the
+  // former "no-store" they can show the previous page at once on "back".
+  if (!location) res.headers.set('Cache-Control', 'private, max-age=0, must-revalidate');
+
   // Homepage: advertise the machine-readable resources (RFC 8288)
   if (pathname === '/' || pathname === '/fr' || pathname === '/ar') {
     res.headers.set('Link', homepageLinkHeader(pathname === '/ar' ? 'ar' : 'fr'));

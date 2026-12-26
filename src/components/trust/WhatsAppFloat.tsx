@@ -3,11 +3,8 @@
 /**
  * WhatsAppFloat — round WhatsApp button on every page.
  *
- * Renders NOTHING until NEXT_PUBLIC_WHATSAPP_NUMBER holds a real number
- * (getPublicWhatsAppNumber rejects empty values and placeholders). To turn it
- * on: add the variable in Hostinger (Node.js app → Environment variables),
- * e.g. NEXT_PUBLIC_WHATSAPP_NUMBER=2126XXXXXXXX, then rebuild/redeploy
- * (NEXT_PUBLIC_* values are inlined at build time).
+ * The number comes from lib/geo/facts.ts (STORE_CONTACTS, or the hosting
+ * variable NEXT_PUBLIC_WHATSAPP_NUMBER when set). Renders nothing without one.
  *
  * Placement: mobile bottom-left above the bottom nav (the cart button is on
  * the right); desktop bottom-right. Hidden on checkout (no distraction while

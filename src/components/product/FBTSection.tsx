@@ -24,7 +24,7 @@
 
 import { useEffect, useReducer, useState } from 'react';
 import Image from 'next/image';
-import Link  from 'next/link';
+import Link  from '@/components/ui/ShopLink';
 import { Plus, ShoppingBag, Zap } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';

@@ -10,7 +10,7 @@
  */
 
 import { useSyncExternalStore, useCallback } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Truck } from 'lucide-react';
 import { getCitiesSortedByRank, formatDeliveryTime } from '@/lib/lso/cities';
 import { cn } from '@/lib/utils';

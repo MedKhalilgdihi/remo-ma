@@ -8,7 +8,7 @@
  * Commerce psychology: signals expert curation, higher perceived value.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import Image from 'next/image';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';

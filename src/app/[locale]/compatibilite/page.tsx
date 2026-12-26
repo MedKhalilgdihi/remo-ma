@@ -13,7 +13,7 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { cn } from '@/lib/utils';
 import { requireDeviceIndex } from '@/lib/catalog/device-index.server';
 import { brandName, isIndexableDevice, indexableDevices, type DeviceIndex } from '@/lib/catalog/device-index';
@@ -21,10 +21,10 @@ import { productsAr } from '@/lib/catalog/phone-brands';
 import JsonLd from '@/components/seo/JsonLd';
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { SITE_URL, buildBreadcrumbSchema } from '@/lib/seo/schemas';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
-// Reads the live catalogue (cached one hour by wcFetch); the locale layout
-// reads request headers, so the page renders per request anyway.
-export const revalidate = 0;
+// Stored one hour, like the catalogue listing it is made from (wcFetch)
+export const revalidate = 3600;
 
 function brandAnchor(brand: string): string {
   return `marque-${brand.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -61,6 +61,9 @@ export async function generateMetadata({
         'x-default': `${SITE_URL}/fr/compatibilite`,
       },
     },
+    ...shareMetadata({
+      locale, path: '/compatibilite', title: isAr ? titleAr : titleFr, description: isAr ? descAr : descFr,
+    }),
   };
 }
 

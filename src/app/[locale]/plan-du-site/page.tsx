@@ -8,7 +8,7 @@
  */
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import {
   getCategories,
   getProductLinks,
@@ -17,10 +17,10 @@ import {
 import Breadcrumb from '@/components/ui/Breadcrumb';
 import { phoneCategoryLabel, withProducts } from '@/lib/catalog/phone-brands';
 import type { Category } from '@/types';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
-// Rendered on each request (the locale comes from request headers);
-// WooCommerce responses stay cached one hour by wcFetch.
-export const revalidate = 0;
+// Stored one hour, like the WooCommerce listings it is made from (wcFetch)
+export const revalidate = 3600;
 
 interface PageProps {
   params: Promise<{ locale: string }>;
@@ -29,15 +29,19 @@ interface PageProps {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   const isAr = locale === 'ar';
+  const title = isAr ? 'خريطة الموقع' : 'Plan du site';
+  const description = isAr
+    ? 'كل أقسام ومنتجات Remo.ma في صفحة واحدة: أغطية وحافظات حسب ماركة الهاتف.'
+    : 'Toutes les catégories et tous les produits de Remo.ma sur une page : coques et pochettes par marque de téléphone.';
+
   return {
-    title: isAr ? 'خريطة الموقع' : 'Plan du site',
-    description: isAr
-      ? 'كل أقسام ومنتجات Remo.ma في صفحة واحدة: أغطية وحافظات حسب ماركة الهاتف.'
-      : 'Toutes les catégories et tous les produits de Remo.ma sur une page : coques et pochettes par marque de téléphone.',
+    title,
+    description,
     alternates: {
       canonical: `https://remo.ma/${locale}/plan-du-site`,
       languages: { fr: '/fr/plan-du-site', ar: '/ar/plan-du-site', 'x-default': '/fr/plan-du-site' },
     },
+    ...shareMetadata({ locale, path: '/plan-du-site', title, description }),
   };
 }
 

@@ -8,7 +8,6 @@
  * No "support 7j/7" claim: no verified support schedule exists.
  */
 
-import { getLocale } from 'next-intl/server';
 import { Truck, Banknote, RotateCcw, PackageCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -46,8 +45,7 @@ function Item({ Icon, label }: BarItem) {
   );
 }
 
-export default async function TrustBar() {
-  const locale = await getLocale();
+export default function TrustBar({ locale }: { locale: string }) {
   const isAr   = locale === 'ar';
   const items  = buildItems(isAr);
 

@@ -24,7 +24,7 @@ import {
   useRef, useEffect, useCallback, useState, startTransition, type KeyboardEvent,
 } from 'react';
 import Image    from 'next/image';
-import Link     from 'next/link';
+import Link     from '@/components/ui/ShopLink';
 import { useRouter }  from 'next/navigation';
 import { Search, X, Clock, TrendingUp, Tag, ArrowRight, Loader2 } from 'lucide-react';
 import { cn, formatPrice } from '@/lib/utils';

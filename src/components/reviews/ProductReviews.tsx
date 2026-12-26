@@ -6,7 +6,7 @@
  * the section is a single invitation: an "0 avis" block would only cost trust.
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { BadgeCheck, PenLine } from 'lucide-react';
 import type { ProductReview, ReviewSummary } from '@/lib/reviews/types';
 import ReviewPhotos from './ReviewPhotos';

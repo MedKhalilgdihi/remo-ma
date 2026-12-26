@@ -1,21 +1,14 @@
-import type { Metadata, Viewport } from 'next';
-import { headers } from 'next/headers';
-import { Inter } from 'next/font/google';
-import './globals.css';
+/**
+ * Root layout — site-wide metadata only.
+ *
+ * <html>, <body>, the font and the global styles are in app/[locale]/layout.tsx
+ * (and in app/not-found.tsx, outside the locale tree): <html lang> comes from
+ * the URL segment. This file used to read the language with headers(), which
+ * made every page of the site render again on each visit (Dec 2026).
+ * Never call headers() or cookies() here: src/__tests__/static-pages.test.ts.
+ */
 
-const inter = Inter({
-  // latin-ext covers French diacritics (é è ç ô û) — critical for Remo.ma copy
-  // Arabic falls back to system font stack (Geeza Pro / Noto Sans Arabic) — intentional
-  subsets: ['latin', 'latin-ext'],
-  variable: '--font-inter',
-  display: 'swap',
-  // Only load weights actually used in the design system.
-  // 400=body, 600=semibold labels, 700=bold headings, 900=hero/section titles.
-  // Removed 500+800 — saves ~40KB font payload.
-  weight: ['400', '600', '700', '900'],
-  preload: true,
-  fallback: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-});
+import type { Metadata, Viewport } from 'next';
 
 export const metadata: Metadata = {
   title: {
@@ -36,30 +29,14 @@ export const metadata: Metadata = {
     description: 'Coques et pochettes pour iPhone, Samsung, Xiaomi et autres smartphones. Livraison partout au Maroc, paiement à la livraison.',
   },
   twitter: {
+    // Title, description and image: filled by Next.js from openGraph, page by page
     card: 'summary_large_image',
-    title: 'Remo.ma',
-    description: 'Coques et pochettes smartphone — livraison partout au Maroc, paiement à la livraison.',
   },
   robots: {
     index: true,
     follow: true,
   },
 };
-
-// ── Google — public identifiers (not secrets) ───────────────────────────────
-// Rendered as plain tags in <head> (not through the Metadata API): metadata
-// can be streamed into <body> for some user agents, and both Google
-// verifiers require these tags in <head>.
-/** Google Search Console ownership — "Balise HTML" method */
-const GOOGLE_SITE_VERIFICATION = 'HRIyC0fe5PWvGYi9Ak-R4LCwV0FHVyWdlkeAL1yGlLA';
-// Google AdSense removed on 2026-12-13 (owner's decision): ~400 KiB of
-// third-party JS on every page, and ads could show competing shops.
-// public/ads.txt is kept so the publisher account stays valid if ads return.
-
-/** Applies the saved theme (ThemeToggle) before the first paint — no white flash.
- *  Light is the default; dark only when the visitor chose it. */
-const THEME_SCRIPT =
-  "(function(){try{if(localStorage.getItem('remo-theme')==='dark'){var r=document.documentElement;r.classList.add('dark');r.style.colorScheme='dark';}}catch(e){}})();";
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -68,41 +45,6 @@ export const viewport: Viewport = {
   themeColor: '#047857',
 };
 
-/**
- * Locale of the request, from the header the next-intl middleware sets for
- * every /fr and /ar page. Routes outside the locale tree (root not-found)
- * fall back to French, the default locale.
- */
-async function requestLocale(): Promise<'fr' | 'ar'> {
-  const h = await headers();
-  return h.get('x-next-intl-locale') === 'ar' ? 'ar' : 'fr';
-}
-
-export default async function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  // lang and dir are in the server HTML (Dec 2026): crawlers and AI agents
-  // that do not run JavaScript saw <html> with no lang, so /ar pages did not
-  // declare Arabic / RTL. [locale]/layout.tsx still updates them on the
-  // client after a language switch.
-  const locale = await requestLocale();
-  return (
-    <html
-      lang={locale}
-      dir={locale === 'ar' ? 'rtl' : 'ltr'}
-      className={`${inter.variable} h-full`}
-      suppressHydrationWarning
-    >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        <meta name="google-site-verification" content={GOOGLE_SITE_VERIFICATION} />
-      </head>
-      {/* Page background follows the theme (--color-bg: white / near-black) */}
-      <body className="min-h-full flex flex-col bg-[var(--color-bg)]">
-        {children}
-      </body>
-    </html>
-  );
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return children;
 }

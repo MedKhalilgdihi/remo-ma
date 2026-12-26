@@ -5,20 +5,22 @@
  * the previous footer linked to /new, /shipping, /returns, /faq,
  * /contact, /privacy, /terms and Mode/Maison/Beauté — all 404.
  * No newsletter form (it did nothing) and no social icons unless real
- * profile URLs are configured (NEXT_PUBLIC_INSTAGRAM_URL / _FACEBOOK_URL).
+ * profile URLs exist (STORE_CONTACTS in lib/geo/facts.ts).
  */
 
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Instagram, Facebook } from 'lucide-react';
 import {
   STORE_IDENTITY,
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
   getPublicWhatsAppNumber,
+  getSocialLinks,
   daysFr,
   withinDaysAr,
 } from '@/lib/geo/facts';
 import { phoneCategoryLabel } from '@/lib/catalog/phone-brands';
+import RemoLogo from '@/components/ui/RemoLogo';
 import type { Category } from '@/types';
 
 interface FooterProps {
@@ -65,11 +67,6 @@ const HELP_LINKS: FooterLink[] = [
   { href: '/conditions-generales#terms', fr: 'Conditions générales de vente', ar: 'شروط البيع', rel: 'terms-of-service' },
 ];
 
-function validUrl(value: string | undefined): string | null {
-  if (!value) return null;
-  return /^https:\/\/(www\.)?(instagram|facebook)\.com\/[^/\s]+/i.test(value) ? value : null;
-}
-
 export default function Footer({ locale, brandCategories = [] }: FooterProps) {
   const isAr = locale === 'ar';
   const year = new Date().getFullYear();
@@ -84,8 +81,7 @@ export default function Footer({ locale, brandCategories = [] }: FooterProps) {
     : FALLBACK_BRANDS;
 
   const whatsapp  = getPublicWhatsAppNumber();
-  const instagram = validUrl(process.env.NEXT_PUBLIC_INSTAGRAM_URL);
-  const facebook  = validUrl(process.env.NEXT_PUBLIC_FACEBOOK_URL);
+  const { instagram, facebook } = getSocialLinks();
 
   const linkClass = 'text-[13.5px] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors duration-150';
   const headClass = 'mb-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-primary)]';
@@ -100,10 +96,8 @@ export default function Footer({ locale, brandCategories = [] }: FooterProps) {
 
           {/* Brand + promise */}
           <div className="max-w-[340px]">
-            <Link href={`/${locale}`} className="inline-block" aria-label="Remo.ma">
-              <span className="text-[26px] font-black leading-none tracking-[-0.04em] text-[var(--color-text-primary)]">
-                remo<span className="text-[var(--color-accent)]">.ma</span>
-              </span>
+            <Link href={`/${locale}`} className="inline-block" aria-label={isAr ? 'ريمو.ما' : 'Remo.ma'}>
+              <RemoLogo locale={locale} size="footer" />
             </Link>
             <p className="mt-4 text-[13.5px] leading-[1.7] text-[var(--color-text-secondary)]">
               {isAr

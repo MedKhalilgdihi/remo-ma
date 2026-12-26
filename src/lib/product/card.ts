@@ -37,6 +37,7 @@ export function toCardProduct(p: Product): Product {
     stock:         p.stock,
     status:        p.status,
     tags:          p.tags,
+    inSecondItemOffer: p.inSecondItemOffer,
     rating:        p.rating,
     reviewCount:   p.reviewCount,
     isFeatured:    p.isFeatured,

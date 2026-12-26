@@ -24,8 +24,10 @@ import type { Product, Category } from '@/types';
 import { categoryNameAr, categoryDescription } from '@/lib/catalog/category-copy';
 import type { CatalogRow } from '@/lib/catalog/device-index';
 import { hasArabic, parseQuery, searchRows, type SearchRow } from '@/lib/search/arabic-search';
+import { isOfferCategory } from '@/lib/offers/second-item';
 import { log, logTimer } from '@/lib/logger';
 import { IS_BUILD_PHASE } from '@/lib/build-flags';
+import { storeBriefly } from '@/lib/performance/store-briefly';
 import { toProductReviews, verifiedRating, type WCReviewRow } from '@/lib/reviews/reviews';
 import type { ProductReview } from '@/lib/reviews/types';
 
@@ -80,9 +82,10 @@ const RETRYABLE_CODES   = new Set([429, 500, 502, 503, 504]);
 
 // ── Server load (Dec 2026) ────────────────────────────────────────────────────
 //
-// Every page is rendered on request (the root layout reads headers), so
-// these WooCommerce calls run each time a cached answer expires — once per
-// URL and per crawler pass. Three settings keep api.remo.ma light:
+// The main pages are stored for a few minutes (`revalidate` of each page);
+// filtered lists and the search are rendered on request. Either way these
+// WooCommerce calls run each time a cached answer expires — once per URL and
+// per crawler pass. Three settings keep api.remo.ma light:
 //
 // 1. DEFAULT_REVALIDATE — how long a WooCommerce answer is reused. It was
 //    120 s, so nearly every visit by a crawler (which comes back after more
@@ -152,6 +155,20 @@ async function wcFetch<T>(
   endpoint: string,
   params: Record<string, string | number | boolean | number[]> = {},
   options: FetchOptions = {}
+): Promise<T> {
+  try {
+    return await wcRequest<T>(endpoint, params, options);
+  } catch (err) {
+    // The caller may render without this data: don't keep that page for long
+    if (!(err instanceof WooCommerceError && err.status === 404)) await storeBriefly();
+    throw err;
+  }
+}
+
+async function wcRequest<T>(
+  endpoint: string,
+  params: Record<string, string | number | boolean | number[]>,
+  options: FetchOptions,
 ): Promise<T> {
   if (!API_BASE) {
     throw new Error('[remo.ma] WC_API_URL is not set — check Vercel environment variables');
@@ -432,6 +449,7 @@ export function transformProduct(p: WCProduct): Product {
     salesCount: Number(p.total_sales) || 0,
     weight: parseFloat(p.weight) || undefined,
     tags: p.tags.map((t) => t.slug),
+    inSecondItemOffer: isOfferCategory(p.categories.map((c) => c.slug)) || undefined,
     createdAt: p.date_created,
     updatedAt: p.date_modified,
   };
@@ -491,6 +509,23 @@ export async function getProduct(
   } catch (err) {
     return nullIfNotFound(err);
   }
+}
+
+/**
+ * Current price of the products of an order and whether they are in the
+ * "2nd item" offer. Never cached: the discount must match the prices
+ * WooCommerce puts on the order at the same moment.
+ */
+export async function getOfferPrices(ids: readonly number[]): Promise<Map<number, { price: number; eligible: boolean }>> {
+  const rows = await wcFetch<Pick<WCProduct, 'id' | 'price' | 'categories'>[]>(
+    '/products',
+    { include: [...ids], per_page: 100, _fields: 'id,price,categories' },
+    { revalidate: 0 },
+  );
+  return new Map(rows.map((p) => [p.id, {
+    price:    parseFloat(p.price) || 0,
+    eligible: isOfferCategory(p.categories.map((c) => c.slug)),
+  }]));
 }
 
 export async function getFeaturedProducts(

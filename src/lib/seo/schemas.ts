@@ -18,6 +18,7 @@ import {
   DELIVERY_DAYS_MAX,
   HANDLING_DAYS_MAX,
   getPublicWhatsAppNumber,
+  getSocialLinks,
 } from '@/lib/geo/facts';
 import { getStoreFAQ } from '@/lib/geo/faq';
 import type { Product } from '@/types';
@@ -59,16 +60,18 @@ export function buildMerchantReturnPolicy() {
 }
 
 // ── Social profiles (sameAs) ─────────────────────────────────────────────────
-// Read from the environment (NEXT_PUBLIC_INSTAGRAM_URL, _FACEBOOK_URL,
-// _TIKTOK_URL, _YOUTUBE_URL) so only profiles the shop really owns are
-// published — the same variables show the icons in the footer.
+// Instagram and Facebook come from lib/geo/facts.ts (given by the owner), the
+// same links as the footer icons. TikTok and YouTube only from the environment
+// (_TIKTOK_URL, _YOUTUBE_URL), so only profiles the shop really owns are
+// published.
 
 const SOCIAL_URL = /^https:\/\/(www\.)?(instagram|facebook|tiktok|youtube)\.com\/[^\s]+$/i;
 
 export function socialProfiles(): string[] {
+  const { instagram, facebook } = getSocialLinks();
   return [
-    process.env.NEXT_PUBLIC_INSTAGRAM_URL,
-    process.env.NEXT_PUBLIC_FACEBOOK_URL,
+    instagram,
+    facebook,
     process.env.NEXT_PUBLIC_TIKTOK_URL,
     process.env.NEXT_PUBLIC_YOUTUBE_URL,
   ].filter((url): url is string => !!url && SOCIAL_URL.test(url));
@@ -136,7 +139,7 @@ export function buildOrganizationSchema(locale: string) {
       name: isAr ? 'المغرب' : 'Maroc',
       identifier: 'MA',
     },
-    // Official profiles only — set in the hosting environment. The old list
+    // Official profiles only — see socialProfiles(). The old list
     // named accounts nobody had checked; a wrong sameAs ties the shop to
     // someone else's page in Google's Knowledge Graph and in AI answers.
     ...(socialProfiles().length ? { sameAs: socialProfiles() } : {}),

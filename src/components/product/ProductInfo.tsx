@@ -17,7 +17,7 @@
 
 import { useState, useRef, useMemo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Check, ShoppingBag, ChevronRight, Minus, Plus, Truck, MapPin } from 'lucide-react';
 import { cn, formatPrice, getDiscountPercent } from '@/lib/utils';
 import { useCartStore } from '@/store/cartStore';
@@ -37,6 +37,7 @@ import Stars              from '@/components/reviews/Stars';
 import StickyBuyBar       from '@/components/product/StickyBuyBar';
 import WhatsAppWidget     from '@/components/trust/WhatsAppWidget';
 import ShareButton        from '@/components/smo/ShareButton';
+import { SecondItemPitch } from '@/components/offers/SecondItemNotice';
 import { buildProductShareTarget } from '@/lib/smo';
 import type { Product, ProductVariantGroup } from '@/types';
 
@@ -388,6 +389,11 @@ export default function ProductInfo({
           <p className="mt-1 text-[13px] font-semibold text-[var(--color-success)]">
             {isRTL ? `توفير ${Math.round(savings)} درهم` : `Vous économisez ${Math.round(savings)} DH`}
           </p>
+        )}
+
+        {/* ── 2nd item offer — cases and screen protectors only ── */}
+        {product.inSecondItemOffer && !isSoldOut && (
+          <SecondItemPitch price={displayPrice} isRTL={isRTL} className="mt-4" />
         )}
 
         {/* ── Options ── */}

@@ -10,6 +10,7 @@
  */
 
 import { ImageResponse } from 'next/og';
+import { ShareLogo } from '@/lib/brand/share-card';
 import { storeShareCard } from '@/lib/iseo/share-card.server';
 import { getCampaign } from '@/lib/smo/campaigns';
 
@@ -36,7 +37,7 @@ export default async function Image({ params }: Props) {
 
   const PRIMARY   = campaign?.color          ?? '#047857'; // brand emerald
   const SECONDARY = campaign?.colorSecondary ?? '#F97316';
-  const DARK      = '#0F172A';
+  const DARK      = '#022C22';
 
   const name    = campaign ? (isAr ? campaign.nameAr    : campaign.nameFr)    : slug;
   const tagline = campaign ? (isAr ? campaign.taglineAr : campaign.taglineFr) : '';
@@ -52,7 +53,7 @@ export default async function Image({ params }: Props) {
           display:    'flex',
           width:      '1200px',
           height:     '630px',
-          background: `linear-gradient(135deg, ${DARK} 0%, #111827 100%)`,
+          background: `linear-gradient(135deg, ${DARK} 0%, #064E3B 100%)`,
           fontFamily: 'system-ui, -apple-system, sans-serif',
           direction:  isAr ? 'rtl' : 'ltr',
           overflow:   'hidden',
@@ -110,7 +111,7 @@ export default async function Image({ params }: Props) {
             <div
               style={{
                 fontSize:  '22px',
-                color:     '#94A3B8',
+                color:     '#B9D3C8',
                 textAlign: 'center',
                 maxWidth:  '800px',
                 display:   'flex',
@@ -150,29 +151,19 @@ export default async function Image({ params }: Props) {
             alignItems:     'center',
             justifyContent: 'space-between',
             padding:        '16px 48px',
-            background:     'rgba(15,23,42,0.9)',
+            background:     'rgba(2,44,34,0.9)',
             borderTop:      `2px solid ${PRIMARY}40`,
           }}
         >
           <div style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
-            <span style={{ fontSize: '15px', color: '#64748B', display: 'flex' }}>
-              🇲🇦 {isAr ? 'التوصيل لجميع مدن المغرب' : 'Livraison partout au Maroc'}
+            <span style={{ fontSize: '15px', color: '#9DBFB2', display: 'flex' }}>
+              {isAr ? 'التوصيل لجميع مدن المغرب' : 'Livraison partout au Maroc'}
             </span>
-            <span style={{ fontSize: '15px', color: '#64748B', display: 'flex' }}>
-              💳 {isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison'}
+            <span style={{ fontSize: '15px', color: '#9DBFB2', display: 'flex' }}>
+              {isAr ? 'الدفع عند الاستلام' : 'Paiement à la livraison'}
             </span>
           </div>
-          <div
-            style={{
-              fontSize:      '28px',
-              fontWeight:    '900',
-              color:         PRIMARY,
-              letterSpacing: '-0.02em',
-              display:       'flex',
-            }}
-          >
-            Remo.ma
-          </div>
+          <ShareLogo height={44} onDark />
         </div>
       </div>
     ),

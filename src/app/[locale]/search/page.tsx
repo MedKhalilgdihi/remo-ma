@@ -15,6 +15,10 @@ interface PageProps {
 
 // ─── Metadata ──────────────────────────────────────────────────────────────────
 
+// The words searched are in the query string: rendered on each request.
+// Required: without it Next.js tries to store the page and answers 500.
+export const revalidate = 0;
+
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { locale } = await params;
   const sp = await searchParams;

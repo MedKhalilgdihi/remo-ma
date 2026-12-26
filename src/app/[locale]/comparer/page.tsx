@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { Scale } from 'lucide-react';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';

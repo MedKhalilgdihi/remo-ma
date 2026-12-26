@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { useLocale } from 'next-intl';
 import { Tag, Flame, Clock, ArrowRight, SlidersHorizontal } from 'lucide-react';
 import { motion } from 'framer-motion';

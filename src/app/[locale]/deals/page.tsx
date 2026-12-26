@@ -1,25 +1,29 @@
 import { Suspense } from 'react';
-import { getLocale }   from 'next-intl/server';
 import { getProducts } from '@/lib/woocommerce.server';
 import DealsClient     from './DealsClient';
 import { toCardProducts } from '@/lib/product/card';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 export const revalidate = 300; // refresh every 5 min
 
-export async function generateMetadata() {
-  const locale = await getLocale();
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
   const isAr   = locale === 'ar';
+  const title = isAr ? 'العروض الحصرية — ريمو.ما' : 'Offres & Promotions — Remo.ma';
+  const description = isAr
+    ? 'أفضل العروض والتخفيضات على المنتجات المختارة'
+    : 'Découvrez nos meilleures offres et promotions du moment';
+
   return {
-    title:       { absolute: isAr ? 'العروض الحصرية — ريمو.ما' : 'Offres & Promotions — Remo.ma' },
-    description: isAr
-      ? 'أفضل العروض والتخفيضات على المنتجات المختارة'
-      : 'Découvrez nos meilleures offres et promotions du moment',
+    title: { absolute: title },
+    description,
     // Was missing: ?sort=… variants were separate pages for Google, and the
     // two languages were not linked to each other
     alternates: {
       canonical: `https://remo.ma/${isAr ? 'ar' : 'fr'}/deals`,
       languages: { fr: '/fr/deals', ar: '/ar/deals', 'x-default': '/fr/deals' },
     },
+    ...shareMetadata({ locale, path: '/deals', title, description, image: 'own' }),
   };
 }
 

@@ -11,13 +11,12 @@
  * Off by default. Every one of those pages calls WooCommerce, and
  * `next build` renders hundreds of them in parallel: api.remo.ma (shared
  * hosting) cannot answer that many requests at once, they time out and the
- * build fails. Those routes are rendered on each request anyway
- * (`revalidate = 0`: the [locale] layout reads the locale from request
- * headers through next-intl), while WooCommerce responses stay cached by
- * wcFetch — prerendering them at build time gains nothing.
+ * build fails. The home, product and phone-model pages are made on their first
+ * visit and stored from then on (`revalidate` in each page.tsx); the pages
+ * with filters are rendered on each request. The build on the owner's PC has
+ * no WooCommerce keys at all, so it could only store empty pages.
  *
- * Set PRERENDER_CATALOG=1 to prerender them again, e.g. once every page
- * calls next-intl's setRequestLocale and can be statically generated.
+ * Set PRERENDER_CATALOG=1 to prerender them again.
  */
 export const PRERENDER_CATALOG = process.env.PRERENDER_CATALOG === '1';
 

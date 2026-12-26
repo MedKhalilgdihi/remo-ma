@@ -15,13 +15,14 @@ export const loadCategory = cache((slug: string) => getCategoryBySlug(slug));
 
 /**
  * A page opened by its URL (visitor or crawler), as opposed to a link followed
- * or prefetched inside the shop.
+ * or prefetched inside the shop. For DYNAMIC routes only: it reads the request
+ * headers, so a page that calls it can never be stored (static-pages.test.ts).
  *
  * The HTTP status is sent with the first bytes, and loading.tsx sends the
- * skeleton at once: a missing product then answered 200. The layouts of
- * product/[slug] and category/[slug] wait for the lookup on these requests only,
- * so the status is right (404 missing, 500 outage) and links inside the shop
- * keep their instant skeleton, with no extra API call when prefetched.
+ * skeleton at once: a missing category then answered 200. The layout of
+ * category/[slug] waits for the lookup on these requests only, so the status is
+ * right (404 missing, 500 outage) and links inside the shop keep their instant
+ * skeleton. product/[slug] is stored: its layout always waits for the lookup.
  */
 export async function isDirectVisit(): Promise<boolean> {
   return (await headers()).get('sec-fetch-dest') !== 'empty';

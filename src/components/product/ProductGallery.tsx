@@ -168,7 +168,10 @@ export default function ProductGallery({
                     alt={buildGalleryAltFromName(productName, activeIndex, isRTL ? 'ar' : 'fr', activeImage.alt)}
                     fill
                     className="object-contain p-6 sm:p-10 mix-blend-multiply"
-                    sizes="(max-width: 767px) 100vw, (max-width: 1279px) 50vw, 560px"
+                    // Real width of the photo on a phone: the screen minus the page
+                    // margins and the frame. Nearly every phone then asks for the
+                    // same file (1024), so it is more often ready on the server.
+                    sizes="(max-width: 767px) calc(100vw - 80px), (max-width: 1279px) 50vw, 560px"
                     quality={75}
                     priority
                   />

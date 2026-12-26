@@ -11,7 +11,7 @@
 
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import {
   getCity,
   CITY_SLUGS,
@@ -33,6 +33,7 @@ import {
   Truck, Clock, Banknote,
   MapPin, ArrowRight, Shield, RotateCcw,
 } from 'lucide-react';
+import { shareMetadata } from '@/lib/seo/share-metadata';
 
 export const revalidate = 86400; // 24h ISR
 
@@ -86,19 +87,7 @@ export async function generateMetadata({
         ar: `https://remo.ma/ar/livraison/${city.slug}`,
       },
     },
-    openGraph: {
-      title,
-      description,
-      url: base,
-      siteName: 'Remo.ma',
-      locale:   isAr ? 'ar_MA' : 'fr_MA',
-      type:     'website',
-    },
-    twitter: {
-      card:        'summary_large_image',
-      title,
-      description,
-    },
+    ...shareMetadata({ locale, path: `/livraison/${city.slug}`, title, description }),
   };
 }
 

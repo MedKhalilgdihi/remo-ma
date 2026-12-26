@@ -21,7 +21,7 @@
 
 import Image from 'next/image';
 import { buildProductGalleryAlt } from '@/lib/iseo/alt-text';
-import Link  from 'next/link';
+import Link  from '@/components/ui/ShopLink';
 import dynamic from 'next/dynamic';
 import { Plus, Check, Heart, Truck, Eye } from 'lucide-react';
 

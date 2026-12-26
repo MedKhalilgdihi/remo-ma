@@ -3,7 +3,7 @@
  * RSC — no 'use client', no framer-motion.
  * Resets visual attention between commerce sections.
  */
-import Link from 'next/link';
+import Link from '@/components/ui/ShopLink';
 import { cn } from '@/lib/utils';
 
 interface EditorialBreakProps {
