@@ -42,53 +42,18 @@ function FAQItem({
   onToggle: () => void;
 }) {
   return (
-    <div className="border-b border-[var(--color-surface-border)] last:border-0">
-      <button
-        onClick={onToggle}
-        className={cn(
-          'w-full flex items-center justify-between gap-4 py-5',
-          'text-start transition-colors duration-150 hover:text-[var(--color-primary)]',
-        )}
-        aria-expanded={isOpen}
-        aria-controls={`faq-answer-${index}`}
-      >
-        <span className="font-semibold text-[15px] text-[var(--color-text-heading)] leading-[1.4]">
-          {entry.question}
-        </span>
-        {/* Plus / minus icon */}
-        <span
-          className={cn(
-            'flex-shrink-0 w-6 h-6 rounded-full border border-[var(--color-surface-border)]',
-            'flex items-center justify-center transition-all duration-200',
-            isOpen && 'bg-[var(--color-primary)] border-[var(--color-primary)]',
-          )}
-          aria-hidden="true"
-        >
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-            <path
-              d="M5 1v8M1 5h8"
-              stroke={isOpen ? '#fff' : 'var(--color-text-primary)'}
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              className={cn('transition-transform duration-200', isOpen && 'origin-center rotate-45')}
-              style={{ transformOrigin: '5px 5px', transform: isOpen ? 'rotate(45deg)' : undefined }}
-            />
-          </svg>
+    <div className="faq-item">
+      <button onClick={onToggle} aria-expanded={isOpen} aria-controls={`faq-answer-${index}`}>
+        {entry.question}
+        {/* Plus sign, white on green when open (app/components.css) */}
+        <span className="faq-sign" aria-hidden="true">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M5 1v8M1 5h8" /></svg>
         </span>
       </button>
 
       {/* Answer — always in the DOM (crawler-readable), visually collapsed */}
-      <div
-        id={`faq-answer-${index}`}
-        role="region"
-        className={cn(
-          'overflow-hidden transition-all duration-300',
-          isOpen ? 'max-h-96 pb-5' : 'max-h-0',
-        )}
-      >
-        <p className="text-[14.5px] text-[var(--color-text-secondary)] leading-[1.75]">
-          {entry.answer}
-        </p>
+      <div id={`faq-answer-${index}`} role="region" className="faq-answer">
+        <p>{entry.answer}</p>
       </div>
     </div>
   );

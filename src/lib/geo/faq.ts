@@ -12,6 +12,7 @@
  * link, "4 à 48 h à Casablanca et Rabat".
  */
 
+import { secondItemFact } from '@/lib/offers/second-item';
 import {
   STORE_IDENTITY,
   deliverySentence,
@@ -29,6 +30,7 @@ export interface StoreFAQEntry {
 
 export function getStoreFAQ(locale: string): StoreFAQEntry[] {
   const whatsapp = getPublicWhatsAppNumber();
+  const offer    = secondItemFact(locale === 'ar' ? 'ar' : 'fr');
 
   if (locale === 'ar') {
     const contact = whatsapp
@@ -47,6 +49,7 @@ export function getStoreFAQ(locale: string): StoreFAQEntry[] {
         question: 'كم تبلغ رسوم التوصيل؟',
         answer:   `${shippingFeeSentence('ar')} التفاصيل: ${shippingZoneLines('ar').join('؛ ')}.`,
       },
+      ...(offer ? [{ question: 'هل يوجد تخفيض عند شراء أكثر من غطاء؟', answer: `نعم، ${offer}` }] : []),
       {
         question: 'هل يمكنني إرجاع المنتج؟',
         answer:   returnPolicySentence('ar'),
@@ -78,6 +81,7 @@ export function getStoreFAQ(locale: string): StoreFAQEntry[] {
       question: 'Combien coûte la livraison ?',
       answer:   `${shippingFeeSentence('fr')} Détail : ${shippingZoneLines('fr').join(' ; ')}.`,
     },
+    ...(offer ? [{ question: 'Y a-t-il une remise si j\'achète plusieurs coques ?', answer: `Oui : ${offer}` }] : []),
     {
       question: 'Puis-je retourner un produit ?',
       answer:   returnPolicySentence('fr'),

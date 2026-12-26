@@ -19,6 +19,12 @@ import type { Product } from '@/types';
 /** Photos a card's quick view can browse. */
 const CARD_IMAGES = 6;
 
+/** Fields a product may do without (types/index.ts). */
+const OPTIONAL = [
+  'originalPrice', 'brand', 'tags', 'inSecondItemOffer', 'rating', 'reviewCount',
+  'isFeatured', 'isNew', 'isBestSeller', 'salesCount',
+] as const satisfies readonly (keyof Product)[];
+
 const NO_DESCRIPTION = { fr: '', ar: '' } as const;
 
 export function toCardProduct(p: Product): Product {
@@ -30,7 +36,7 @@ export function toCardProduct(p: Product): Product {
     price:         p.price,
     originalPrice: p.originalPrice,
     currency:      p.currency,
-    images:        p.images.slice(0, CARD_IMAGES),
+    images:        p.images.slice(0, CARD_IMAGES).map(({ id, url, alt, position }) => ({ id, url, position, ...(alt && { alt }) })),
     categoryId:    p.categoryId,
     brand:         p.brand,
     sku:           p.sku,
@@ -44,12 +50,14 @@ export function toCardProduct(p: Product): Product {
     isNew:         p.isNew,
     isBestSeller:  p.isBestSeller,
     salesCount:    p.salesCount,
-    createdAt:     p.createdAt,
-    updatedAt:     p.updatedAt,
+    createdAt:     '',   // dates: read on the server only (sitemap, JSON-LD)
+    updatedAt:     '',
   };
-  // Absent optional fields would still be serialised as "$undefined"
-  for (const key of Object.keys(card) as (keyof Product)[]) {
-    if (card[key] === undefined) delete card[key];
+  // Absent optional fields would still be serialised as "$undefined", and
+  // "isFeatured: false" or an empty list says nothing more than no field.
+  for (const key of OPTIONAL) {
+    const value = card[key];
+    if (value === undefined || value === false || (Array.isArray(value) && !value.length)) delete card[key];
   }
   return card;
 }

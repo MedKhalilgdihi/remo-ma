@@ -11,9 +11,15 @@ import {
   getSubcategoriesByParent,
 } from '@/lib/woocommerce.server';
 import ModelFilter from '@/components/category/ModelFilter';
-import { categoryDisplayName, phoneCategoryLabel, productsAr } from '@/lib/catalog/phone-brands';
+import { CategoryFaq, ModelLinks, SiblingCategories } from '@/components/category/CategoryLinks';
+import { categoryDisplayName, phoneCategoryLabel } from '@/lib/catalog/phone-brands';
 import { buildCategoryFaqs, buildCategoryFaqSchema, modelsOfBrand } from '@/lib/catalog/category-faq';
 import { loadCategory } from '@/lib/catalog/page-data.server';
+import {
+  CATEGORY_PAGE_SIZE as PER_PAGE,
+  categorySummary,
+  getCategoryPriceRange,
+} from '@/lib/catalog/category-summary.server';
 import { getDeviceIndex } from '@/lib/catalog/device-index.server';
 import { MIN_PRODUCTS_TO_INDEX, devicePath } from '@/lib/catalog/device-index';
 import {
@@ -28,6 +34,8 @@ import type { WCProductsQuery } from '@/types/woocommerce';
 import type { Category }        from '@/types';
 import CategoryFiltersClient from '@/components/category/CategoryFiltersClient';
 import { toCardProducts } from '@/lib/product/card';
+import OfferBox from '@/components/offers/OfferBox';
+import { isOfferCategory } from '@/lib/offers/second-item';
 import { parseFilterParams, sortToWC } from '@/lib/filters';
 import Breadcrumb   from '@/components/ui/Breadcrumb';
 import JsonLd from '@/components/seo/JsonLd';
@@ -38,12 +46,6 @@ import {
   SITE_URL,
 } from '@/lib/seo/schemas';
 import { PRERENDER_CATALOG } from '@/lib/build-flags';
-import {
-  DELIVERY_DAYS_TYPICAL,
-  RETURN_WINDOW_DAYS,
-  daysFr,
-  withinDaysAr,
-} from '@/lib/geo/facts';
 import { shareMetadata } from '@/lib/seo/share-metadata';
 
 // Rendered on each request: the filters, the sort and the page number are in
@@ -75,10 +77,6 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-
-
-const PER_PAGE = 24;
-
 /** Most links in "… par modèle"; /compatibilite lists every model. */
 const MAX_MODEL_LINKS = 36;
 
@@ -87,54 +85,6 @@ const MAX_MODEL_LINKS = 36;
 // light layout and the single brand colour (emerald), like the homepage.
 
 // sortToWC is imported from @/lib/filters
-
-// ─── Real category facts (SEO / GEO) ──────────────────────────────────────────
-
-interface PriceRange { min: number; max: number }
-
-/**
- * Lowest and highest real price in a category — two tiny cached requests
- * (1 product each). Shared by generateMetadata and the page: Next.js
- * de-duplicates identical fetches within one request.
- */
-async function getPriceRange(categoryId: string): Promise<PriceRange | null> {
-  try {
-    const [cheapest, dearest] = await Promise.all([
-      getProductsByCategory(categoryId, { per_page: 1, orderby: 'price', order: 'asc',  status: 'publish' }, { revalidate: 3600 }),
-      getProductsByCategory(categoryId, { per_page: 1, orderby: 'price', order: 'desc', status: 'publish' }, { revalidate: 3600 }),
-    ]);
-    const min = cheapest[0]?.price ?? 0;
-    const max = dearest[0]?.price ?? 0;
-    return min > 0 && max > 0 ? { min, max } : null;
-  } catch {
-    return null;
-  }
-}
-
-function dh(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2);
-}
-
-/**
- * One factual sentence about the category ("En bref"): real count, real
- * price range, delivery / payment / returns from lib/geo/facts.ts. Used as
- * meta description and shown on the page — answer-first for AI engines.
- */
-function categorySummary(name: string, count: number | undefined, range: PriceRange | null, isAr: boolean): string {
-  const t = DELIVERY_DAYS_TYPICAL;
-  if (isAr) {
-    const what  = count ? `${name}: ${productsAr(count)}` : name;
-    const price = !range ? ''
-      : range.min === range.max ? ` بسعر ${dh(range.min)} درهماً`
-      : ` من ${dh(range.min)} إلى ${dh(range.max)} درهماً`;
-    return `${what}${price}. توصيل لكل المدن المغربية خلال ${t.min} إلى ${t.max} أيام، الدفع عند الاستلام، وإرجاع مجاني ${withinDaysAr(RETURN_WINDOW_DAYS)}.`;
-  }
-  const what  = count ? `${name} au Maroc : ${count} produit${count > 1 ? 's' : ''}` : `${name} au Maroc`;
-  const price = !range ? ''
-    : range.min === range.max ? ` à ${dh(range.min)} DH`
-    : ` de ${dh(range.min)} à ${dh(range.max)} DH`;
-  return `${what}${price}. Livraison en ${t.min} à ${t.max} jours partout au Maroc, paiement à la livraison, retour gratuit sous ${daysFr(RETURN_WINDOW_DAYS)}.`;
-}
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
@@ -147,7 +97,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   if (!category) return { title: isAr ? 'الفئة غير موجودة' : 'Catégorie introuvable' };
 
   const name  = categoryDisplayName(slug, locale) ?? (isAr ? category.name.ar : category.name.fr);
-  const range = await getPriceRange(category.id);
+  const range = await getCategoryPriceRange(category.id);
 
   // Each results page is its own canonical page (?page=3), so Google keeps
   // crawling the products listed beyond page 1. Sort and filter parameters
@@ -159,7 +109,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const pageAr  = page > 1 ? ` – صفحة ${page}` : '';
 
   const title       = isAr ? `${name} في المغرب${pageAr}` : `${name} au Maroc${pageFr}`;
-  const description = categorySummary(name, category.productCount, range, isAr);
+  const description = categorySummary(slug, name, category.productCount, range, isAr);
 
   return {
     // The root layout template appends " | Remo.ma"
@@ -180,6 +130,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
         ar:          `/ar/category/${slug}${suffix}`,
         'x-default': `/fr/category/${slug}${suffix}`,
       },
+      // The same products in 4 KB for AI agents (lib/geo/category-markdown.server.ts)
+      types: { 'text/markdown': `https://remo.ma/md/${locale}/category/${slug}.md${suffix}` },
     },
     ...shareMetadata({ locale, path: `/category/${slug}${suffix}`, title, description, image: 'own' }),
   };
@@ -383,7 +335,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   const [subcategories, pageProducts, priceRange, allCategories, productNames, deviceIndex] = await Promise.all([
     getSubcategoriesByParent(category.id),
     getProductsByCategory(category.id, wcQuery),
-    getPriceRange(category.id),
+    getCategoryPriceRange(category.id),
     getCategories({ per_page: 100 }, { revalidate: 3600 }).catch(() => [] as Category[]),
     getCategoryProductNames(category.id).catch(() => [] as { id: string; name: string }[]),
     getDeviceIndex(),
@@ -528,7 +480,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       <CategoryHero
         name={categoryName}
         description={categoryDesc}
-        summary={categorySummary(categoryName, category.productCount, priceRange, isAr)}
+        summary={categorySummary(slug, categoryName, category.productCount, priceRange, isAr)}
         imageUrl={category.imageUrl || undefined}
         isRTL={isAr}
         productCount={category.productCount}
@@ -559,6 +511,10 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       {/* 3. PHONE MODEL — "Votre modèle" (only when the category has several) */}
       <ModelFilter options={models} activeKey={model?.key} isRTL={isAr} />
 
+      {isOfferCategory([slug]) && (
+        <div className="container-remo pt-4"><OfferBox locale={locale} /></div>
+      )}
+
       {/* 4. FACETED FILTER BAR + DRAWER + PRODUCT GRID */}
       <CategoryFiltersClient
         products={toCardProducts(products)}
@@ -586,7 +542,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             <Link
               href={pageHref(currentPage - 1)}
               rel="prev"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius-md)] border border-[var(--color-surface-border)] text-[13px] font-semibold text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)] transition-colors"
+              className="pg-prev"
             >
               {isAr ? 'الصفحة السابقة' : 'Page précédente'}
             </Link>
@@ -600,7 +556,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                   ) : page === currentPage ? (
                     <span
                       aria-current="page"
-                      className="inline-flex h-10 min-w-[40px] items-center justify-center rounded-[var(--radius-md)] bg-[var(--color-text-primary)] px-3 text-[13px] font-semibold tabular-nums text-[var(--color-bg)]"
+                      className="pg-num"
                     >
                       {page}
                     </span>
@@ -608,7 +564,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                     <Link
                       href={pageHref(page)}
                       aria-label={isAr ? `صفحة ${page}` : `Page ${page}`}
-                      className="inline-flex h-10 min-w-[40px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-surface-border)] px-3 text-[13px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+                      className="pg-num"
                     >
                       {page}
                     </Link>
@@ -625,7 +581,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             <Link
               href={pageHref(currentPage + 1)}
               rel="next"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[var(--radius-md)] bg-[var(--color-cta)] text-white text-[13px] font-semibold hover:bg-[var(--color-cta-hover)] transition-colors"
+              className="pg-next"
             >
               {isAr ? 'الصفحة التالية' : 'Page suivante'}
             </Link>
@@ -634,104 +590,28 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
       )}
 
       {/* 6. MODEL PAGES — plain links Google can follow (the filter above is a
-          <select>), from the strongest pages to the ones people search for */}
+          <select>), from the strongest pages to the ones people search for.
+          "Galaxy A16" under a "Coques Samsung" title, the full name where brands mix */}
       {modelPages.length > 1 && (
-        <section
-          dir={isAr ? 'rtl' : 'ltr'}
-          aria-labelledby="models-links"
-          className="border-t border-[var(--color-surface-border)]"
-        >
-          <div className="container-remo py-8 sm:py-10">
-            <h2 id="models-links" className="text-[17px] font-bold text-[var(--color-text-primary)]">
-              {isAr ? `${categoryName} حسب الموديل` : `${categoryName} par modèle`}
-            </h2>
-            <ul className="mt-3 grid grid-cols-2 gap-x-5 sm:grid-cols-3 lg:grid-cols-4">
-              {modelPages.map(device => (
-                <li key={device.key}>
-                  <Link
-                    href={devicePath(locale, device.key)}
-                    prefetch={false}
-                    className="flex min-h-10 items-center justify-between gap-2 border-b border-[var(--color-surface-border)] py-1.5 text-[13.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-primary)]"
-                  >
-                    {/* "Galaxy A16" under a "Coques Samsung" title, the full name where brands mix */}
-                    <span dir="ltr">{oneBrand ? device.label.replace(`${device.brand} `, '') : device.label}</span>
-                    <span className="text-[12px] tabular-nums text-[var(--color-text-muted)]">{device.inStock}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <Link
-              href={`/${locale}/compatibilite`}
-              className="mt-3 inline-flex h-10 items-center text-[13.5px] font-semibold text-[var(--color-primary)] hover:underline"
-            >
-              {isAr ? 'كل الموديلات' : 'Tous les modèles'}
-            </Link>
-          </div>
-        </section>
+        <ModelLinks
+          locale={locale}
+          title={isAr ? `${categoryName} حسب الموديل` : `${categoryName} par modèle`}
+          basePath={devicePath(locale, '')}
+          models={modelPages.map(d => [d.key, oneBrand ? d.label.replace(`${d.brand} `, '') : d.label, d.inStock])}
+        />
       )}
 
       {/* 7. QUESTIONS — same text as the FAQPage markup */}
-      {faqs.length > 0 && (
-        <section
-          dir={isAr ? 'rtl' : 'ltr'}
-          data-speakable="faq"
-          aria-labelledby="category-faq"
-          className="border-t border-[var(--color-surface-border)]"
-        >
-          <div className="container-remo py-8 sm:py-10">
-            <h2 id="category-faq" className="mb-4 text-[17px] font-bold text-[var(--color-text-primary)]">
-              {isAr ? 'أسئلة شائعة' : 'Questions fréquentes'}
-            </h2>
-            {/* reading width: long answers stay one comfortable line length */}
-            <div className="max-w-[860px] divide-y divide-[var(--color-surface-border)] overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-surface-border)]">
-              {faqs.map(({ q, a }) => (
-                <div key={q} className="bg-[var(--color-bg)] p-4">
-                  <h3 className="mb-1.5 text-[14px] font-bold text-[var(--color-text-primary)]">{q}</h3>
-                  <p className="text-[13px] leading-[1.7] text-[var(--color-text-muted)]">{a}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      {faqs.length > 0 && <CategoryFaq isRTL={isAr} faqs={faqs} />}
 
       {/* 8. SAME PARENT — "Voir aussi dans Protection": every brand category
           links to the others (internal linking between category hubs) */}
       {siblings.length > 0 && parent && parentName && (
-        <section
-          dir={isAr ? 'rtl' : 'ltr'}
-          aria-labelledby="related-categories"
-          className="border-t border-[var(--color-surface-border)]"
-        >
-          <div className="container-remo py-8 sm:py-10">
-            <h2 id="related-categories" className="text-[17px] font-bold text-[var(--color-text-primary)]">
-              {isAr ? `المزيد في ${parentName}` : `Voir aussi dans ${parentName}`}
-            </h2>
-            <ul className="mt-4 flex flex-wrap gap-2">
-              {siblings.map(sib => (
-                <li key={sib.id}>
-                  <Link
-                    href={`/${locale}/category/${sib.slug}`}
-                    className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--color-surface-border)] bg-white pe-2 ps-4 text-[13.5px] font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
-                  >
-                    {isAr ? sib.name.ar : sib.name.fr}
-                    <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[var(--color-surface-muted)] px-1.5 text-[11.5px] font-semibold tabular-nums">
-                      {sib.productCount}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link
-                  href={`/${locale}/category/${parent.slug}`}
-                  className="inline-flex h-10 items-center rounded-full px-4 text-[13.5px] font-semibold text-[var(--color-primary)] hover:underline"
-                >
-                  {isAr ? `كل ${parentName}` : `Tout ${parentName}`}
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </section>
+        <SiblingCategories
+          locale={locale}
+          parent={[parent.slug, parentName]}
+          categories={siblings.map(sib => [sib.slug, isAr ? sib.name.ar : sib.name.fr, sib.productCount])}
+        />
       )}
     </>
   );

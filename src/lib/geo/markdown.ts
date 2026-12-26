@@ -6,7 +6,8 @@
  * Agents (ChatGPT/Claude "user" fetchers, coding agents, shopping agents)
  * increasingly request Markdown instead of HTML (cf. Cloudflare "Markdown
  * for Agents", Feb 2026): ~5–10× fewer tokens, no layout noise, facts first.
- * Served at /md/{locale}/{product|guide|comparer}/{slug}.md and aggregated
+ * Served at /md/{locale}/{product|guide|comparer}/{slug}.md (categories:
+ * category-markdown.server.ts) and aggregated
  * into /llms-full.txt. Content mirrors the HTML page — same facts, same
  * sources (WooCommerce data, lib/eeat, lib/geo/facts) — never extra claims.
  */
@@ -21,6 +22,7 @@ import {
   returnsSentence,
 } from './facts';
 import { detectNamedDevice, isAccessoryProduct } from './devices';
+import { secondItemFact } from '@/lib/offers/second-item';
 
 export const SITE_URL = 'https://remo.ma';
 export type MdLocale = 'fr' | 'ar';
@@ -69,12 +71,14 @@ export function markdownUrl(locale: MdLocale, type: string, slug: string): strin
 /** Store policies block — identical wording to the FAQ and JSON-LD. */
 export function storeFactsMarkdown(locale: MdLocale): string {
   const title = locale === 'ar' ? '## التوصيل والدفع والإرجاع' : '## Livraison, paiement et retours';
+  const offer = secondItemFact(locale);
   return [
     title,
     `- ${deliverySentence(locale)}`,
     `- ${shippingFeeSentence(locale)}`,
     `- ${paymentSentence(locale)}`,
     `- ${returnsSentence(locale)}`,
+    ...(offer ? [`- ${locale === 'ar' ? 'العرض' : 'Offre'} : ${offer}`] : []),
   ].join('\n');
 }
 

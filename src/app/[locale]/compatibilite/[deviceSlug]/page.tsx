@@ -34,6 +34,7 @@ import { productAttributes, featureLabel, materialLabel } from '@/lib/catalog/at
 import { networkVersions } from '@/lib/catalog/models';
 import { phoneCategoryLabel, productsAr } from '@/lib/catalog/phone-brands';
 import { toCardProduct } from '@/lib/product/card';
+import OfferBox from '@/components/offers/OfferBox';
 import {
   DELIVERY_DAYS_TYPICAL,
   RETURN_WINDOW_DAYS,
@@ -283,6 +284,7 @@ export default async function CompatibilityDevicePage({
           {/* ── Products for this exact model ── */}
           {count > 0 && (
             <section aria-labelledby="produits" className="mb-10">
+              <OfferBox locale={locale} className="mb-6" />
               <h2 id="produits" className="mb-2 text-[18px] font-bold text-[var(--color-text-primary)]">
                 {isAr ? `الأغطية المتوفرة لهاتف ${name}` : `Coques et étuis disponibles pour le ${name}`}
               </h2>

@@ -20,6 +20,7 @@ import {
 } from '@/lib/seo/schemas';
 import type { Product } from '@/types';
 import { deliverySentence, paymentSentence } from '@/lib/geo/facts';
+import { offerBoxCopy, secondItemFact } from '@/lib/offers/second-item';
 
 interface HomepageSchemasProps {
   locale: string;
@@ -33,6 +34,7 @@ export default function HomepageSchemas({ locale, products = [] }: HomepageSchem
   const webpage    = buildWebPageSchema(locale);
   const faq        = buildFAQSchema(faqEntries, locale);
   const offers     = buildProductOffersGraph(products, locale);
+  const promo      = offerBoxCopy(isAr);
 
   const graph = {
     '@context': 'https://schema.org',
@@ -40,6 +42,19 @@ export default function HomepageSchemas({ locale, products = [] }: HomepageSchem
       webpage,
       faq,
       ...(offers ? [offers.list, ...offers.products] : []),
+      // The multi-buy offer of the visible box (OfferBox), from two items
+      ...(promo
+        ? [{
+            '@type': 'Offer',
+            '@id': `${SITE_URL}/#offre-2-articles`,
+            name: promo.label,
+            description: secondItemFact(isAr ? 'ar' : 'fr'),
+            url: `${SITE_URL}/${locale}/category/protection`,
+            eligibleQuantity: { '@type': 'QuantitativeValue', minValue: 2, unitCode: 'C62' },
+            eligibleRegion: { '@type': 'Country', name: 'MA' },
+            offeredBy: { '@id': `${SITE_URL}/#organization` },
+          }]
+        : []),
       // HowTo — answers "comment commander / كيف أطلب" for AI engines
       {
         '@type': 'HowTo',

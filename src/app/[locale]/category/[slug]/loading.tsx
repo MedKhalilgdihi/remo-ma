@@ -1,3 +1,5 @@
+'use client'; // sent once as code instead of twice in every page
+
 export default function CategoryLoading() {
   return (
     <>

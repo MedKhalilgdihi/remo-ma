@@ -33,6 +33,7 @@ import ProductGridSection    from './ProductGridSection';
 import BrandBanners          from './BrandBanners';
 import PriceBlock            from './PriceBlock';
 import WideBanner            from './WideBanner';
+import OfferBox              from '@/components/offers/OfferBox';
 import { withProducts, catalogSize } from '@/lib/catalog/phone-brands';
 
 /** Products shown by a grid section (more are fetched to survive de-duplication). */
@@ -139,6 +140,7 @@ export default function SectionRenderer({
     );
   }
 
+  if (section.type === 'offer')        return <OfferBox locale={locale} variant="home" />;
   if (section.type === 'trust-bar')    return <TrustPillars locale={locale} />;
   if (section.type === 'social-proof') return (
     <ViewportReveal placeholderHeight="520px" rootMargin="400px">

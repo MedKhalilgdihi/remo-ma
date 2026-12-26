@@ -5,6 +5,7 @@ import { fetchHomepageData, type HomepageData } from '@/lib/homepage.server';
 import { orchestrateHomepage } from '@/lib/homepage/orchestrator';
 import HomepageSchemas from '@/components/seo/HomepageSchemas';
 import { DELIVERY_DAYS_TYPICAL } from '@/lib/geo/facts';
+import { secondItemMeta } from '@/lib/offers/second-item';
 
 // Stored, and made again at most every 2 minutes (visitors never wait for it)
 export const revalidate = 120;
@@ -26,8 +27,8 @@ export async function generateMetadata({
         : 'Remo.ma — Coques, pochettes et accessoires smartphone au Maroc',
     },
     description: isAr
-      ? `أغطية وحافظات لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وزجاج حماية للشاشة — توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام في المتوسط، الدفع عند الاستلام.`
-      : `Coques, pochettes et verres trempés pour iPhone, Samsung, Xiaomi, Honor, Oppo — livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours en moyenne, paiement à la livraison.`,
+      ? `أغطية وحافظات لهواتف آيفون وسامسونج وشاومي وأونر وأوبو، وزجاج حماية للشاشة. ${secondItemMeta(true)}توصيل خلال ${DELIVERY_DAYS_TYPICAL.min} إلى ${DELIVERY_DAYS_TYPICAL.max} أيام في المتوسط، الدفع عند الاستلام.`
+      : `Coques, pochettes et verres trempés pour iPhone, Samsung, Xiaomi, Honor, Oppo. ${secondItemMeta(false)}Livraison en ${DELIVERY_DAYS_TYPICAL.min} à ${DELIVERY_DAYS_TYPICAL.max} jours en moyenne, paiement à la livraison.`,
     alternates: {
       canonical: `https://remo.ma/${locale}`,
       languages: { fr: '/fr', ar: '/ar', 'x-default': '/fr' },

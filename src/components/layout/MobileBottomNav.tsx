@@ -94,18 +94,9 @@ export default function MobileBottomNav() {
           const isCart   = fr === 'Panier';
 
           return (
-            <li key={fr} className="flex-1 relative">
+            <li key={fr} className={isActive ? 'tab tab-on' : 'tab'}>
               {/* Active pip — top edge */}
-              <span
-                className={cn(
-                  'absolute top-0 left-1/2 -translate-x-1/2',
-                  'w-5 h-[2.5px] rounded-b-full',
-                  'bg-[var(--color-text-primary)]',
-                  'transition-all duration-200',
-                  isActive ? 'opacity-100 scale-x-100' : 'opacity-0 scale-x-0',
-                )}
-                aria-hidden="true"
-              />
+              <span className="tab-pip" aria-hidden="true" />
 
               {opensMenu ? (
                 <button
@@ -113,43 +104,20 @@ export default function MobileBottomNav() {
                   onClick={() => window.dispatchEvent(new Event(OPEN_MENU_EVENT))}
                   aria-label={label}
                   aria-haspopup="dialog"
-                  className={cn(
-                    'flex flex-col items-center justify-center gap-[5px]',
-                    'h-[58px] w-full pt-1',
-                    'touch-manipulation',
-                    'transition-colors duration-150',
-                    isActive ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-subtle)]',
-                    'active:scale-90',
-                  )}
                 >
-                  <span className="relative flex-none">
+                  <span className="tab-icon">
                     <Icon size={21} strokeWidth={isActive ? 2.1 : 1.6} aria-hidden="true" />
                   </span>
-                  <span className={cn(
-                    'text-[9.5px] font-medium leading-none',
-                    isActive ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-subtle)]',
-                  )}>
-                    {label}
-                  </span>
+                  <span>{label}</span>
                 </button>
               ) : (
               <Link
                 href={href(locale)}
                 aria-label={label}
                 aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'flex flex-col items-center justify-center gap-[5px]',
-                  'h-[58px] w-full pt-1',
-                  'touch-manipulation',
-                  'transition-colors duration-150',
-                  isActive
-                    ? 'text-[var(--color-text-primary)]'
-                    : 'text-[var(--color-text-subtle)]',
-                  'active:scale-90',
-                )}
               >
                 {/* Icon + optional badge */}
-                <span className="relative flex-none">
+                <span className="tab-icon">
                   <Icon
                     size={21}
                     strokeWidth={isActive ? 2.1 : 1.6}
@@ -166,12 +134,7 @@ export default function MobileBottomNav() {
                 </span>
 
                 {/* Label */}
-                <span className={cn(
-                  'text-[9.5px] font-medium leading-none',
-                  isActive ? 'text-[var(--color-text-primary)]' : 'text-[var(--color-text-subtle)]',
-                )}>
-                  {label}
-                </span>
+                <span>{label}</span>
               </Link>
               )}
             </li>

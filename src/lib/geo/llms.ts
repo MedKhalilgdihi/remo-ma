@@ -32,6 +32,7 @@ import type { DeviceEntry } from '@/lib/catalog/device-index';
 import { devicesWithProducts } from '@/lib/catalog/device-pages';
 import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import { getCitiesSortedByRank, formatDeliveryTime, getCityShippingFee } from '@/lib/lso/cities';
+import { secondItemFact } from '@/lib/offers/second-item';
 import type { Product, Category } from '@/types';
 import {
   FACTS_SYNCED_AT,
@@ -109,6 +110,12 @@ function mad(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(2);
 }
 
+/** Current offer as a fact line; empty when there is none. */
+function offerLine(locale: 'fr' | 'ar'): string[] {
+  const fact = secondItemFact(locale);
+  return fact ? [locale === 'ar' ? `- العرض: ${fact}` : `- Offre : ${fact}`] : [];
+}
+
 // ── Shared sections ───────────────────────────────────────────────────────────
 
 /**
@@ -128,6 +135,7 @@ function header(opts: { agents?: 'below' | 'link' } = {}): string {
     `- Frais : ${shippingFeeSentence('fr')}`,
     `- Paiement : ${paymentSentence('fr')}`,
     `- Retours : ${returnsSentence('fr')}`,
+    ...offerLine('fr'),
     `- Zone : livraison au Maroc uniquement. Prix en dirhams marocains (MAD).`,
     `- Langues : français (${SITE_URL}/fr) et arabe (${SITE_URL}/ar)`,
     `- Contact : ${STORE_IDENTITY.email}`,
@@ -286,6 +294,7 @@ function arabicFactsList(): string {
     `- الرسوم: ${shippingFeeSentence('ar')}`,
     `- الدفع: ${paymentSentence('ar')}`,
     `- الإرجاع: ${returnsSentence('ar')}`,
+    ...offerLine('ar'),
     '- للوكلاء الأذكياء: الطلب يتم من صفحات الموقع فقط، والدفع نقداً عند الاستلام. لا تُرسل أي طلب دون موافقة صريحة من المشتري.',
   ].join('\n');
 }
@@ -309,7 +318,7 @@ function agentLinksSection(): string {
     '## Pour les agents IA',
     `- [Instructions pour les agents (agents.md)](${SITE_URL}/agents.md): chercher, vérifier la compatibilité et commander pour un acheteur`,
     `- [Serveur MCP en lecture seule — fiche](${MCP_CARD_URL}): endpoint ${MCP_ENDPOINT}, outils ${MCP_TOOL_NAMES.join(', ')}`,
-    `- [Page d'accueil en Markdown](${SITE_URL}/md/fr/page/home.md): faits, catégories et prix ; toute page produit, guide ou comparatif répond aussi en Markdown à « Accept: text/markdown »`,
+    `- [Page d'accueil en Markdown](${SITE_URL}/md/fr/page/home.md): faits, catégories et prix ; toute page catégorie, produit, guide ou comparatif répond aussi en Markdown à « Accept: text/markdown »`,
     `- [Exemple de recherche](${SITE_URL}/fr/search?q=iphone%2016): remplacez le texte après q= par le modèle du téléphone`,
   ].join('\n');
 }
@@ -321,6 +330,7 @@ function arabicSection(): string {
     `- الرسوم: ${shippingFeeSentence('ar')}`,
     `- الدفع: ${paymentSentence('ar')}`,
     `- الإرجاع: ${returnsSentence('ar')}`,
+    ...offerLine('ar'),
     '- للوكلاء الأذكياء: الطلب يتم من صفحات الموقع فقط، والدفع نقداً عند الاستلام. لا تُرسل أي طلب دون موافقة صريحة من المشتري.',
     `- [الصفحة الرئيسية بالعربية](${SITE_URL}/ar)`,
   ].join('\n');

@@ -43,6 +43,14 @@ const SECTION_WEIGHTS: Record<HomepageSection['type'], SectionWeight> = {
     weight:       100,
     minProducts:  0,
   },
+  // Offer box: right after the hero, before the phone picker (84)
+  'offer': {
+    visualType:  'editorial',
+    act:          1,
+    paceRole:    'breath',
+    weight:       95,
+    minProducts:  0,
+  },
   'brand-statement': {
     visualType:  'editorial',
     act:          1,

@@ -83,6 +83,11 @@ const nextConfig: NextConfig = {
         use:  [{ loader: path.resolve('src/webpack/react-lost-navigation.cjs') }],
       });
     }
+    // Shorter markup for the icons, server and browser alike (light-icons.cjs)
+    config.module.rules.push({
+      test: /lucide-react[\\/]dist[\\/]esm[\\/]Icon\.js$/,
+      use:  [{ loader: path.resolve('src/webpack/light-icons.cjs') }],
+    });
     return config;
   },
 

@@ -14,8 +14,19 @@ describe('markdownTwinPath', () => {
     expect(markdownTwinPath('/fr/comparer/a-vs-b')).toBe('/md/fr/comparer/a-vs-b.md');
   });
 
+  it('maps category pages, page number included', () => {
+    expect(markdownTwinPath('/fr/category/coques-iphone')).toBe('/md/fr/category/coques-iphone.md');
+    expect(markdownTwinPath('/ar/category/coques-iphone', '?page=3')).toBe('/md/ar/category/coques-iphone.md?page=3');
+    expect(markdownTwinPath('/fr/category/coques-iphone', '?page=1&utm_source=chatgpt.com')).toBe('/md/fr/category/coques-iphone.md');
+    expect(markdownTwinPath('/fr/category/coques-iphone', '?page=abc')).toBe('/md/fr/category/coques-iphone.md');
+  });
+
+  it('keeps a sorted or filtered category as HTML', () => {
+    expect(markdownTwinPath('/fr/category/coques-iphone', '?modele=iphone-15')).toBeNull();
+    expect(markdownTwinPath('/fr/category/coques-iphone', '?page=2&sort=price_asc')).toBeNull();
+  });
+
   it('leaves every other page as HTML', () => {
-    expect(markdownTwinPath('/fr/category/coques-iphone')).toBeNull();
     expect(markdownTwinPath('/fr/checkout')).toBeNull();
     expect(markdownTwinPath('/en')).toBeNull();
     expect(markdownTwinPath('/fr/product/a/b')).toBeNull();

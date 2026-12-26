@@ -6,7 +6,7 @@
  *   1. i18n locale routing via next-intl
  *   2. Security headers injection at edge (before any page render)
  *   3. Markdown for agents: `Accept: text/markdown` on a page that has a
- *      Markdown twin (home, product, guide, comparison) → the twin, same URL
+ *      Markdown twin (home, category, product, guide, comparison) → the twin, same URL
  *   4. Link header on the homepage (llms.txt, Markdown twin, MCP card)
  *   5. Unknown paths without a language answer 404, not a redirect
  *
@@ -101,8 +101,8 @@ const SECURITY_HEADERS: [string, string][] = [
 // ── Main handler ──────────────────────────────────────────────────────────────
 
 export default function middleware(req: NextRequest): NextResponse {
-  const { pathname } = req.nextUrl;
-  const twin = markdownTwinPath(pathname);
+  const { pathname, search } = req.nextUrl;
+  const twin = markdownTwinPath(pathname, search);
 
   // Markdown for agents — same URL, Markdown body. Never stored by a shared
   // cache (private, no-store): a CDN must not hand it to a browser later.

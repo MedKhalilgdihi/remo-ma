@@ -35,19 +35,19 @@ const SearchOverlay = dynamic(() => import('@/components/search/SearchOverlay'),
 interface HeaderProps {
   cartCount?:     number;
   locale:         string;
-  navCategories:  Category[];
+  navCategories:  Pick<Category, 'slug' | 'name'>[];
   /** Category chips of the search dropdown (live WooCommerce categories) */
   searchCategories?: QuickCategory[];
 }
 
-function Logo({ locale }: { locale: string }) {
+function Logo({ locale, reuse }: { locale: string; reuse?: boolean }) {
   return (
     <Link
       href={`/${locale}`}
       className="flex-shrink-0 flex items-center select-none"
       aria-label={locale === 'ar' ? 'ريمو.ما، الصفحة الرئيسية' : 'Remo.ma — Accueil'}
     >
-      <RemoLogo locale={locale} />
+      <RemoLogo locale={locale} reuse={reuse} />
     </Link>
   );
 }
@@ -163,16 +163,7 @@ export default function Header({ cartCount = 0, locale, navCategories, searchCat
                 <li key={cat.slug} className="flex-none">
                   <Link
                     href={`/${locale}/category/${cat.slug}`}
-                    className={cn(
-                      'text-[13.5px] font-medium text-[var(--color-text-secondary)]',
-                      'hover:text-[var(--color-text-primary)] transition-colors duration-150',
-                      'whitespace-nowrap',
-                      'relative after:absolute after:bottom-[-1px] after:inset-x-0',
-                      'after:h-[1.5px] after:bg-[var(--color-text-primary)]',
-                      'after:scale-x-0 hover:after:scale-x-100',
-                      'after:transition-transform after:duration-200 after:origin-left',
-                      isRTL && 'after:origin-right',
-                    )}
+                    className="nav-link"
                   >
                     {isRTL ? cat.name.ar : cat.name.fr}
                   </Link>
@@ -229,7 +220,7 @@ export default function Header({ cartCount = 0, locale, navCategories, searchCat
             ref={(el) => { if (el) { const btn = el.querySelector('button'); btn?.focus(); } }}
           >
             <div className="flex items-center justify-between px-5 h-[64px] border-b border-[var(--color-surface-border)]">
-              <Logo locale={locale} />
+              <Logo locale={locale} reuse />
               <button
                 onClick={() => setMenuOpen(false)}
                 aria-label={isRTL ? 'إغلاق القائمة' : 'Fermer le menu'}

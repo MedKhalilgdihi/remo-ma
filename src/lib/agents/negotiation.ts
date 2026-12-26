@@ -11,22 +11,39 @@
  *   /{fr|ar}/product/{slug}           → /md/{fr|ar}/product/{slug}.md
  *   /{fr|ar}/guide/{slug}             → /md/{fr|ar}/guide/{slug}.md
  *   /{fr|ar}/comparer/{slug}          → /md/{fr|ar}/comparer/{slug}.md
+ *   /{fr|ar}/category/{slug}?page=2   → /md/{fr|ar}/category/{slug}.md?page=2
+ *     (not with a sort, a filter or ?modele=: those lists stay HTML)
  */
 
 export const SITE_ORIGIN = 'https://remo.ma';
 
 const HOME = /^\/(fr|ar)\/?$/;
-const PAGE = /^\/(fr|ar)\/(product|guide|comparer)\/([^/]+)\/?$/;
+const PAGE = /^\/(fr|ar)\/(product|guide|comparer|category)\/([^/]+)\/?$/;
+
+/** Query kept by a category twin: "?page=3", "" on page 1, null when the list is filtered. */
+function categoryQuery(search: string): string | null {
+  const query = new URLSearchParams(search);
+  const page  = query.get('page');
+  query.delete('page');
+  for (const key of [...query.keys()]) if (!TRACKING.test(key)) return null;
+  return page && /^[1-9]\d{0,3}$/.test(page) && page !== '1' ? `?page=${page}` : '';
+}
+
+/** Parameters added by ads and social networks: they do not change the page. */
+const TRACKING = /^(utm_\w+|gclid|gbraid|wbraid|fbclid|msclkid|srsltid)$/;
 
 /** Path of the Markdown twin of an HTML page, or null when it has none. */
-export function markdownTwinPath(pathname: string): string | null {
+export function markdownTwinPath(pathname: string, search = ''): string | null {
   if (pathname === '/' || pathname === '') return '/md/fr/page/home.md';
 
   const home = HOME.exec(pathname);
   if (home) return `/md/${home[1]}/page/home.md`;
 
   const page = PAGE.exec(pathname);
-  if (page) return `/md/${page[1]}/${page[2]}/${page[3]}.md`;
+  if (page) {
+    const query = page[2] === 'category' ? categoryQuery(search) : '';
+    return query === null ? null : `/md/${page[1]}/${page[2]}/${page[3]}.md${query}`;
+  }
 
   return null;
 }

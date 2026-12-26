@@ -1,6 +1,7 @@
 /**
  * GET /md/{fr|ar}/{product|guide|comparer}/{slug}.md
  * GET /md/{fr|ar}/page/home.md  (the homepage: store facts, categories, prices)
+ * GET /md/{fr|ar}/category/{slug}.md?page=2  (24 products per page, like the site)
  * ─────────────────────────────────────────────────────────────────────────────
  * Markdown twin of a Remo.ma page for AI agents (ChatGPT / Claude / Perplexity
  * user-fetchers, shopping and coding agents). Same facts as the HTML page,
@@ -21,6 +22,7 @@ import { getProduct } from '@/lib/woocommerce.server';
 import { getGuide } from '@/lib/eeat/guides';
 import { getComparison } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
+import { buildCategoryMarkdown } from '@/lib/geo/category-markdown.server';
 import { buildHomeMarkdown } from '@/lib/geo/llms';
 import {
   productToMarkdown,
@@ -31,6 +33,11 @@ import {
 } from '@/lib/geo/markdown';
 
 type Params = { locale: string; type: string; file: string };
+
+/** WooCommerce did not answer: the page exists, the agent should come back. */
+function unavailableResponse(): Response {
+  return new Response('Temporarily unavailable, retry later.\n', { status: 503, headers: { 'Retry-After': '120' } });
+}
 
 function notFoundResponse(): Response {
   return new Response('Not found\n', {
@@ -64,9 +71,18 @@ export async function GET(request: Request, { params }: { params: Promise<Params
     try {
       product = await getProduct(slug);
     } catch {
-      return new Response('Temporarily unavailable, retry later.\n', { status: 503, headers: { 'Retry-After': '120' } });
+      return unavailableResponse();
     }
     if (product) body = productToMarkdown(product, loc);
+  } else if (type === 'category') {
+    const page = Number(new URL(request.url).searchParams.get('page') ?? 1);
+    if (!Number.isInteger(page) || page < 1) return notFoundResponse();
+    try {
+      body = await buildCategoryMarkdown(slug, loc, page);
+    } catch {
+      return unavailableResponse();
+    }
+    if (page > 1) canonical += `?page=${page}`;
   } else if (type === 'guide') {
     const guide = getGuide(slug);
     if (guide) {

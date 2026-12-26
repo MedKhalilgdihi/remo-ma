@@ -1,0 +1,236 @@
+/* ============================================================
+   Styles of the pieces repeated many times on one page
+   (product card, icons, footer links…).
+
+   Why here and not as Tailwind classes in the markup: a card is shown up to
+   48 times per page and its class lists alone weighed 2.5 KB each time, sent
+   twice (HTML and React data). AI agents pay for every byte of a page, and
+   phones parse them. Same utilities as before, through @apply.
+
+   @layer components: a utility class added on the element still wins.
+   Colours that change in dark mode use var(--color-…), never bg-white.
+   ============================================================ */
+
+/* Icons: the attributes lucide used to repeat on each <svg>
+   (src/webpack/light-icons.cjs). An attribute given to one icon wins. */
+@layer base {
+  .lucide:not([fill])           { fill: none; }
+  .lucide:not([stroke])         { stroke: currentColor; }
+  .lucide:not([stroke-width])   { stroke-width: 2; }
+  .lucide                       { stroke-linecap: round; stroke-linejoin: round; }
+}
+
+/* Shapes drawn once per page (components/ui/IconSprite.tsx): the size, line
+   and colour come from the <svg> that shows them, not from the drawing. */
+@layer base {
+  symbol .lucide.lucide { fill: inherit; stroke: inherit; stroke-width: inherit; }
+}
+
+@layer components {
+  /* Photo filling its tile (components/ui/TileImage.tsx) */
+  .tile-img { @apply absolute inset-0 h-full w-full object-contain text-transparent mix-blend-multiply; }
+
+  /* ── Product card (components/product/ProductCard.tsx) ──────────────────── */
+  .pc {
+    @apply relative flex h-full flex-col rounded-[18px] border border-[var(--color-surface-border)] p-2 sm:p-2.5
+      transition-all duration-300 ease-out
+      hover:-translate-y-[2px] hover:border-transparent
+      hover:shadow-[0_6px_16px_rgba(0,0,0,0.06),0_18px_40px_rgba(0,0,0,0.08)];
+    background-color: var(--color-surface);
+  }
+  .pc-frame { @apply relative overflow-hidden rounded-[12px]; background-color: var(--color-surface-product); }
+  .pc-photo { @apply relative; aspect-ratio: 4 / 5; }
+  .pc-photo > a { @apply absolute inset-0; }
+  .pc-photo img {
+    @apply p-3 sm:p-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04];
+  }
+  .pc-badges { @apply absolute start-2.5 top-2.5 z-10 flex flex-col gap-1.5 pointer-events-none; }
+  .pc-badge  { @apply inline-flex h-[22px] items-center rounded-full px-[9px] text-[11px] font-semibold leading-none; }
+  .pc-badge-new  { @apply border border-[var(--color-surface-border)] text-[var(--color-text-primary)]; background-color: var(--color-surface); }
+  .pc-badge-sale { @apply bg-[var(--color-sale)] font-bold tracking-[0.01em] text-white; }
+  .pc-badge-out  { @apply h-[20px] bg-black/70 px-[8px] text-[9.5px] font-bold tracking-[0.02em] text-white backdrop-blur-[4px]; }
+
+  .pc-wish { @apply absolute end-2.5 top-2.5 z-10; }
+  .pc-wish button {
+    @apply relative flex h-[32px] w-[32px] items-center justify-center rounded-full touch-manipulation
+      bg-black/[0.07] text-[var(--color-text-muted)] transition-colors duration-200
+      hover:bg-black/[0.11] hover:text-[var(--color-text-secondary)];
+  }
+  :where(.dark) .pc-wish button       { background-color: rgb(255 255 255 / 0.08); }
+  :where(.dark) .pc-wish button:hover { background-color: rgb(255 255 255 / 0.12); }
+  .pc-wish button.is-on { @apply bg-[var(--color-sale)]/10 text-[var(--color-sale)]; }
+  .pc-wish svg          { @apply transition-all duration-200; }
+  .pc-wish .is-on svg   { fill: var(--color-sale); }
+
+  /* "Add to cart": bar on hover (desktop), round button (phone) */
+  .pc-add-bar { @apply pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden group-hover:pointer-events-auto md:block; }
+  .pc-add-bar button {
+    @apply mx-2.5 mb-2.5 flex h-[38px] w-[calc(100%-20px)] cursor-pointer items-center justify-center gap-[6px]
+      rounded-[var(--radius-md)] bg-[var(--color-cta)] text-[11.5px] font-semibold tracking-[-0.01em] text-white
+      shadow-[0_4px_16px_rgba(0,0,0,0.20)] hover:bg-[var(--color-cta-hover)]
+      translate-y-[8px] opacity-0 group-hover:translate-y-0 group-hover:opacity-100
+      transition-all duration-[var(--duration-hover)] ease-out;
+  }
+  .pc-add {
+    @apply absolute bottom-2.5 end-2.5 z-10 flex h-[36px] w-[36px] cursor-pointer touch-manipulation select-none
+      items-center justify-center rounded-full bg-[var(--color-cta)]/85 text-white
+      shadow-[0_2px_10px_rgba(0,0,0,0.22)] backdrop-blur-[6px]
+      transition-all duration-100 active:scale-90 md:hidden;
+  }
+  .pc-add.is-on { @apply bg-emerald-600 backdrop-blur-none; }
+  .pc-view {
+    @apply absolute bottom-2.5 start-2.5 z-20 hidden h-[28px] cursor-pointer items-center gap-[5px] rounded-full px-2.5
+      bg-white/90 text-[10px] font-semibold text-[var(--color-text-secondary)] backdrop-blur-[6px]
+      shadow-[0_2px_8px_rgba(0,0,0,0.14)] translate-y-1 opacity-0
+      group-hover:bottom-[52px] group-hover:translate-y-0 group-hover:opacity-100
+      transition-all duration-200 md:flex;
+  }
+  :where(.dark) .pc-view { background-color: rgb(22 23 24 / 0.90); }
+
+  .pc-info { @apply mt-2.5 flex flex-1 flex-col gap-[5px] px-1 pb-1; }
+  .pc-name {
+    @apply line-clamp-2 text-[13.5px] font-[450] leading-[1.45] tracking-[-0.005em]
+      text-[var(--color-text-secondary)] transition-colors duration-200 hover:text-[var(--color-text-primary)];
+  }
+  .pc-price     { @apply mt-[1px] flex items-baseline gap-[8px]; }
+  .pc-price b   { @apply text-[15px] font-bold tracking-[-0.025em] text-[var(--color-text-primary)]; }
+  .pc-price del { @apply text-[11px] font-normal tabular-nums text-[var(--color-text-subtle)]; }
+
+  /* ── Bar above the header (components/layout/TrustBar.tsx) ─────────────── */
+  .tb-item     { @apply inline-flex flex-none items-center gap-1.5 whitespace-nowrap px-3 text-[12px] font-medium text-[var(--color-text-secondary)]; }
+  .tb-item svg { @apply flex-none; }
+  .tb-rule     { @apply h-3 w-px flex-none bg-[var(--color-surface-border)]; }
+
+  /* ── Tabs at the bottom of phones (components/layout/MobileBottomNav.tsx) ─ */
+  .tab { @apply relative flex-1; }
+  .tab > a, .tab > button {
+    @apply flex h-[58px] w-full touch-manipulation flex-col items-center justify-center gap-[5px] pt-1 text-[9.5px] font-medium
+      leading-none text-[var(--color-text-subtle)] transition-colors duration-150 active:scale-90;
+  }
+  .tab-on > a, .tab-on > button { @apply text-[var(--color-text-primary)]; }
+  .tab-icon { @apply relative flex-none; }
+  .tab-pip {
+    @apply absolute left-1/2 top-0 h-[2.5px] w-5 -translate-x-1/2 scale-x-0 rounded-b-full bg-[var(--color-text-primary)]
+      opacity-0 transition-all duration-200;
+  }
+  .tab-on > .tab-pip { @apply scale-x-100 opacity-100; }
+
+  /* ── Desktop category links (components/layout/Header.tsx) ─────────────── */
+  .nav-link {
+    @apply relative whitespace-nowrap text-[13.5px] font-medium text-[var(--color-text-secondary)]
+      transition-colors duration-150 hover:text-[var(--color-text-primary)]
+      after:absolute after:inset-x-0 after:bottom-[-1px] after:h-[1.5px] after:origin-left after:scale-x-0
+      after:bg-[var(--color-text-primary)] after:transition-transform after:duration-200 hover:after:scale-x-100;
+  }
+  [dir='rtl'] .nav-link::after { transform-origin: right; }
+
+  /* ── Footer (components/layout/Footer.tsx) ─────────────────────────────── */
+  .ft-title   { @apply mb-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--color-text-primary)]; }
+  .ft-links a { @apply text-[13.5px] text-[var(--color-text-secondary)] transition-colors duration-150 hover:text-[var(--color-text-primary)]; }
+
+  /* ── Homepage tiles and banners (components/home) ──────────────────────── */
+  .phone-tile {
+    @apply flex h-full items-center gap-3.5 rounded-[16px] border border-[var(--color-surface-border)] p-4
+      transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--color-primary)] hover:shadow-[var(--shadow-card)];
+    background-color: var(--color-surface);
+  }
+  .phone-logo {
+    @apply flex h-16 w-16 flex-none items-center justify-center rounded-[14px]
+      bg-[var(--color-surface-alt)] text-[var(--color-text-secondary)] transition-colors duration-200
+      dark:bg-[var(--color-surface-muted)] group-hover:text-[var(--color-text-primary)];
+  }
+  .phone-logo svg { @apply transition-transform duration-300 group-hover:scale-105; }
+  .phone-photo    { @apply relative h-16 w-16 flex-none overflow-hidden rounded-[14px] bg-[var(--color-surface-product)]; }
+  .phone-name     { @apply block truncate text-[15px] font-semibold text-[var(--color-text-primary)]; }
+  .phone-arrow    { @apply flex-none text-[var(--color-text-subtle)] transition-transform duration-200 group-hover:translate-x-0.5; }
+  [dir='rtl'] .phone-arrow { @apply rotate-180 group-hover:-translate-x-0.5; }
+  .phone-count    { @apply block truncate text-[12.5px] text-[var(--color-text-secondary)]; }
+
+  /* White tile behind a product photo (hero, collection banners) */
+  .stage {
+    @apply relative block overflow-hidden rounded-[20px] shadow-[0_8px_30px_rgba(0,0,0,0.12)]
+      transition-transform duration-300 hover:-translate-y-1;
+  }
+  .stage img { @apply p-3; }
+  .stage-lg  { @apply h-[150px] w-[150px] sm:h-[200px] sm:w-[200px] lg:h-[230px] lg:w-[230px]; }
+  .stage-sm  { @apply h-[68px] w-[68px] sm:h-[92px] sm:w-[92px] lg:h-[107px] lg:w-[107px]; }
+  .shot {
+    @apply relative hidden h-[112px] w-[90px] overflow-hidden rounded-[18px] shadow-[0_8px_24px_rgba(0,0,0,0.10)]
+      transition-transform duration-500 group-hover:-translate-y-1 sm:block;
+  }
+  .shot:first-child { @apply block h-[150px] w-[120px] group-hover:-translate-y-1.5; }
+  .shot img         { @apply p-2.5; }
+  .stage, .shot     { background-color: #fff; }
+  :where(.dark) .stage, :where(.dark) .shot { background-color: var(--color-surface-product); }
+
+  .chip-link {
+    @apply inline-flex h-9 items-center rounded-full border border-[var(--color-surface-border)] px-4 text-[13px] font-medium
+      text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)];
+    background-color: var(--color-surface);
+  }
+  /* A category linked with its product count (category page, "Voir aussi") */
+  .sib-link {
+    @apply inline-flex h-10 items-center gap-2 rounded-full border border-[var(--color-surface-border)] pe-2 ps-4 text-[13.5px]
+      font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)];
+    background-color: var(--color-surface);
+  }
+  .sib-link span {
+    @apply inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[var(--color-surface-muted)] px-1.5
+      text-[11.5px] font-semibold tabular-nums;
+  }
+
+  /* Phone models of a category, with their number of products */
+  .model-links a {
+    @apply flex min-h-10 items-center justify-between gap-2 border-b border-[var(--color-surface-border)] py-1.5 text-[13.5px]
+      font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-primary)];
+  }
+  .model-links small { @apply text-[12px] tabular-nums text-[var(--color-text-muted)]; }
+
+  /* ── Long lists of links (components/ui/LinkList.tsx) ─────────────────── */
+  /* All phone models, by brand (/compatibilite) */
+  .model-cards a {
+    @apply flex h-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-surface-border)]
+      bg-[var(--color-surface-warm)] px-3 py-2.5 transition-colors hover:border-[var(--color-text-primary)];
+  }
+  .model-cards span  { @apply text-[13px] font-semibold leading-tight text-[var(--color-text-primary)]; }
+  .model-cards small { @apply flex-none text-[11px] text-[var(--color-text-muted)]; }
+  .model-names a     { @apply text-[var(--color-text-muted)] underline-offset-2 hover:text-[var(--color-text-primary)] hover:underline; }
+  /* Site map */
+  .map-links a, .map-products a { @apply text-[14px] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]; }
+  .map-links small  { @apply ms-1.5 text-[12.5px] text-[var(--color-text-muted)]; }
+  .map-products li  { @apply mb-2 break-inside-avoid; }
+  .map-products a   { @apply text-[13.5px] leading-[1.5]; }
+
+  /* Page numbers of a category */
+  .pg-num {
+    @apply inline-flex h-10 min-w-[40px] items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-surface-border)]
+      px-3 text-[13px] font-semibold tabular-nums text-[var(--color-text-secondary)] transition-colors
+      hover:border-[var(--color-primary)] hover:text-[var(--color-primary)];
+  }
+  .pg-num[aria-current] { @apply border-0 bg-[var(--color-text-primary)] text-[var(--color-bg)] transition-none; }
+  .pg-prev, .pg-next { @apply inline-flex items-center gap-2 rounded-[var(--radius-md)] px-5 py-2.5 text-[13px] font-semibold transition-colors; }
+  .pg-prev { @apply border border-[var(--color-surface-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)]; }
+  .pg-next { @apply bg-[var(--color-cta)] text-white hover:bg-[var(--color-cta-hover)]; }
+
+  /* A list of plain text links: models, related categories */
+  .text-links a {
+    @apply inline-block py-1 font-medium text-[var(--color-text-secondary)] underline-offset-4 transition-colors
+      hover:text-[var(--color-primary)] hover:underline;
+  }
+
+  /* ── Questions (components/home/FAQSection.tsx) ────────────────────────── */
+  .faq-item { @apply border-b border-[var(--color-surface-border)] last:border-0; }
+  .faq-item button {
+    @apply flex w-full items-center justify-between gap-4 py-5 text-start text-[15px] font-semibold leading-[1.4]
+      text-[var(--color-text-heading)] transition-colors duration-150;
+  }
+  .faq-sign {
+    @apply flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border border-[var(--color-surface-border)]
+      transition-all duration-200;
+  }
+  .faq-sign svg    { @apply transition-transform duration-200; fill: none; stroke: var(--color-text-primary); stroke-width: 1.5; stroke-linecap: round; }
+  .faq-answer      { @apply max-h-0 overflow-hidden text-[14.5px] leading-[1.75] text-[var(--color-text-secondary)] transition-all duration-300; }
+  [aria-expanded='true'] > .faq-sign     { @apply border-[var(--color-primary)] bg-[var(--color-primary)]; }
+  [aria-expanded='true'] > .faq-sign svg { transform: rotate(90deg); stroke: #fff; }
+  [aria-expanded='true'] + .faq-answer   { @apply max-h-96 pb-5; }
+}

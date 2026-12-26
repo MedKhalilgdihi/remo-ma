@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils';
  * tile keeps its emerald. The tile has the same height in both languages; the
  * Arabic word goes a little below it, so the Arabic box is 11% taller.
  *
+ * The header draws it (id="remo-logo"); the footer and the phone menu `reuse`
+ * that drawing, so its 2 KB of shapes are in each page once.
+ *
  * Decorative by default: the link around it carries the accessible name.
  */
 const HEIGHTS = {
@@ -23,10 +26,13 @@ const HEIGHTS = {
 export default function RemoLogo({
   locale,
   size = 'header',
+  reuse = false,
   className,
 }: {
   locale: string;
   size?: keyof typeof HEIGHTS;
+  /** Show the header's drawing instead of a second copy of it */
+  reuse?: boolean;
   className?: string;
 }) {
   const isAr = locale === 'ar';
@@ -38,10 +44,14 @@ export default function RemoLogo({
       focusable="false"
       className={cn('block w-auto flex-none text-[var(--color-text-primary)]', HEIGHTS[size][isAr ? 'ar' : 'fr'], className)}
     >
-      <path fill={LOGO_COLORS.emerald} d={logo.tile} />
-      <path fill={LOGO_COLORS.white} d={logo.latin} />
-      <path fill={LOGO_COLORS.mint} d={logo.arabic} />
-      <path fill="currentColor" d={logo.word} />
+      {reuse ? <use href="#remo-logo" /> : (
+        <g id="remo-logo">
+          <path fill={LOGO_COLORS.emerald} d={logo.tile} />
+          <path fill={LOGO_COLORS.white} d={logo.latin} />
+          <path fill={LOGO_COLORS.mint} d={logo.arabic} />
+          <path fill="currentColor" d={logo.word} />
+        </g>
+      )}
     </svg>
   );
 }

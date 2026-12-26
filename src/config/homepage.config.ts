@@ -51,6 +51,8 @@ export type HomepageSection =
   | { type: 'categories';   id: string; enabled?: boolean; limit?: number }
   | { type: 'flash-deals';  id: string; enabled?: boolean; limit?: number }
   | { type: 'trust-bar';    id: string; enabled?: boolean }
+  /** « −10 % dès 2 articles » box (rule and wording: lib/offers/second-item.ts) */
+  | { type: 'offer';        id: string; enabled?: boolean }
   | { type: 'social-proof'; id: string; enabled?: boolean }
   | { type: 'stats';        id: string; enabled?: boolean }
   | { type: 'banners';      id: string; enabled?: boolean }
@@ -256,6 +258,9 @@ export const homepageSections: HomepageSection[] = [
   // 1. Hero — light, product-first. Its 4 tiles are REAL products from the
   //    main category; listed first, so they are never repeated further down.
   { id: 'hero', type: 'hero', source: 'category:protection', limit: 4 },
+
+  // ── Encart de l'offre « −10 % dès 2 articles » (juste sous le hero) ─────
+  { id: 'offer', type: 'offer' },
 
   // 2. Brand manifesto — off: the hero already says who we are.
   {

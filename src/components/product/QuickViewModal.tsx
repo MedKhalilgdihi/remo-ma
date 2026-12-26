@@ -10,6 +10,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import Link  from '@/components/ui/ShopLink';
 import { X, ShoppingBag, ArrowRight, Star, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -84,7 +85,10 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
   const isOnSale     = product ? (!!product.originalPrice && product.originalPrice > product.price) : false;
   const isSoldOut    = product?.status === 'out_of_stock';
 
-  return (
+  // In <body>, not in the card: a hovered card is moved up 2 px, and "fixed"
+  // inside a moved element is placed on that element. The window opened on the
+  // card, half behind its neighbours. (Never rendered on the server: ssr false.)
+  return createPortal(
     <AnimatePresence>
       {product && (
         <>
@@ -310,6 +314,7 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
           </motion.div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import TileImage from '@/components/ui/TileImage';
 import Link from '@/components/ui/ShopLink';
 import { ArrowRight, Banknote, ChevronLeft, ChevronRight, Tag, Truck } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -235,11 +235,11 @@ function SlideView({ slide, priority, isRTL }: { slide: HeroSlide; priority: boo
       {/* Product photos — real products, white "stages" */}
       {main && (
         <div className="flex flex-none items-center gap-3 sm:gap-4">
-          <ProductStage image={main} priority={priority} className="h-[150px] w-[150px] sm:h-[200px] sm:w-[200px] lg:h-[230px] lg:w-[230px]" />
+          <ProductStage image={main} priority={priority} />
           {others.length > 0 && (
             <div className="flex flex-col gap-3 sm:gap-4">
               {others.slice(0, 2).map(image => (
-                <ProductStage key={image.src} image={image} priority={false} className="h-[68px] w-[68px] sm:h-[92px] sm:w-[92px] lg:h-[107px] lg:w-[107px]" />
+                <ProductStage key={image.src} image={image} small />
               ))}
             </div>
           )}
@@ -251,27 +251,21 @@ function SlideView({ slide, priority, isRTL }: { slide: HeroSlide; priority: boo
 
 function ProductStage({
   image,
-  priority,
-  className,
+  priority = false,
+  small = false,
 }: {
   image:     HeroSlide['images'][number];
-  priority:  boolean;
-  className: string;
+  priority?: boolean;
+  small?:    boolean;
 }) {
   return (
-    <Link
-      href={image.href}
-      tabIndex={-1}
-      aria-hidden="true"
-      className={cn('photo-tile relative block overflow-hidden rounded-[20px] bg-white shadow-[0_8px_30px_rgba(0,0,0,0.12)] transition-transform duration-300 hover:-translate-y-1', className)}
-    >
-      <Image
+    <Link href={image.href} tabIndex={-1} aria-hidden="true" className={small ? 'stage stage-sm' : 'stage stage-lg'}>
+      <TileImage
         src={image.src}
         alt={image.alt}
-        fill
         priority={priority}
-        sizes="(max-width: 640px) 150px, 230px"
-        className="object-contain p-3 mix-blend-multiply"
+        sizes={small ? '107px' : '(max-width: 640px) 150px, 230px'}
+        maxWidth={small ? 384 : 640}
       />
     </Link>
   );

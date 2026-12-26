@@ -1,6 +1,8 @@
+'use client'; // no hooks: the page then carries the props only, not the markup twice
+
 /**
  * HomeSectionHeading — one heading style for every homepage section.
- * RSC. Direction comes from the parent `dir` attribute (no row-reverse hacks).
+ * Direction comes from the parent `dir` attribute (no row-reverse hacks).
  */
 
 import Link from '@/components/ui/ShopLink';

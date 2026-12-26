@@ -118,3 +118,56 @@ export function secondItemTerms(locale: 'fr' | 'ar'): string | null {
     ? `عرض ${percent}% ابتداءً من قطعتين: عند شراء قطعتين أو أكثر من الأغطية والحافظات وواقيات الشاشة في الطلب نفسه، يُخصم ${percent}% من ثمن هذه القطع كلها، مهما كان عددها. يُحسب التخفيض تلقائياً ويظهر في السلة قبل تأكيد الطلب.`
     : `Offre −${percent} % dès 2 articles : à partir de deux coques, pochettes ou protections d’écran dans une même commande, −${percent} % sur l’ensemble de ces articles, quel que soit leur nombre. La remise est calculée automatiquement et affichée dans le panier avant la validation.`;
 }
+
+/** Price of the worked example: most cases in the shop cost this (580 of 758, December 2026). */
+const EXAMPLE_PRICE = 45;
+
+function example(): { pair: string; full: string; unit: string } {
+  const { discount } = secondItemOffer([{ unitPrice: EXAMPLE_PRICE, quantity: 2, eligible: true }]);
+  const whole = (mad: number) => String(Math.round(mad * 100) / 100).replace('.', ',');
+  return { unit: whole(EXAMPLE_PRICE), full: whole(EXAMPLE_PRICE * 2), pair: whole(EXAMPLE_PRICE * 2 - discount) };
+}
+
+/** Promotional box (components/offers/OfferBox.tsx). Null when there is no offer. */
+export function offerBoxCopy(isAr: boolean) {
+  const { percent } = SECOND_ITEM_OFFER;
+  if (percent <= 0) return null;
+  const { unit, full, pair } = example();
+  return isAr
+    ? {
+        percent: `−${percent}%`,
+        label:   `عرض ${percent}% ابتداءً من قطعتين`,
+        title:   'عند شراء قطعتين أو أكثر من الأغطية وواقيات الشاشة',
+        detail:  `غطاءان بثمن ${unit} درهماً للواحد: ${pair} درهماً بدل ${full}. التخفيض على كل القطع، ولكل الهواتف، ويُحسب في السلة تلقائياً بدون رمز.`,
+        noCode:  '، بدون رمز',
+        cta:     'اختر أغطيتك',
+      }
+    : {
+        percent: `−${percent} %`,
+        label:   `Offre −${percent} % dès 2 articles`,
+        title:   'dès 2 coques ou protections d’écran',
+        detail:  `Deux coques à ${unit} DH : ${pair} DH au lieu de ${full} DH. Remise sur tous les articles, pour tous les téléphones, calculée dans le panier sans code.`,
+        noCode:  ', sans code',
+        cta:     'Choisir mes coques',
+      };
+}
+
+/**
+ * The offer as one quotable fact: homepage FAQ and its JSON-LD, llms.txt,
+ * Markdown pages, MCP policies. Null when there is no offer.
+ */
+export function secondItemFact(locale: 'fr' | 'ar'): string | null {
+  const { percent } = SECOND_ITEM_OFFER;
+  if (percent <= 0) return null;
+  const { unit, full, pair } = example();
+  return locale === 'ar'
+    ? `تخفيض ${percent}% على كل الأغطية والحافظات وواقيات الشاشة ابتداءً من قطعتين في الطلب نفسه، مهما كان عددها. مثال: غطاءان بثمن ${unit} درهماً للواحد بـ ${pair} درهماً بدل ${full}. يُحسب التخفيض في السلة تلقائياً، بدون رمز.`
+    : `−${percent} % sur toutes les coques, pochettes et protections d’écran dès 2 articles dans la même commande, quel que soit leur nombre. Exemple : deux coques à ${unit} DH coûtent ${pair} DH au lieu de ${full} DH. La remise se calcule seule dans le panier, sans code.`;
+}
+
+/** Short mention for meta descriptions, with a trailing space. '' when there is no offer. */
+export function secondItemMeta(isAr: boolean): string {
+  const { percent } = SECOND_ITEM_OFFER;
+  if (percent <= 0) return '';
+  return isAr ? `تخفيض ${percent}% ابتداءً من قطعتين. ` : `−${percent} % dès 2 articles. `;
+}

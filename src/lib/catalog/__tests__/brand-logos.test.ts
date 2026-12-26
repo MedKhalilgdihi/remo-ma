@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAND_LOGOS, brandLogoSize } from '../brand-logos';
+import { BRAND_LOGOS, brandLogoImage, brandLogosSvg, brandLogoSize, type BrandLogoId } from '../brand-logos';
 import { phoneCategoryLabel } from '../phone-brands';
 import type { Category } from '@/types';
 
@@ -52,5 +52,15 @@ describe('brand logos ("Choisissez votre téléphone" tiles)', () => {
       .toEqual({ width: 48, height: 7.5 });
     expect(brandLogoSize(BRAND_LOGOS.motorola.viewBox, { maxWidth: 48, maxHeight: 28, area: 600 }))
       .toEqual({ width: 24.5, height: 24.5 });
+  });
+
+  it('puts every logo in /marques.svg, where the tiles point', () => {
+    const svg = brandLogosSvg();
+    const ids = Object.keys(BRAND_LOGOS) as BrandLogoId[];
+    expect(svg.match(/<symbol /g)).toHaveLength(ids.length);
+    for (const id of ids) {
+      expect(svg).toContain(`<symbol id="${id}" viewBox="${BRAND_LOGOS[id].viewBox}">`);
+      expect(brandLogoImage(id).src).toMatch(new RegExp(`^/marques\\.svg\\?v=\\d+#${id}$`));
+    }
   });
 });

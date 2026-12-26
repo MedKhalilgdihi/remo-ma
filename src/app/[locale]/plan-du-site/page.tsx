@@ -9,6 +9,7 @@
 
 import type { Metadata } from 'next';
 import Link from '@/components/ui/ShopLink';
+import LinkList, { type LinkItem } from '@/components/ui/LinkList';
 import {
   getCategories,
   getProductLinks,
@@ -56,6 +57,8 @@ const PAGES = [
   { href: '/confidentialite', fr: 'Confidentialité',   ar: 'سياسة الخصوصية' },
   { href: '/conditions-generales', fr: 'Conditions générales de vente', ar: 'شروط البيع العامة' },
 ];
+
+const links = (products: ProductLink[]): LinkItem[] => products.map(p => [p.slug, p.name]);
 
 export default async function SiteMapPage({ params }: PageProps) {
   const { locale } = await params;
@@ -112,31 +115,22 @@ export default async function SiteMapPage({ params }: PageProps) {
           <h2 id="sitemap-pages" className="mb-4 text-[17px] font-bold text-[var(--color-text-primary)]">
             {isAr ? 'صفحات مفيدة' : 'Pages utiles'}
           </h2>
-          <ul className="flex flex-col gap-2.5">
-            {PAGES.map(page => (
-              <li key={page.href}>
-                <Link href={`/${locale}${page.href}`} className="text-[14px] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]">
-                  {isAr ? page.ar : page.fr}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <LinkList
+            base={`/${locale}`}
+            items={PAGES.map(page => [page.href, isAr ? page.ar : page.fr])}
+            className="map-links flex flex-col gap-2.5"
+          />
         </section>
 
         <section aria-labelledby="sitemap-categories">
           <h2 id="sitemap-categories" className="mb-4 text-[17px] font-bold text-[var(--color-text-primary)]">
             {isAr ? 'الأقسام' : 'Catégories'}
           </h2>
-          <ul className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-            {shownCategories.map(cat => (
-              <li key={cat.id}>
-                <Link href={`/${locale}/category/${cat.slug}`} className="text-[14px] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]">
-                  {label(cat)}
-                  <span className="ms-1.5 text-[12.5px] text-[var(--color-text-muted)]">({cat.productCount})</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <LinkList
+            base={`/${locale}/category/`}
+            items={shownCategories.map(cat => [cat.slug, label(cat), `(${cat.productCount})`])}
+            className="map-links grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2"
+          />
         </section>
       </div>
 
@@ -150,15 +144,7 @@ export default async function SiteMapPage({ params }: PageProps) {
               </Link>
               <span className="ms-2 text-[13px] font-medium text-[var(--color-text-muted)]">({items.length})</span>
             </h2>
-            <ul className="columns-1 gap-8 sm:columns-2 lg:columns-3">
-              {items.map(product => (
-                <li key={product.id} className="mb-2 break-inside-avoid">
-                  <Link href={`/${locale}/product/${product.slug}`} className="text-[13.5px] leading-[1.5] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]">
-                    {product.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <LinkList base={`/${locale}/product/`} items={links(items)} className="map-products columns-1 gap-8 sm:columns-2 lg:columns-3" />
           </section>
         ))}
 
@@ -167,15 +153,7 @@ export default async function SiteMapPage({ params }: PageProps) {
             <h2 id="sitemap-others" className="mb-4 text-[17px] font-bold text-[var(--color-text-primary)]">
               {isAr ? 'منتجات أخرى' : 'Autres produits'}
             </h2>
-            <ul className="columns-1 gap-8 sm:columns-2 lg:columns-3">
-              {others.map(product => (
-                <li key={product.id} className="mb-2 break-inside-avoid">
-                  <Link href={`/${locale}/product/${product.slug}`} className="text-[13.5px] leading-[1.5] text-[var(--color-text-secondary)] hover:text-[var(--color-primary)]">
-                    {product.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <LinkList base={`/${locale}/product/`} items={links(others)} className="map-products columns-1 gap-8 sm:columns-2 lg:columns-3" />
           </section>
         )}
       </div>

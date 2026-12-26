@@ -1,10 +1,11 @@
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, setRequestLocale } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { locales, localeConfig, type Locale } from '@/i18n/config';
 import HtmlDocument from '@/app/HtmlDocument';
 import { Header, Footer, MobileBottomNav, TrustBar } from '@/components/layout';
 import ThemeKeeper from '@/components/layout/ThemeKeeper';
+import IconSprite from '@/components/ui/IconSprite';
 import FloatingCartButton from '@/components/layout/FloatingCartButton';
 import CompareBar          from '@/components/product/CompareBarLoader';
 import WhatsAppFloat       from '@/components/trust/WhatsAppFloat';
@@ -64,7 +65,6 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   // then served to every visitor until its `revalidate`).
   setRequestLocale(locale);
 
-  const messages = await getMessages();
   const { dir } = localeConfig[locale as Locale];
 
   // Fetch nav categories — two-step: parent:0 first, slug fallback if insufficient.
@@ -91,13 +91,16 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
 
   return (
     <HtmlDocument locale={locale as Locale}>
-      <NextIntlClientProvider locale={locale} messages={messages}>
+      {/* messages={null}: no component calls useTranslations, and the whole
+          translation file was being sent inside every page (5 KB). */}
+      <NextIntlClientProvider locale={locale} messages={null}>
         <ThemeKeeper />
         {/* Read-only WebMCP search tool for in-browser AI agents (inline, before hydration) */}
         <WebMcpTools />
         <Analytics />
         <SiteSchemas locale={locale} />
         <div dir={dir} lang={locale} className="flex flex-col min-h-screen overflow-x-hidden">
+          <IconSprite />
           {/* Skip-to-content — WCAG 2.4.1 bypass block */}
           <a
             href="#main-content"
@@ -106,7 +109,11 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
             {locale === 'ar' ? 'انتقل إلى المحتوى الرئيسي' : 'Aller au contenu principal'}
           </a>
           <TrustBar locale={locale} />
-          <Header locale={locale} navCategories={navCategories} searchCategories={searchCategories} />
+          <Header
+            locale={locale}
+            navCategories={navCategories.map(({ slug, name }) => ({ slug, name }))}
+            searchCategories={searchCategories}
+          />
           <main id="main-content" className="flex-1 pb-[72px] md:pb-0">{children}</main>
           <Footer locale={locale} brandCategories={brandCategories} />
           <MobileBottomNav />

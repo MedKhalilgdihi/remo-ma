@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./components.css";
 @source "../";
 
 /* `dark:` utilities follow the .dark class on <html> (ThemeToggle), not the OS setting */

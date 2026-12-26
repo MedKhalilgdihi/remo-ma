@@ -19,11 +19,12 @@
  *  - No heavy motion — all transitions ≤ 350 ms CSS
  */
 
-import Image from 'next/image';
 import { buildProductGalleryAlt } from '@/lib/iseo/alt-text';
 import Link  from '@/components/ui/ShopLink';
+import TileImage from '@/components/ui/TileImage';
 import dynamic from 'next/dynamic';
-import { Plus, Check, Heart, Truck, Eye } from 'lucide-react';
+import { Check, Truck } from 'lucide-react';
+import { SpriteIcon } from '@/components/ui/IconSprite';
 
 const QuickViewModal = dynamic(() => import('@/components/product/QuickViewModal'), { ssr: false });
 import { useLocale } from 'next-intl';
@@ -199,44 +200,29 @@ export default function ProductCard({
     setTimeout(() => setQuickAdded(false), 1100);
   }, [quickAdded, isSoldOut, addItem, product, pushToast, name, locale]);
 
+  // Styles: app/components.css (".pc…"). A page shows up to 48 cards, so the
+  // class lists live there once instead of 2.5 KB in every card.
+  const badge = isSoldOut
+    ? { style: 'pc-badge-out',  text: isRTL ? 'نفذ' : 'Épuisé' }
+    : showDiscount
+      ? { style: 'pc-badge-sale', text: isRTL ? `خصم ${discount}%` : `-${discount}%` }
+      : product.isNew
+        ? { style: 'pc-badge-new', text: isRTL ? 'جديد' : 'Nouveau' }
+        : null;
+
   return (
-    // Card: white tile with a hairline border that lifts on hover — gives
-    // every grid a clear, "shop" structure.
-    <article
-      className={cn(
-        'group relative flex h-full flex-col rounded-[18px] border border-[var(--color-surface-border)] bg-white p-2 sm:p-2.5',
-        'transition-all duration-300 ease-out',
-        'hover:-translate-y-[2px] hover:border-transparent hover:shadow-[0_6px_16px_rgba(0,0,0,0.06),0_18px_40px_rgba(0,0,0,0.08)]',
-        isSoldOut && 'opacity-55',
-        className,
-      )}
-    >
+    <article className={cn('group pc', isSoldOut && 'opacity-55', className)}>
 
-      {/* ── IMAGE FRAME ──────────────────────────────────────────────────── */}
-      <div
-        className="relative overflow-hidden rounded-[12px]"
-        style={{ backgroundColor: 'var(--color-surface-product, #F4F4F2)' }}
-      >
-
-        {/* FIX: aspect-ratio moved to div wrapper — <a> tags collapse on mobile Safari */}
-        <div
-          className="relative"
-          style={{ aspectRatio: '4/5' }}
-        >
-          <Link
-            href={pdpHref}
-            className="absolute inset-0"
-            tabIndex={-1}
-            aria-hidden="true"
-          >
+      <div className="pc-frame">
+        {/* aspect-ratio is on this div: <a> tags collapse on mobile Safari */}
+        <div className="pc-photo">
+          <Link href={pdpHref} tabIndex={-1} aria-hidden="true">
             {hasImage ? (
-              <Image
+              <TileImage
                 src={image1.url}
                 alt={buildProductGalleryAlt(product, 0, locale === 'ar' ? 'ar' : 'fr', image1.alt)}
-                fill
                 sizes="(max-width: 639px) 46vw, (max-width: 1023px) 31vw, 280px"
                 quality={70}
-                className="object-contain p-3 sm:p-4 mix-blend-multiply transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                 priority={priority}
               />
             ) : (
@@ -247,41 +233,16 @@ export default function ProductCard({
                 }}
               />
             )}
-
           </Link>
         </div>
 
-        {/* ── BADGES — top-start ── */}
-        <div
-          className={cn(
-            'absolute top-2.5 z-10 flex flex-col gap-1.5 pointer-events-none',
-            isRTL ? 'right-2.5' : 'left-2.5',
-          )}
-        >
-          {showDiscount && (
-            <span className="inline-flex items-center h-[22px] px-[9px] rounded-full text-[11px] font-bold tracking-[0.01em] text-white leading-none bg-[var(--color-sale)]">
-              {isRTL ? `خصم ${discount}%` : `-${discount}%`}
-            </span>
-          )}
-          {!showDiscount && product.isNew && !isSoldOut && (
-            <span className="inline-flex items-center h-[22px] px-[9px] rounded-full text-[11px] font-semibold leading-none bg-white text-[var(--color-text-primary)] border border-[var(--color-surface-border)]">
-              {isRTL ? 'جديد' : 'Nouveau'}
-            </span>
-          )}
-          {isSoldOut && (
-            <span className="inline-flex items-center h-[20px] px-[8px] rounded-full text-[9.5px] font-bold tracking-[0.02em] leading-none bg-black/70 text-white backdrop-blur-[4px]">
-              {isRTL ? 'نفذ' : 'Épuisé'}
-            </span>
-          )}
-        </div>
+        {badge && (
+          <div className="pc-badges">
+            <span className={`pc-badge ${badge.style}`}>{badge.text}</span>
+          </div>
+        )}
 
-        {/* ── WISHLIST — top-end, with burst animation ── */}
-        <div
-          className={cn(
-            'absolute top-2.5 z-10',
-            isRTL ? 'left-2.5' : 'right-2.5',
-          )}
-        >
+        <div className="pc-wish">
           {/* Floating heart particle */}
           {floatHeart && (
             <span
@@ -291,7 +252,6 @@ export default function ProductCard({
               ♥
             </span>
           )}
-
           <button
             onClick={handleWishlist}
             aria-label={
@@ -299,130 +259,56 @@ export default function ProductCard({
                 ? (isWished ? 'إزالة من المفضلة' : 'إضافة للمفضلة')
                 : (isWished ? 'Retirer des favoris' : 'Ajouter aux favoris')
             }
-            className={cn(
-              'relative w-[32px] h-[32px] rounded-full flex items-center justify-center',
-              'touch-manipulation',
-              'transition-colors duration-200',
-              isWished
-                ? 'bg-[var(--color-sale)]/10 text-[var(--color-sale)]'
-                : 'bg-black/[0.07] text-[var(--color-text-muted)] hover:bg-black/[0.11] hover:text-[var(--color-text-secondary)]',
-            )}
+            className={isWished ? 'is-on' : undefined}
           >
-            <Heart
-              size={13}
-              strokeWidth={isWished ? 0 : 2}
-              className={cn(
-                'transition-all duration-200',
-                isWished && 'fill-[var(--color-sale)]',
-                wishedAnim && 'animate-heart-pop',
-              )}
-            />
+            <SpriteIcon name="heart" size={13} strokeWidth={isWished ? 0 : 2} className={wishedAnim ? 'animate-heart-pop' : undefined} />
           </button>
         </div>
 
         {/* Best-seller chip — bottom-start */}
         {product.isBestSeller && !isSoldOut && !showScarcity && (
-          <span
-            className={cn(
-              'absolute bottom-2.5 z-10 pointer-events-none',
-              isRTL ? 'right-2.5' : 'left-2.5',
-              'inline-flex items-center h-[18px] px-[7px]',
-              'rounded-full text-[8.5px] font-bold tracking-[0.04em] leading-none',
-              'bg-[var(--color-warning-bg)] text-[var(--color-scarcity)]',
-            )}
-          >
+          <span className="absolute bottom-2.5 start-2.5 z-10 pointer-events-none inline-flex items-center h-[18px] px-[7px] rounded-full text-[8.5px] font-bold tracking-[0.04em] leading-none bg-[var(--color-warning-bg)] text-[var(--color-scarcity)]">
             {isRTL ? 'الأكثر مبيعاً' : 'Meilleure vente'}
           </span>
         )}
 
-        {/* ── DESKTOP HOVER CTA ── */}
+        {/* Add to cart: a bar on hover on desktop, a round button on phones */}
         {!isSoldOut && (
-          <div
-            className={cn(
-              'absolute inset-x-0 bottom-0 hidden md:block z-20',
-              'pointer-events-none group-hover:pointer-events-auto',
-            )}
-          >
+          <>
+            <div className="pc-add-bar">
+              <button type="button" onClick={handleQuickAdd}>
+                {quickAdded
+                  ? <Check size={12} strokeWidth={2.5} className="animate-quick-add-flash" aria-hidden="true" />
+                  : <SpriteIcon name="plus" size={11} strokeWidth={2.5} />}
+                {quickAdded
+                  ? (isRTL ? 'تمت الإضافة ✓' : 'Ajouté ✓')
+                  : (isRTL ? 'إضافة للسلة' : 'Ajouter au panier')}
+              </button>
+            </div>
             <button
               type="button"
+              aria-label={isRTL ? 'إضافة للسلة' : 'Ajouter'}
               onClick={handleQuickAdd}
-              className={cn(
-                'flex items-center justify-center gap-[6px]',
-                'mx-2.5 mb-2.5 w-[calc(100%-20px)] h-[38px] rounded-[var(--radius-md)]',
-                'bg-[var(--color-cta)] text-white',
-                'text-[11.5px] font-semibold tracking-[-0.01em]',
-                'shadow-[0_4px_16px_rgba(0,0,0,0.20)]',
-                'hover:bg-[var(--color-cta-hover)] transition-colors duration-150',
-                'translate-y-[8px] opacity-0',
-                'group-hover:translate-y-0 group-hover:opacity-100',
-                'transition-all duration-[var(--duration-hover)] ease-out',
-                'cursor-pointer',
-              )}
+              className={quickAdded ? 'pc-add is-on' : 'pc-add'}
             >
-              {quickAdded ? (
-                <Check size={12} strokeWidth={2.5} className="animate-quick-add-flash" aria-hidden="true" />
-              ) : (
-                <Plus size={11} strokeWidth={2.5} aria-hidden="true" />
-              )}
               {quickAdded
-                ? (isRTL ? 'تمت الإضافة ✓' : 'Ajouté ✓')
-                : (isRTL ? 'إضافة للسلة' : 'Ajouter au panier')}
+                ? <Check size={13} strokeWidth={2.5} className="animate-quick-add-flash" aria-hidden="true" />
+                : <SpriteIcon name="plus" size={14} strokeWidth={2.4} />}
             </button>
-          </div>
+          </>
         )}
 
-        {/* ── MOBILE QUICK-ADD pill — always visible ── */}
-        {!isSoldOut && (
-          <button
-            type="button"
-            aria-label={isRTL ? 'إضافة للسلة' : 'Ajouter'}
-            onClick={handleQuickAdd}
-            className={cn(
-              'absolute bottom-2.5 z-10 md:hidden',
-              isRTL ? 'left-2.5' : 'right-2.5',
-              'w-[36px] h-[36px] rounded-full',
-              'flex items-center justify-center',
-              'touch-manipulation select-none cursor-pointer',
-              'shadow-[0_2px_10px_rgba(0,0,0,0.22)]',
-              'active:scale-90 transition-all duration-100',
-              quickAdded
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[var(--color-cta)]/85 backdrop-blur-[6px] text-white',
-            )}
-          >
-            {quickAdded ? (
-              <Check size={13} strokeWidth={2.5} className="animate-quick-add-flash" aria-hidden="true" />
-            ) : (
-              <Plus size={14} strokeWidth={2.4} aria-hidden="true" />
-            )}
-          </button>
-        )}
-
-        {/* ── QUICK VIEW button — desktop, appears on hover ── */}
+        {/* Quick view — desktop, on hover, above the "add to cart" bar */}
         <button
           type="button"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); setQuickViewOpen(true); }}
           aria-label={isRTL ? 'عرض سريع' : 'Aperçu rapide'}
-          className={cn(
-            'absolute bottom-2.5 z-20 hidden md:flex items-center gap-[5px]',
-            isRTL ? 'right-2.5' : 'left-2.5',
-            'h-[28px] px-2.5 rounded-full',
-            'bg-white/90 backdrop-blur-[6px] text-[var(--color-text-secondary)]',
-            'text-[10px] font-semibold',
-            'shadow-[0_2px_8px_rgba(0,0,0,0.14)]',
-            'opacity-0 translate-y-1',
-            'group-hover:opacity-100 group-hover:translate-y-0',
-            'transition-all duration-200',
-            'cursor-pointer',
-            // Hide when desktop ATC is visible (they share the bottom space)
-            'group-hover:bottom-[52px]',
-          )}
+          className="pc-view"
         >
-          <Eye size={11} strokeWidth={2} />
+          <SpriteIcon name="eye" size={11} />
           {isRTL ? 'عرض سريع' : 'Aperçu'}
         </button>
-
-      </div>{/* end image frame */}
+      </div>
 
       {/* Quick View Modal */}
       {quickViewOpen && (
@@ -432,7 +318,7 @@ export default function ProductCard({
       {/* ── INFO AREA ─────────────────────────────────────────────────────── */}
       {/* Direction comes from the page `dir` — no items-end/row-reverse hacks
           (they pushed Arabic text to the wrong side). */}
-      <div className="mt-2.5 flex flex-1 flex-col gap-[5px] px-1 pb-1">
+      <div className="pc-info">
 
         {/* Rank */}
         {rank && (
@@ -452,16 +338,7 @@ export default function ProductCard({
         )}
 
         {/* Name */}
-        <Link
-          href={pdpHref}
-          className={cn(
-            'text-[13.5px] font-[450] leading-[1.45] tracking-[-0.005em]',
-            'text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] transition-colors duration-200',
-            'line-clamp-2',
-          )}
-        >
-          {name}
-        </Link>
+<Link href={pdpHref} className="pc-name">{name}</Link>
 
         {/* Rating + sold count */}
         {(typeof product.rating === 'number' && product.rating > 0 || showSoldCount) && (
@@ -480,15 +357,9 @@ export default function ProductCard({
         )}
 
         {/* Price */}
-        <div className="flex items-baseline gap-[8px] mt-[1px]">
-          <span className="text-[15px] font-bold tracking-[-0.025em] text-[var(--color-text-primary)]">
-            {formatPrice(product.price)}
-          </span>
-          {isOnSale && discount >= 5 && (
-            <span className="text-[11px] text-[var(--color-text-subtle)] line-through tabular-nums font-normal">
-              {formatPrice(product.originalPrice!)}
-            </span>
-          )}
+        <div className="pc-price">
+          <b>{formatPrice(product.price)}</b>
+          {isOnSale && discount >= 5 && <del>{formatPrice(product.originalPrice!)}</del>}
         </div>
 
         {/* Savings */}

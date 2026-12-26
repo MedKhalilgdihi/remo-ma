@@ -1,7 +1,11 @@
 /** "2nd item" offer: amounts, eligible categories, cart totals. */
 
 import { describe, expect, it } from 'vitest';
-import { isOfferCategory, secondItemOffer, secondItemTerms, type OfferLine } from '../second-item';
+import {
+  SECOND_ITEM_OFFER, isOfferCategory, offerBoxCopy, secondItemFact, secondItemMeta, secondItemOffer, secondItemTerms, type OfferLine,
+} from '../second-item';
+import { getStoreFAQ } from '@/lib/geo/faq';
+import { storeFactsMarkdown } from '@/lib/geo/markdown';
 
 const line = (unitPrice: number, quantity = 1, eligible = true): OfferLine => ({ unitPrice, quantity, eligible });
 const discount = (lines: OfferLine[], percent = 10) => secondItemOffer(lines, percent).discount;
@@ -59,4 +63,25 @@ describe('offer scope', () => {
 it('states the rule in both languages', () => {
   expect(secondItemTerms('fr')).toContain('%');
   expect(secondItemTerms('ar')).toContain('%');
+});
+
+describe('texts about the offer', () => {
+  it('quotes the amounts the cart applies', () => {
+    const { discount: off } = secondItemOffer([line(45, 2)]);
+    for (const text of [offerBoxCopy(false)?.detail, offerBoxCopy(true)?.detail, secondItemFact('fr'), secondItemFact('ar')]) {
+      expect(text).toContain(String(90 - off).replace('.', ','));
+      expect(text).toContain('90');
+    }
+    for (const text of [secondItemMeta(false), secondItemMeta(true), secondItemFact('fr'), secondItemFact('ar')]) {
+      expect(text).toContain(String(SECOND_ITEM_OFFER.percent));
+    }
+  });
+
+  it('reaches the homepage FAQ, the Markdown facts and both languages', () => {
+    for (const locale of ['fr', 'ar'] as const) {
+      const fact = secondItemFact(locale) ?? '';
+      expect(getStoreFAQ(locale).filter(entry => entry.answer.includes(fact))).toHaveLength(1);
+      expect(storeFactsMarkdown(locale)).toContain(fact);
+    }
+  });
 });

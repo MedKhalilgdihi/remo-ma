@@ -1,7 +1,10 @@
+'use client';
+
 /**
  * TrustPillars — four store guarantees, between two product sections.
  *
- * RSC, no animation. Every number comes from lib/geo/facts.ts (the same
+ * No hooks, no animation ('use client' only so that the page carries it once,
+ * see ServicesBanner). Every number comes from lib/geo/facts.ts (the same
  * values checkout charges), so this block can never contradict checkout,
  * the FAQ or the JSON-LD. No unverifiable claims (e.g. support hours).
  */

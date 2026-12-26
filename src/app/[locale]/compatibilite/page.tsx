@@ -13,10 +13,10 @@
  */
 
 import type { Metadata } from 'next';
-import Link from '@/components/ui/ShopLink';
+import LinkList from '@/components/ui/LinkList';
 import { cn } from '@/lib/utils';
 import { requireDeviceIndex } from '@/lib/catalog/device-index.server';
-import { brandName, isIndexableDevice, indexableDevices, type DeviceIndex } from '@/lib/catalog/device-index';
+import { brandName, devicePath, isIndexableDevice, indexableDevices, type DeviceEntry, type DeviceIndex } from '@/lib/catalog/device-index';
 import { productsAr } from '@/lib/catalog/phone-brands';
 import JsonLd from '@/components/seo/JsonLd';
 import Breadcrumb from '@/components/ui/Breadcrumb';
@@ -175,6 +175,8 @@ export default async function CompatibiliteHubPage({
               const live  = b.devices.filter(d => d.inStock > 0);
               const main  = live.filter(isIndexableDevice);
               const other = live.filter(d => !isIndexableDevice(d));
+              // "Galaxy A16" under "Coques Samsung"
+              const shortName = (d: DeviceEntry) => d.label.replace(new RegExp(`^${b.brand}\\s+`), '');
               return (
                 <section key={b.brand} id={brandAnchor(b.brand)} className="scroll-mt-24">
                   <h2 className="mb-1 text-[18px] font-bold text-[var(--color-text-primary)]">
@@ -187,39 +189,21 @@ export default async function CompatibiliteHubPage({
                   </p>
 
                   {main.length > 0 && (
-                    <ul className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                      {main.map(d => (
-                        <li key={d.key}>
-                          <Link
-                            href={`/${locale}/compatibilite/${d.key}`}
-                            className="flex h-full items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-surface-border)] bg-[var(--color-surface-warm)] px-3 py-2.5 transition-colors hover:border-[var(--color-text-primary)]"
-                          >
-                            <span className="text-[13px] font-semibold leading-tight text-[var(--color-text-primary)]" dir="ltr">
-                              {d.label.replace(new RegExp(`^${b.brand}\\s+`), '')}
-                            </span>
-                            <span className="flex-none text-[11px] text-[var(--color-text-muted)]">
-                              {isAr ? productsAr(d.inStock) : `${d.inStock} coques`}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    <LinkList
+                      base={devicePath(locale, '')}
+                      items={main.map(d => [d.key, shortName(d), isAr ? productsAr(d.inStock) : `${d.inStock} coques`])}
+                      className="model-cards mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+                      dir="ltr"
+                    />
                   )}
 
                   {other.length > 0 && (
-                    <ul className={cn('flex flex-wrap gap-x-3 gap-y-1.5 text-[12.5px]', main.length > 0 && 'mt-2')}>
-                      {other.map(d => (
-                        <li key={d.key}>
-                          <Link
-                            href={`/${locale}/compatibilite/${d.key}`}
-                            className="text-[var(--color-text-muted)] underline-offset-2 hover:text-[var(--color-text-primary)] hover:underline"
-                            dir="ltr"
-                          >
-                            {d.label.replace(new RegExp(`^${b.brand}\\s+`), '')}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                    <LinkList
+                      base={devicePath(locale, '')}
+                      items={other.map(d => [d.key, shortName(d)])}
+                      className={cn('model-names flex flex-wrap gap-x-3 gap-y-1.5 text-[12.5px]', main.length > 0 && 'mt-2')}
+                      dir="ltr"
+                    />
                   )}
                 </section>
               );

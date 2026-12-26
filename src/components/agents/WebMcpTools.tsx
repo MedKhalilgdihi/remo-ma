@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * WebMcpTools — registers a read-only WebMCP tool for in-browser AI agents.
  * ─────────────────────────────────────────────────────────────────────────────
@@ -16,6 +18,9 @@
  * or if a client component fails. If modelContext only appears later (a
  * polyfill loaded by the agent), it tries once more on `load`.
  * Everything is in try/catch: it can never break the page.
+ *
+ * 'use client' so that the script is in the page once (HTML), not a second time
+ * in the React data. It still runs while the page is being read.
  */
 
 import { WEBMCP_INLINE_SCRIPT } from '@/lib/agents/webmcp-script';
