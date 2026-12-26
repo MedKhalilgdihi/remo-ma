@@ -316,7 +316,7 @@ export default function TrackOrderPage() {
               className="rounded-[var(--radius-lg)] border p-5"
               style={{ backgroundColor: cfg.bg, borderColor: cfg.color + '33' }}
             >
-              <div className={cn('flex items-center gap-3 mb-4', isRTL && 'flex-row-reverse')}>
+              <div className="flex items-center gap-3 mb-4">
                 <span style={{ color: cfg.color }}>{cfg.icon}</span>
                 <div className={isRTL ? 'text-right' : ''}>
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
@@ -408,7 +408,7 @@ export default function TrackOrderPage() {
 
             {/* Delivery info */}
             <div className="bg-white border border-[var(--color-surface-border)] rounded-[var(--radius-md)] p-4">
-              <div className={cn('flex items-center gap-2 mb-3', isRTL && 'flex-row-reverse')}>
+              <div className="flex items-center gap-2 mb-3">
                 <MapPin size={15} className="text-[var(--color-text-muted)]" />
                 <p className="text-[11.5px] font-bold uppercase tracking-wide text-[var(--color-text-muted)]">
                   {isRTL ? 'عنوان التوصيل' : 'Adresse de livraison'}
@@ -418,11 +418,11 @@ export default function TrackOrderPage() {
                 <p className="font-semibold">
                   {order.shipping.first_name} {order.shipping.last_name}
                 </p>
-                <p className="text-[var(--color-text-muted)]">{order.shipping.address_1}</p>
+                <p className="text-[var(--color-text-muted)]"><bdi>{order.shipping.address_1}</bdi></p>
                 <p className="text-[var(--color-text-muted)]">{order.shipping.city}</p>
               </div>
               {order.billing.phone && (
-                <div className={cn('flex items-center gap-2 mt-2 pt-2 border-t border-[var(--color-surface-border)]', isRTL && 'flex-row-reverse')}>
+                <div className="flex items-center gap-2 mt-2 pt-2 border-t border-[var(--color-surface-border)]">
                   <Phone size={13} className="text-[var(--color-text-muted)]" />
                   <p className="text-[12.5px] text-[var(--color-text-muted)]">{order.billing.phone}</p>
                 </div>
@@ -438,7 +438,7 @@ export default function TrackOrderPage() {
               </div>
               <div className="divide-y divide-[var(--color-surface-border)]">
                 {order.line_items.map((item) => (
-                  <div key={item.id} className={cn('flex items-center gap-3 px-4 py-3', isRTL && 'flex-row-reverse')}>
+                  <div key={item.id} className="flex items-center gap-3 px-4 py-3">
                     {/* Image placeholder */}
                     <div className="w-10 h-10 rounded-lg bg-[var(--color-surface-muted)] flex-none flex items-center justify-center text-[18px]">
                       {item.image?.src ? (
@@ -447,7 +447,8 @@ export default function TrackOrderPage() {
                       ) : '📦'}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-semibold text-[var(--color-text-primary)] truncate">
+                      {/* The order keeps the French name: in Arabic it was cut at its beginning */}
+                      <p dir="auto" className={cn('text-[13px] font-semibold text-[var(--color-text-primary)] line-clamp-2', isRTL && 'text-right')}>
                         {item.name}
                       </p>
                       <p className="text-[11.5px] text-[var(--color-text-muted)]">
@@ -463,12 +464,12 @@ export default function TrackOrderPage() {
               {/* Totals */}
               <div className="px-4 py-3 bg-[var(--color-surface-warm)] border-t border-[var(--color-surface-border)]">
                 {order.discounts?.map((amount, i) => (
-                  <div key={i} className={cn('flex items-center justify-between text-[12.5px] font-semibold text-[var(--color-success)] mb-1', isRTL && 'flex-row-reverse')}>
+                  <div key={i} className="flex items-center justify-between text-[12.5px] font-semibold text-[var(--color-success)] mb-1">
                     <span>{isRTL ? 'تخفيض' : 'Remise'}</span>
                     <span dir="ltr">−{formatPrice(-amount)}</span>
                   </div>
                 ))}
-                <div className={cn('flex items-center justify-between text-[12.5px] text-[var(--color-text-muted)] mb-1', isRTL && 'flex-row-reverse')}>
+                <div className="flex items-center justify-between text-[12.5px] text-[var(--color-text-muted)] mb-1">
                   <span>{isRTL ? 'تكاليف التوصيل' : 'Frais de livraison'}</span>
                   <span>
                     {parseFloat(order.shipping_total) === 0
@@ -476,7 +477,7 @@ export default function TrackOrderPage() {
                       : formatPrice(parseFloat(order.shipping_total))}
                   </span>
                 </div>
-                <div className={cn('flex items-center justify-between text-[14px] font-black text-[var(--color-text-primary)]', isRTL && 'flex-row-reverse')}>
+                <div className="flex items-center justify-between text-[14px] font-black text-[var(--color-text-primary)]">
                   <span>{isRTL ? 'المجموع' : 'Total'}</span>
                   <span>{formatPrice(parseFloat(order.total))}</span>
                 </div>
@@ -507,7 +508,6 @@ export default function TrackOrderPage() {
                 'text-[12.5px] font-semibold text-[var(--color-text-secondary)]',
                 'hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]',
                 'transition-colors duration-150',
-                isRTL && 'flex-row-reverse',
               )}
             >
               {isRTL ? 'متابعة التسوق' : 'Continuer mes achats'}

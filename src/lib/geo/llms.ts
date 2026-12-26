@@ -30,6 +30,7 @@ import { getAllComparisons } from '@/lib/eeat/comparisons';
 import { getExpert } from '@/lib/eeat/experts';
 import type { DeviceEntry } from '@/lib/catalog/device-index';
 import { devicesWithProducts } from '@/lib/catalog/device-pages';
+import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import { getCitiesSortedByRank, formatDeliveryTime, getCityShippingFee } from '@/lib/lso/cities';
 import type { Product, Category } from '@/types';
 import {
@@ -90,7 +91,7 @@ async function safeAllProducts(): Promise<Product[]> {
   const PER_PAGE = 50;
   const all: Product[] = [];
   try {
-    for (let page = 1; page <= 20; page++) {
+    for (let page = 1; page <= MAX_CATALOG_PAGES; page++) {
       const batch = await getProducts(
         { per_page: PER_PAGE, page, status: 'publish', orderby: 'date', order: 'desc' },
         REVALIDATE,

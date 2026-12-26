@@ -26,6 +26,7 @@
 
 import { NextResponse } from 'next/server';
 import { getProducts } from '@/lib/woocommerce.server';
+import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import { buildProductGalleryAlt } from '@/lib/iseo';
 
 export const dynamic    = 'force-dynamic';
@@ -48,7 +49,7 @@ export async function GET() {
   // Every published product (the old version stopped at 500 of 663).
   // 50 per page keeps each cached response under the 2 MB fetch-cache limit.
   const PER_PAGE = 50;
-  for (let page = 1; page <= 20; page++) {
+  for (let page = 1; page <= MAX_CATALOG_PAGES; page++) {
     const batch = await getProducts(
       { per_page: PER_PAGE, page, status: 'publish' },
       { revalidate: 21600 },

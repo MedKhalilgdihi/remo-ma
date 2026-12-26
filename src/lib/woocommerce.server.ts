@@ -23,6 +23,7 @@ import type {
 import type { Product, Category } from '@/types';
 import { categoryNameAr, categoryDescription } from '@/lib/catalog/category-copy';
 import type { CatalogRow } from '@/lib/catalog/device-index';
+import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import { hasArabic, parseQuery, searchRows, type SearchRow } from '@/lib/search/arabic-search';
 import { isOfferCategory } from '@/lib/offers/second-item';
 import { log, logTimer } from '@/lib/logger';
@@ -686,7 +687,7 @@ export async function getProductLinks(options: FetchOptions = {}): Promise<Produ
   const PER_PAGE = 100;
   const all: ProductLink[] = [];
 
-  for (let page = 1; page <= 20; page++) {
+  for (let page = 1; page <= MAX_CATALOG_PAGES; page++) {
     const batch = await wcFetch<Row[]>(
       '/products',
       { per_page: PER_PAGE, page, status: 'publish', orderby: 'title', order: 'asc', _fields: 'id,name,slug,categories' },
@@ -717,7 +718,7 @@ export async function getCatalogRows(options: FetchOptions = {}): Promise<Catalo
   const PER_PAGE = 100;
   const all: CatalogRow[] = [];
 
-  for (let page = 1; page <= 20; page++) {
+  for (let page = 1; page <= MAX_CATALOG_PAGES; page++) {
     const batch = await wcFetch<Row[]>(
       '/products',
       { per_page: PER_PAGE, page, status: 'publish', orderby: 'id', order: 'asc', _fields: 'id,name,slug,price,stock_status' },
@@ -751,7 +752,7 @@ export async function getCategoryProductNames(
   const PER_PAGE = 100;
   const all: { id: string; name: string }[] = [];
 
-  for (let page = 1; page <= 10; page++) {
+  for (let page = 1; page <= MAX_CATALOG_PAGES; page++) {
     const batch = await wcFetch<Row[]>(
       '/products',
       { category: String(categoryId), per_page: PER_PAGE, page, status: 'publish', orderby: 'popularity', order: 'desc', _fields: 'id,name' },

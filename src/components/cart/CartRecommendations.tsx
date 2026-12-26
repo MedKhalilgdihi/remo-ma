@@ -121,7 +121,7 @@ function RecoProductCard({
           </p>
         </Link>
         <p className="text-[12px] font-bold text-[var(--color-brand)] mt-0.5">
-          {formatPrice(product.price)} MAD
+          {formatPrice(product.price)}
         </p>
       </div>
 
@@ -278,8 +278,8 @@ export default function CartRecommendations({
                   </p>
                   <p className="text-[11px] text-[var(--color-text-muted)]">
                     {isRTL
-                      ? `${recoData.bundle.companions.length} \u0645\u0646\u062a\u0648\u062c \u0645\u0643\u0645\u0651\u0644 \u2014 ${formatPrice(recoData.bundle.totalPrice)} MAD \u0627\u0644\u0645\u062c\u0645\u0648\u0639`
-                      : `${recoData.bundle.companions.length} produit${recoData.bundle.companions.length > 1 ? 's' : ''} compl\u00e9mentaire${recoData.bundle.companions.length > 1 ? 's' : ''} \u2014 ${formatPrice(recoData.bundle.totalPrice)} MAD au total`}
+                      ? `${recoData.bundle.companions.length} \u0645\u0646\u062a\u0648\u062c \u0645\u0643\u0645\u0651\u0644 \u2014 ${formatPrice(recoData.bundle.totalPrice)} \u0627\u0644\u0645\u062c\u0645\u0648\u0639`
+                      : `${recoData.bundle.companions.length} produit${recoData.bundle.companions.length > 1 ? 's' : ''} compl\u00e9mentaire${recoData.bundle.companions.length > 1 ? 's' : ''} \u2014 ${formatPrice(recoData.bundle.totalPrice)} au total`}
                   </p>
                   <button
                     onClick={() => recoData.bundle?.companions.forEach(p => handleAdd(p))}

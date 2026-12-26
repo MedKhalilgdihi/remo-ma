@@ -42,6 +42,7 @@ import {
   SHIPPING_FEE_MIN,
   SHIPPING_FEE_MAX,
   amountToFreeShipping,
+  getPublicWhatsAppNumber,
   qualifiesForFreeShipping,
 } from '@/lib/geo/facts';
 
@@ -213,6 +214,9 @@ function CartItemRow({ item, isRTL, locale, onRemove, onUpdateQty }: CartItemRow
   );
 }
 
+// Rows follow dir="rtl" by themselves: adding flex-row-reverse in Arabic flips
+// them back (label on the left, amount on the right).
+
 // ─── Order Summary ─────────────────────────────────────────────────────────────
 
 interface OrderSummaryProps {
@@ -225,6 +229,7 @@ interface OrderSummaryProps {
 
 function OrderSummary({ subtotal, discount, isRTL, onCheckout }: OrderSummaryProps) {
   const isFree = qualifiesForFreeShipping(subtotal);
+  const whatsapp = getPublicWhatsAppNumber();
 
   return (
     <div
@@ -241,19 +246,19 @@ function OrderSummary({ subtotal, discount, isRTL, onCheckout }: OrderSummaryPro
 
       {/* Line items */}
       <div className="space-y-3 text-[13.5px]">
-        <div className={cn('flex justify-between text-[var(--color-text-secondary)]', isRTL && 'flex-row-reverse')}>
+        <div className="flex justify-between text-[var(--color-text-secondary)]">
           <span>{isRTL ? 'المجموع الفرعي' : 'Sous-total'}</span>
           <span className="tabular-nums">{formatPrice(subtotal)}</span>
         </div>
 
         {discount > 0 && (
-          <div className={cn('flex justify-between font-semibold text-[var(--color-success)]', isRTL && 'flex-row-reverse')}>
+          <div className="flex justify-between font-semibold text-[var(--color-success)]">
             <span>{secondItemLabel(isRTL)}</span>
             <span dir="ltr" className="tabular-nums">−{formatPrice(discount)}</span>
           </div>
         )}
 
-        <div className={cn('flex justify-between text-[var(--color-text-secondary)]', isRTL && 'flex-row-reverse')}>
+        <div className="flex justify-between text-[var(--color-text-secondary)]">
           <span>{isRTL ? 'التوصيل' : 'Livraison'}</span>
           <span className="tabular-nums">
             {isFree
@@ -269,7 +274,7 @@ function OrderSummary({ subtotal, discount, isRTL, onCheckout }: OrderSummaryPro
       </div>
 
       <div className="border-t border-[var(--color-surface-border)] pt-3">
-        <div className={cn('flex justify-between items-center', isRTL && 'flex-row-reverse')}>
+        <div className="flex justify-between items-center">
           <span className="text-[15px] font-bold text-[var(--color-text-primary)]">
             {isRTL ? 'المجموع' : 'Total'}
           </span>
@@ -300,16 +305,31 @@ function OrderSummary({ subtotal, discount, isRTL, onCheckout }: OrderSummaryPro
       </button>
 
       {/* COD trust row */}
-      <div className={cn('flex items-center justify-center gap-4 pt-1', isRTL && 'flex-row-reverse')}>
-        <div className={cn('flex items-center gap-1.5 text-[11px] text-[var(--color-text-muted)]', isRTL && 'flex-row-reverse')}>
+      <div className="flex items-center justify-center gap-4 pt-1">
+        <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-text-muted)]">
           <Truck size={13} />
           {isRTL ? 'الدفع عند الاستلام' : 'Paiement à la livraison'}
         </div>
-        <div className={cn('flex items-center gap-1.5 text-[11px] text-[var(--color-text-muted)]', isRTL && 'flex-row-reverse')}>
+        <div className="flex items-center gap-1.5 text-[11px] text-[var(--color-text-muted)]">
           <ShieldCheck size={13} />
           {isRTL ? 'مضمون وآمن' : 'Achat sécurisé'}
         </div>
       </div>
+
+      {/* Phones: replaces the floating button, which covered the total and the CTA */}
+      {whatsapp && (
+        <p className="text-center text-[13px] text-[var(--color-text-secondary)] md:hidden">
+          {isRTL ? 'سؤال قبل الطلب؟ ' : 'Une question avant de commander ? '}
+          <a
+            href={`https://wa.me/${whatsapp}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block py-1.5 font-semibold text-[var(--color-primary)] underline underline-offset-2"
+          >
+            {isRTL ? 'راسلنا على واتساب' : 'Écrivez-nous sur WhatsApp'}
+          </a>
+        </p>
+      )}
     </div>
   );
 }
@@ -359,7 +379,7 @@ export default function CartPage() {
       <div className="container-remo py-6 sm:py-10">
 
         {/* Page header */}
-        <div className={cn('flex items-center gap-3 mb-8', isRTL && 'flex-row-reverse')}>
+        <div className="flex items-center gap-3 mb-8">
           <Link
             href={`/${locale}`}
             className="text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
@@ -377,7 +397,7 @@ export default function CartPage() {
 
         {/* 2nd item offer, then free shipping progress */}
         <div className="mb-6 space-y-3">
-          {offer.oneMoreCounts && <SecondItemNudge locale={locale} isRTL={isRTL} />}
+          {offer.startsWithNext && <SecondItemNudge locale={locale} isRTL={isRTL} />}
           <FreeShippingBar subtotal={subtotal} isRTL={isRTL} />
         </div>
 

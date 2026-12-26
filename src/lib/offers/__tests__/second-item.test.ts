@@ -4,24 +4,20 @@ import { describe, expect, it } from 'vitest';
 import { isOfferCategory, secondItemOffer, secondItemTerms, type OfferLine } from '../second-item';
 
 const line = (unitPrice: number, quantity = 1, eligible = true): OfferLine => ({ unitPrice, quantity, eligible });
-const discount = (lines: OfferLine[], percent = 20) => secondItemOffer(lines, percent).discount;
+const discount = (lines: OfferLine[], percent = 10) => secondItemOffer(lines, percent).discount;
 
 describe('secondItemOffer', () => {
   it('needs two items', () => {
-    expect(secondItemOffer([line(45)], 20)).toEqual({ discount: 0, oneMoreCounts: true });
-    expect(secondItemOffer([], 20)).toEqual({ discount: 0, oneMoreCounts: false });
+    expect(secondItemOffer([line(45)], 10)).toEqual({ discount: 0, startsWithNext: true });
+    expect(secondItemOffer([], 10)).toEqual({ discount: 0, startsWithNext: false });
   });
 
-  it('takes the percentage off the cheaper item of a pair', () => {
-    expect(discount([line(45, 2)])).toBe(9);
-    expect(discount([line(45), line(79)])).toBe(9);
-    expect(discount([line(245), line(29)])).toBe(5.8);
-  });
-
-  it('discounts one item per pair, the cheapest ones', () => {
-    expect(discount([line(45, 3)])).toBe(9);
-    expect(discount([line(45, 4)])).toBe(18);
-    expect(discount([line(245, 2), line(45), line(29)])).toBe(14.8); // 20 % of 45 + 29
+  it('takes the same percentage off all items, for odd and even counts', () => {
+    for (let n = 2; n <= 9; n++) {
+      expect(discount([line(45, n)]), `${n} items in one line`).toBe(4.5 * n);
+      expect(discount(Array.from({ length: n }, () => line(45))), `${n} products`).toBe(4.5 * n);
+    }
+    expect(discount([line(45), line(79), line(29)])).toBe(15.3); // 10 % of 153
   });
 
   it('leaves out products outside the offer', () => {
@@ -31,12 +27,12 @@ describe('secondItemOffer', () => {
 
   it('stays exact with cents', () => {
     expect(discount([line(41.85, 2)])).toBe(8.37);
-    expect(discount([line(45, 2)], 30)).toBe(13.5);
-    expect(discount([line(90.16, 2)], 15)).toBe(13.52);
+    expect(discount([line(41.85, 3)])).toBe(12.56);
+    expect(discount([line(45, 2)], 15)).toBe(13.5);
   });
 
   it('is off at 0 %', () => {
-    expect(secondItemOffer([line(45, 2)], 0)).toEqual({ discount: 0, oneMoreCounts: false });
+    expect(secondItemOffer([line(45, 2)], 0)).toEqual({ discount: 0, startsWithNext: false });
   });
 
   it('survives an odd saved cart', () => {

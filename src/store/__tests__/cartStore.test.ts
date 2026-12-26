@@ -101,7 +101,7 @@ describe('cartStore', () => {
     const { addItem } = useCartStore.getState();
     addItem(mockProduct({ price: 250, inSecondItemOffer: true }), 2);
     const state = useCartStore.getState();
-    const discount = 250 * SECOND_ITEM_OFFER.percent / 100;
+    const discount = 500 * SECOND_ITEM_OFFER.percent / 100;
     expect(state.subtotal).toBe(FREE_SHIPPING_THRESHOLD);
     expect(state.discount).toBe(discount);
     expect(state.shippingCost).toBe(0);
@@ -122,6 +122,27 @@ describe('cartStore', () => {
     expect(restored.subtotal).toBe(200);
     expect(restored.discount).toBe(0);
     expect(restored.couponCode).toBeUndefined();
+  });
+
+  it('gives the 2nd item offer to a cart saved before the offer existed', () => {
+    const saved = (id: string, slug: string) => ({
+      id, productId: id, quantity: 1, selectedVariants: {}, unitPrice: 45, totalPrice: 45,
+      product: mockProduct({ id, price: 45, category: { id: '9', slug, name: { fr: slug, ar: slug }, imageUrl: '' } }),
+    });
+    const restore = (...items: unknown[]) => mergePersistedCart({ items }, useCartStore.getState());
+    const each = 45 * SECOND_ITEM_OFFER.percent / 100;
+    expect(restore(saved('1', 'coques-iphone'), saved('2', 'verre-trempe'), saved('3', 'pochette-honor')).discount).toBe(each * 3);
+    expect(restore(saved('1', 'coques-iphone'), saved('2', 'chargeurs-rapides')).discount).toBe(0);
+  });
+
+  it('refreshes the price and the offer of a product added again', () => {
+    const { addItem } = useCartStore.getState();
+    addItem(mockProduct({ price: 50 }));
+    addItem(mockProduct({ price: 45, inSecondItemOffer: true }));
+    const state = useCartStore.getState();
+    expect(state.items).toHaveLength(1);
+    expect(state.subtotal).toBe(90);
+    expect(state.discount).toBe(90 * SECOND_ITEM_OFFER.percent / 100);
   });
 
   it('clears cart completely', () => {

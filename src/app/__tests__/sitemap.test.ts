@@ -27,6 +27,15 @@ describe('sitemap.xml when WooCommerce does not answer', () => {
     expect(urls).toContain('https://remo.ma/ar/category/coques-samsung');
   });
 
+  // The shop passed 1,000 products on 25/12/2026 and the oldest ones left the file
+  it('lists every product, beyond 1,000', async () => {
+    wc.getProducts.mockImplementation(async ({ page, per_page }: { page: number; per_page: number }) =>
+      Array.from({ length: 1_027 }, (_, i) => ({ ...product, id: String(i), slug: `coque-${i}` }))
+        .slice((page - 1) * per_page, page * per_page));
+    const urls = (await sitemap()).map(e => e.url);
+    expect(urls.filter(u => u.includes('/fr/product/'))).toHaveLength(1_027);
+  });
+
   // Throwing keeps the last complete file online (ISR)
   it('throws on the live site instead of publishing a file without products', async () => {
     wc.getProducts.mockRejectedValue(new Error('timeout'));

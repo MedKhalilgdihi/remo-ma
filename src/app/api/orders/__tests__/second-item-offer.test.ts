@@ -40,15 +40,23 @@ const live = () => Response.json(CATALOGUE);
 
 it('records the discount as a negative fee, in the create request', async () => {
   const { order } = await send([{ productId: '13', quantity: 2, unitPrice: 45 }], live);
-  expect(order.fee_lines).toEqual([expect.objectContaining({ total: off(45), tax_status: 'none' })]);
+  expect(order.fee_lines).toEqual([expect.objectContaining({ total: off(90), tax_status: 'none' })]);
   expect(order.line_items).toEqual([{ product_id: 13, quantity: 2 }]);
+});
+
+it('takes the percentage off all eligible items of an odd order', async () => {
+  const { order } = await send([
+    { productId: '13', quantity: 2, unitPrice: 45 }, { productId: '14', quantity: 1, unitPrice: 79 },
+    { productId: '15', quantity: 1, unitPrice: 199 },
+  ], live);
+  expect(order.fee_lines[0].total).toBe(off(169));
 });
 
 it('uses WooCommerce prices, never the ones the browser sends', async () => {
   const { order } = await send([
     { productId: '13', quantity: 1, unitPrice: 4500 }, { productId: '14', quantity: 1, unitPrice: 7900 },
   ], live);
-  expect(order.fee_lines[0].total).toBe(off(45));
+  expect(order.fee_lines[0].total).toBe(off(124));
 });
 
 it('gives nothing for one item or for products outside the offer', async () => {

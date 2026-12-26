@@ -1,8 +1,10 @@
 /**
  * lib/offers/second-item.ts
  * ─────────────────────────────────────────────────────────────────────────────
- * "2nd item" offer on phone protection: for every two cases, covers or screen
- * protectors in the cart, the cheaper one gets SECOND_ITEM_OFFER.percent off.
+ * "2nd item" offer on phone protection: from two cases, covers or screen
+ * protectors in the cart, all of them get SECOND_ITEM_OFFER.percent off. Same
+ * percentage for 2, 3 or 9 items (owner's rule, 2026-12-26; it was 20 % off
+ * one item per pair, so a 3rd, 5th or 7th item brought nothing).
  *
  * Why: delivery costs 10–30 DH, which is heavy on a single 45 DH case.
  *
@@ -15,11 +17,11 @@
 
 import { formatPrice } from '@/lib/utils';
 
-export const SECOND_ITEM_OFFER: { readonly percent: number } = { percent: 20 };
+export const SECOND_ITEM_OFFER: { readonly percent: number } = { percent: 10 };
 
 /** Name of the discount line on the WooCommerce order (admin, e-mails, invoice). */
 export const secondItemFeeName = (percent = SECOND_ITEM_OFFER.percent): string =>
-  `Offre 2e article : -${percent} % sur le moins cher`;
+  `Offre : -${percent} % dès 2 articles`;
 
 /** WooCommerce categories in the offer: « Protection » and all its children. */
 const OFFER_CATEGORY = /^(?:(?:coques|pochette)-.+|protection|verre-trempe)$/;
@@ -38,28 +40,30 @@ export interface OfferLine {
 export interface SecondItemResult {
   /** Amount taken off the order, in MAD (0 = offer not reached) */
   discount: number;
-  /** One more case or screen protector would bring another discount */
-  oneMoreCounts: boolean;
+  /** One item so far: a second case or screen protector starts the discount */
+  startsWithNext: boolean;
 }
 
 const cents = (mad: number): number => Math.round(mad * 100);
 
 /**
- * n eligible units → the n/2 cheapest are discounted. Quantities count: two of
- * the same case are two items. Computed in cents, so 41.85 stays exact.
+ * Two eligible units or more → the percentage off all of them. Quantities
+ * count: two of the same case are two items. Computed in cents, so 41.85 stays
+ * exact.
  */
 export function secondItemOffer(lines: readonly OfferLine[], percent = SECOND_ITEM_OFFER.percent): SecondItemResult {
-  if (percent <= 0) return { discount: 0, oneMoreCounts: false };
+  if (percent <= 0) return { discount: 0, startsWithNext: false };
 
   const units = lines
     .filter(line => line.eligible && line.unitPrice > 0 && line.quantity >= 1)
-    .flatMap(line => Array<number>(Math.floor(line.quantity)).fill(cents(line.unitPrice)))
-    .sort((a, b) => a - b);
-  const discounted = units.slice(0, Math.floor(units.length / 2)).reduce((sum, unit) => sum + unit, 0);
+    .map(line => ({ price: cents(line.unitPrice), quantity: Math.floor(line.quantity) }));
+  const count      = units.reduce((sum, unit) => sum + unit.quantity, 0);
+  const total      = units.reduce((sum, unit) => sum + unit.price * unit.quantity, 0);
+  const discounted = count >= 2 ? total : 0;
 
   return {
-    discount:      Math.round((discounted * percent) / 100) / 100,
-    oneMoreCounts: units.length % 2 === 1,
+    discount:       Math.round((discounted * percent) / 100) / 100,
+    startsWithNext: count === 1,
   };
 }
 
@@ -78,7 +82,7 @@ export function cartSecondItemOffer(
 
 /** Short label of the discount line in the totals. */
 export function secondItemLabel(isRTL: boolean, percent = SECOND_ITEM_OFFER.percent): string {
-  return isRTL ? `عرض القطعة الثانية (${percent}%)` : `Offre 2e article (−${percent} %)`;
+  return isRTL ? `تخفيض ${percent}% من قطعتين فأكثر` : `−${percent} % dès 2 articles`;
 }
 
 /** Product page: what two of this product cost. */
@@ -89,21 +93,21 @@ export function secondItemPitch(price: number, isRTL: boolean): { title: string;
   const full = formatPrice(price * 2);
   return isRTL
     ? {
-        title:  `تخفيض ${percent}% على القطعة الثانية (الأقل ثمناً)`,
-        detail: `قطعتان مثل هذه بـ ${pair} بدل ${full}. يشمل كل الأغطية وواقيات الشاشة.`,
+        title:  `تخفيض ${percent}% ابتداءً من قطعتين`,
+        detail: `قطعتان مثل هذه بـ ${pair} بدل ${full}. يشمل كل الأغطية وواقيات الشاشة، ويمكنك الجمع بينها.`,
       }
     : {
-        title:  `−${percent} % sur le 2e article (le moins cher)`,
-        detail: `Deux comme celui-ci : ${pair} au lieu de ${full}. Valable sur toutes les coques et protections d’écran.`,
+        title:  `−${percent} % dès 2 articles`,
+        detail: `Deux comme celui-ci : ${pair} au lieu de ${full}. Valable sur toutes les coques et protections d’écran, à combiner librement.`,
       };
 }
 
-/** Cart: one more eligible product brings the discount. */
+/** Cart with one eligible product: the next one starts the discount. */
 export function secondItemNudge(isRTL: boolean): string {
   const { percent } = SECOND_ITEM_OFFER;
   return isRTL
-    ? `أضف غطاءً أو واقي شاشة آخر واحصل على تخفيض ${percent}% على الأقل ثمناً.`
-    : `Ajoutez une autre coque ou protection d’écran : −${percent} % sur la moins chère.`;
+    ? `أضف غطاءً أو واقي شاشة آخر: تخفيض ${percent}% على القطعتين معاً.`
+    : `Ajoutez une autre coque ou protection d’écran : −${percent} % sur les deux.`;
 }
 
 /** Full rule, for the terms of sale. Null when there is no offer. */
@@ -111,6 +115,6 @@ export function secondItemTerms(locale: 'fr' | 'ar'): string | null {
   const { percent } = SECOND_ITEM_OFFER;
   if (percent <= 0) return null;
   return locale === 'ar'
-    ? `عرض القطعة الثانية: عند شراء قطعتين من الأغطية والحافظات وواقيات الشاشة، يُخصم ${percent}% من ثمن الأقل ثمناً، وهكذا عن كل قطعتين في الطلب نفسه. يُحسب التخفيض تلقائياً ويظهر في السلة قبل تأكيد الطلب.`
-    : `Offre 2e article : pour deux coques, pochettes ou protections d’écran achetées, −${percent} % sur la moins chère, et ainsi de suite pour chaque paire d’une même commande. La remise est calculée automatiquement et affichée dans le panier avant la validation.`;
+    ? `عرض ${percent}% ابتداءً من قطعتين: عند شراء قطعتين أو أكثر من الأغطية والحافظات وواقيات الشاشة في الطلب نفسه، يُخصم ${percent}% من ثمن هذه القطع كلها، مهما كان عددها. يُحسب التخفيض تلقائياً ويظهر في السلة قبل تأكيد الطلب.`
+    : `Offre −${percent} % dès 2 articles : à partir de deux coques, pochettes ou protections d’écran dans une même commande, −${percent} % sur l’ensemble de ces articles, quel que soit leur nombre. La remise est calculée automatiquement et affichée dans le panier avant la validation.`;
 }

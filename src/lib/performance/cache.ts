@@ -31,6 +31,7 @@ import {
   getProductsByCategory,
   getProducts,
 } from '@/lib/woocommerce.server';
+import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import type { Product, Category } from '@/types';
 
 // ── TTL constants ─────────────────────────────────────────────────────────────
@@ -122,12 +123,11 @@ export const cachedAllProductSlugs = unstable_cache(
   async (): Promise<string[]> => {
     // Paginate ALL products — not just page 1.
     // per_page = 50 to stay under Next.js ISR 2 MB data-cache limit per fetch.
-    // Cap at 20 pages (1000 products) to prevent infinite loops.
     const PER_PAGE = 50;
     const allSlugs: string[] = [];
     let page = 1;
 
-    while (page <= 20) {
+    while (page <= MAX_CATALOG_PAGES) {
       const batch = await getProducts(
         { per_page: PER_PAGE, page, status: 'publish', orderby: 'date', order: 'desc' },
         { revalidate: TTL.CATEGORIES },

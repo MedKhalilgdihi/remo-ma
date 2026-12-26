@@ -8,8 +8,9 @@
  *
  * Placement: mobile bottom-left above the bottom nav (the cart button is on
  * the right); desktop bottom-right. Hidden on checkout (no distraction while
- * ordering) and, on mobile, on product pages where the sticky buy bar and the
- * product's own WhatsApp card already sit.
+ * ordering). Hidden on mobile where the page has its own WhatsApp link: product
+ * pages (sticky buy bar, WhatsApp card) and the cart, where it covered the total
+ * and the order button.
  */
 
 import { usePathname } from 'next/navigation';
@@ -25,7 +26,7 @@ export default function WhatsAppFloat() {
 
   if (!number || pathname.includes('/checkout')) return null;
 
-  const isProductPage = pathname.includes('/product/');
+  const hiddenOnMobile = pathname.includes('/product/') || /\/cart\/?$/.test(pathname);
   const text = isAr
     ? 'مرحباً Remo.ma، لدي سؤال:'
     : 'Bonjour Remo.ma, j’ai une question :';
@@ -44,7 +45,7 @@ export default function WhatsAppFloat() {
         'bg-[#25D366] text-white shadow-[0_4px_18px_rgba(0,0,0,0.22)]',
         'active:scale-95 transition-transform duration-150',
         'bottom-[70px] left-4 md:bottom-6 md:left-auto md:right-6',
-        isProductPage ? 'hidden md:flex' : 'flex',
+        hiddenOnMobile ? 'hidden md:flex' : 'flex',
       )}
     >
       <svg width={26} height={26} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Cart, CartItem, Product } from '@/types';
 import { DEFAULT_SHIPPING_FEE, qualifiesForFreeShipping } from '@/lib/geo/facts';
-import { cartSecondItemOffer } from '@/lib/offers/second-item';
+import { cartSecondItemOffer, isOfferCategory } from '@/lib/offers/second-item';
 import { trackAddToCart, trackRemoveFromCart } from '@/lib/analytics';
 
 interface CartState extends Cart {
@@ -40,6 +40,16 @@ const initialCart: Cart = {
   itemCount: 0,
 };
 
+/**
+ * A cart saved before the "2nd item" offer went live has no offer flag, so the
+ * cart showed no discount while the order got it: read it from the category.
+ */
+function withOfferFlag(product: Product): Product {
+  return product.inSecondItemOffer === undefined && product.category && isOfferCategory([product.category.slug])
+    ? { ...product, inSecondItemOffer: true }
+    : product;
+}
+
 /** Keeps only well-formed items from a persisted (possibly old) cart. */
 function sanitizeItems(value: unknown): CartItem[] {
   if (!Array.isArray(value)) return [];
@@ -50,7 +60,7 @@ function sanitizeItems(value: unknown): CartItem[] {
       typeof (i as CartItem).quantity === 'number' && (i as CartItem).quantity > 0 &&
       typeof (i as CartItem).unitPrice === 'number' &&
       !!(i as CartItem).product,
-  ).map(i => ({ ...i, totalPrice: i.unitPrice * i.quantity }));
+  ).map(i => ({ ...i, product: withOfferFlag(i.product), totalPrice: i.unitPrice * i.quantity }));
 }
 
 /** Restores a saved cart and derives its totals again (exported for tests). */
@@ -79,8 +89,12 @@ export const useCartStore = create<CartState>()(
             idx === existingIndex
               ? {
                   ...item,
+                  // The product as the shop shows it now: a saved cart may hold an
+                  // old price, or a product from before the 2nd item offer.
+                  product,
+                  unitPrice: product.price,
                   quantity: item.quantity + quantity,
-                  totalPrice: (item.quantity + quantity) * item.unitPrice,
+                  totalPrice: (item.quantity + quantity) * product.price,
                 }
               : item
           );

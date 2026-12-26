@@ -160,7 +160,7 @@ function ProductThumb({
           {name}
         </p>
         <p className="text-[12px] font-bold text-[var(--color-text-primary)]">
-          {formatPrice(product.price)} MAD
+          {formatPrice(product.price)}
         </p>
       </div>
     </div>
@@ -329,8 +329,8 @@ export default function FBTSection({
           </p>
           <p className="text-[11.5px] text-[var(--color-text-muted)] mt-0.5">
             {isRTL
-              ? `${itemCount} منتجات — المجموع: ${formatPrice(selectedTotal)} MAD`
-              : `${itemCount} produit${itemCount > 1 ? 's' : ''} — Total : ${formatPrice(selectedTotal)} MAD`}
+              ? `${itemCount} منتجات — المجموع: ${formatPrice(selectedTotal)}`
+              : `${itemCount} produit${itemCount > 1 ? 's' : ''} — Total : ${formatPrice(selectedTotal)}`}
           </p>
         </div>
 

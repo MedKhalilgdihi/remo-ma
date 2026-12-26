@@ -4,6 +4,7 @@ import { CITY_SLUGS } from '@/lib/lso/cities';
 import { getAllGuides } from '@/lib/eeat/guides';
 import { getAllComparisons } from '@/lib/eeat/comparisons';
 import { devicesWithProducts as devicePagesWithProducts } from '@/lib/catalog/device-pages';
+import { MAX_CATALOG_PAGES } from '@/lib/catalog/limits';
 import { MIN_PRODUCTS_TO_INDEX } from '@/lib/catalog/device-index';
 import { IS_BUILD_PHASE } from '@/lib/build-flags';
 
@@ -91,7 +92,7 @@ async function fetchAllProducts() {
   const all: Awaited<ReturnType<typeof getProducts>> = [];
   let page = 1;
 
-  while (page <= 20) {
+  while (page <= MAX_CATALOG_PAGES) {
     const batch = await getProducts(
       { per_page: PER_PAGE, page, status: 'publish', orderby: 'date', order: 'desc' },
       { revalidate: 3600 }
